@@ -289,7 +289,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
                 : `M${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`,
             )
             .join("") + `H${X(t1).toFixed(1)}`;
-        g.push(svg`<path class="ln${step ? " dash" : ""}" style="stroke:${col(x, i)}" d=${d}/>`);
+        g.push(svg`<path class="ln${x.dash ? " dash" : ""}" style="stroke:${col(x, i)}" d=${d}/>`);
       });
       out.push(html`<svg viewBox="0 0 ${W} ${H0}" data-u=${u}>${g}</svg>`);
       geo.push({ G, t0, t1 });

@@ -110,11 +110,11 @@ describe("the history block", () => {
         title: "Room",
         entities: [
           { entity: "sensor.t", color: "#123456" },
-          { entity: "sensor.room_target", step: true },
+          { entity: "sensor.room_target", step: true, dash: true },
           "sensor.h",
           "sensor.n",
           { entity: "sensor.word" },
-          { entity: "sensor.level", unit: "%", step: true },
+          { entity: "sensor.level", unit: "%", step: true, dash: true },
           "sensor.empty",
           "sensor.t_off",
         ],
@@ -186,7 +186,41 @@ describe("the history block", () => {
     await settle();
     const lines = [...w.all(".charts svg .ln")];
     expect(lines.length).toBe(3);
-    expect(lines.filter((l) => l.classList.contains("dash")).length).toBe(1);
+    expect(lines.map((l) => (l.getAttribute("d") ?? "").includes("V"))).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("draws a line dashed only when the YAML says dash, apart from whether it steps", async () => {
+    const w = await chart(
+      {
+        entities: [
+          { entity: "sensor.a", step: true },
+          { entity: "sensor.b", dash: true },
+          { entity: "sensor.c", step: true, dash: true },
+        ],
+      },
+      {
+        "sensor.a": ["1", { unit_of_measurement: "°C" }],
+        "sensor.b": ["2", { unit_of_measurement: "°C" }],
+        "sensor.c": ["3", { unit_of_measurement: "°C" }],
+      },
+    );
+    w.reply(0, {
+      "sensor.a": [row("1", 4), row("2", 2)],
+      "sensor.b": [row("2", 4), row("3", 2)],
+      "sensor.c": [row("3", 4), row("4", 2)],
+    });
+    await settle();
+    const lines = [...w.all(".charts svg .ln")];
+    expect(lines.map((l) => l.classList.contains("dash"))).toEqual([false, true, true]);
+    expect(lines.map((l) => (l.getAttribute("d") ?? "").includes("V"))).toEqual([
+      true,
+      false,
+      true,
+    ]);
   });
 
   it("puts the times under the last chart drawn, also when a unit after it has no numbers", async () => {

@@ -260,7 +260,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
       pts.forEach(({ x, i, a: a0 }) => {
         let a = a0;
         if (!a.length) return;
-        const step: unknown = x.step ?? /target|setpoint/.test(text(x.entity));
+        const step: unknown = x.step;
         // more points than the chart has room for (a week of a fridge's power): the mean every
         // 2 px as the line, its range as a band
         const slot = (2 * (t1 - t0)) / (W - G);

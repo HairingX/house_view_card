@@ -110,7 +110,7 @@ describe("the history block", () => {
         title: "Room",
         entities: [
           { entity: "sensor.t", color: "#123456" },
-          "sensor.room_target",
+          { entity: "sensor.room_target", step: true },
           "sensor.h",
           "sensor.n",
           { entity: "sensor.word" },
@@ -131,7 +131,9 @@ describe("the history block", () => {
     );
     w.reply(0, {
       "sensor.t": [row("19", 20), row("23", 10), row("22", 10), row("bad", 5)],
-      "sensor.room_target": [{ state: "22", last_changed: new Date(NOW - 12 * HOUR).toISOString() }],
+      "sensor.room_target": [
+        { state: "22", last_changed: new Date(NOW - 12 * HOUR).toISOString() },
+      ],
       "sensor.h": [{ s: "40", lc: (NOW - 6 * HOUR) / 1000 }, "not a row"],
       "sensor.n": [row("-1", 3), row("2", 2)],
       "sensor.word": [row("on", 1)],
@@ -148,7 +150,9 @@ describe("the history block", () => {
     expect(svgs[0]?.querySelector(".ln")?.getAttribute("style")).toBe("stroke:#123456");
     expect(svgs[1]?.querySelectorAll(".ln").length).toBe(2);
     expect(svgs[1]?.querySelectorAll(".ln.dash").length).toBe(1);
-    expect(svgs[1]?.querySelector(".ln.dash")?.getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+H[\d.]+V/);
+    expect(svgs[1]?.querySelector(".ln.dash")?.getAttribute("d")).toMatch(
+      /^M[\d.]+,[\d.]+H[\d.]+V/,
+    );
     const sh = svgs[0]?.querySelectorAll(".sh");
     expect(sh?.length).toBe(2);
     expect(sh?.[0]?.getAttribute("style")).toBe("fill:#ff000055");
@@ -157,6 +161,32 @@ describe("the history block", () => {
     expect([...(svgs[0]?.querySelectorAll(".yl") ?? [])].map((t) => t.textContent)).toContain("0");
     expect(w.q(".hh small").textContent).toBe("19.0 – 23.0 °C");
     expect(w.all(".hk span").at(-1)?.textContent).toBe("Warming");
+  });
+
+  it("draws a line in steps only when the YAML says step, whatever its entity is called", async () => {
+    const w = await chart(
+      {
+        entities: [
+          "sensor.room_target",
+          "sensor.room_setpoint",
+          { entity: "sensor.t", step: true },
+        ],
+      },
+      {
+        "sensor.room_target": ["22", { unit_of_measurement: "°C" }],
+        "sensor.room_setpoint": ["21", { unit_of_measurement: "°C" }],
+        "sensor.t": ["20", { unit_of_measurement: "°C" }],
+      },
+    );
+    w.reply(0, {
+      "sensor.room_target": [row("22", 4), row("21", 2)],
+      "sensor.room_setpoint": [row("21", 4), row("20", 2)],
+      "sensor.t": [row("20", 4), row("19", 2)],
+    });
+    await settle();
+    const lines = [...w.all(".charts svg .ln")];
+    expect(lines.length).toBe(3);
+    expect(lines.filter((l) => l.classList.contains("dash")).length).toBe(1);
   });
 
   it("puts the times under the last chart drawn, also when a unit after it has no numbers", async () => {
@@ -234,7 +264,10 @@ describe("the history block", () => {
 
   it("offers a choice of periods, and asks again for the one chosen", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const w = await chart({ entities: ["sensor.t"], periods: [24, 168, 720, -1] }, { "sensor.t": "21" });
+    const w = await chart(
+      { entities: ["sensor.t"], periods: [24, 168, 720, -1] },
+      { "sensor.t": "21" },
+    );
     const bs = w.all(".hper button");
     expect(bs.map((b) => b.textContent)).toEqual(["24 h", "7 d", "30 d"]);
     expect(bs.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
@@ -324,9 +357,7 @@ describe("the history block", () => {
     expect(tip.hidden).toBe(true);
     w.reply(0, { "sensor.t": [row("20", 3)] });
     await vi.runAllTimersAsync();
-    vi.spyOn(w.q(".charts"), "getBoundingClientRect").mockReturnValue(
-      new DOMRect(10, 0, 520, 100),
-    );
+    vi.spyOn(w.q(".charts"), "getBoundingClientRect").mockReturnValue(new DOMRect(10, 0, 520, 100));
     ev("pointerdown", 285);
     expect(tip.hidden).toBe(false);
     expect(cur.hidden).toBe(false);
@@ -357,10 +388,7 @@ describe("the history block", () => {
   });
 
   it("reads a day as well as a time over more than a day", async () => {
-    const w = await chart(
-      { entities: ["sensor.t"], hours: 48 },
-      { "sensor.t": "21" },
-    );
+    const w = await chart({ entities: ["sensor.t"], hours: 48 }, { "sensor.t": "21" });
     w.reply(0, { "sensor.t": [row("20", 30)] });
     await settle();
     vi.spyOn(w.q(".charts"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 520, 100));

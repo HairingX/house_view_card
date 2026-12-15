@@ -510,7 +510,7 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   // command: a select whose options start, pause and stop it; or buttons: { start, pause, stop,
   // resume } (resume: default start)
   const B = isYaml(x.buttons) ? x.buttons : null;
-  const cdom = text(x.command).split(".")[0] ?? "";
+  const cdom = text(x.command).replace(/\..*/s, "");
   const send = (o: unknown): void => {
     if (B) {
       const id =

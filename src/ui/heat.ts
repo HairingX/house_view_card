@@ -103,6 +103,15 @@ export interface HeatUnit {
   readonly ids: HeatIds;
 }
 
+/** The panel and the heat map while they are open, with the panel's head and body. */
+interface HeatView {
+  readonly el: HTMLElement;
+  readonly head: HTMLElement;
+  readonly body: HTMLElement;
+  readonly map: SVGSVGElement;
+  readonly labs: HTMLElement;
+}
+
 /** The heating history, opened from a control with `type: history` on the climate tab. */
 export class HeatHistory {
   /** The card it shows on. */
@@ -119,12 +128,8 @@ export class HeatHistory {
   readonly cache = new Map<string, HeatResult<HeatUnit>>();
   /** The control it was opened from. */
   ctl: Yaml | undefined;
-  /** The panel, while it is open. */
-  el: HTMLElement | null = null;
-  /** The heat map over the house. */
-  map: SVGSVGElement | null = null;
-  /** The rooms' numbers over the house. */
-  labs: HTMLElement | null = null;
+  /** The panel and the heat map, while they are open. */
+  view: HeatView | null = null;
   /** The last drawing asked for; an older one that ends later is dropped. */
   seq = 0;
   /** The numbers shown. */
@@ -134,6 +139,21 @@ export class HeatHistory {
 
   constructor(card: HouseViewCard) {
     this.card = card;
+  }
+
+  /** The panel, while it is open. */
+  get el(): HTMLElement | null {
+    return this.view?.el ?? null;
+  }
+
+  /** The heat map over the house, while it is open. */
+  get map(): SVGSVGElement | null {
+    return this.view?.map ?? null;
+  }
+
+  /** The rooms' numbers over the house, while they are open. */
+  get labs(): HTMLElement | null {
+    return this.view?.labs ?? null;
   }
 
   private get lang(): string | undefined {
@@ -216,11 +236,15 @@ export class HeatHistory {
       st.textContent = STYLE;
       root.appendChild(st);
     }
-    const pn = (this.el = document.createElement("div"));
+    const pn = document.createElement("div");
     pn.className = `hpanel ${c._compact ? "hsheet" : "pop"}`;
     pn.setAttribute("role", "dialog");
     pn.setAttribute("aria-label", "Heating history");
-    paint(pn, html`<div class="hhead"></div><div class="hbody"></div>`);
+    const head = document.createElement("div");
+    head.className = "hhead";
+    const body = document.createElement("div");
+    body.className = "hbody";
+    pn.append(head, body);
     pn.addEventListener("click", (e) => {
       const b = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-a]") : null;
       if (b && !(b instanceof HTMLButtonElement && b.disabled)) this._act(b.dataset);
@@ -238,14 +262,15 @@ export class HeatHistory {
         );
     }
     c._ui.appendChild(pn);
-    const map = (this.map = document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+    const map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     map.setAttribute("class", "hmap");
     map.setAttribute("viewBox", "0 0 1 1");
     map.setAttribute("preserveAspectRatio", "none");
     c._world.appendChild(map);
-    this.labs = document.createElement("div");
-    this.labs.className = "hlabs";
-    c._world.appendChild(this.labs);
+    const labs = document.createElement("div");
+    labs.className = "hlabs";
+    c._world.appendChild(labs);
+    this.view = { el: pn, head, body, map, labs };
     c._card.classList.add("heatmap");
     c._padFor(pn);
     this.unit = null;
@@ -255,19 +280,19 @@ export class HeatHistory {
   /** Closes the panel and the heat map; quietly, without telling {@link onclose}. */
   close(quiet?: boolean): void {
     const c = this.card;
-    const was = !!this.el;
-    this.el?.remove();
-    this.map?.remove();
-    this.labs?.remove();
-    this.el = this.map = this.labs = null;
+    const v = this.view;
+    v?.el.remove();
+    v?.map.remove();
+    v?.labs.remove();
+    this.view = null;
     c._card.classList.remove("heatmap");
-    if (was) c._padFor(null);
+    if (v) c._padFor(null);
     if (!quiet) this.onclose?.();
   }
 
   /** Whether the panel is open. */
   get isOpen(): boolean {
-    return !!this.el;
+    return !!this.view;
   }
 
   /** Does what a button of the panel asks for. */
@@ -289,35 +314,29 @@ export class HeatHistory {
 
   /** Draws the panel and the map; fetching first says so in the panel. */
   async draw(load: boolean): Promise<void> {
-    if (!this.el) return;
+    const v = this.view;
+    if (!v) return;
     const r = this._range();
     const seq = (this.seq += 1);
-    this._head(r, null);
-    const body = () => this.el?.querySelector(".hbody");
-    if (load) {
-      const b = body();
-      if (b) paint(b, html`<p class="hmsg">Getting the history…</p>`);
-    }
+    this._head(v.head, r, null);
+    if (load) paint(v.body, html`<p class="hmsg">Getting the history…</p>`);
     let res: HeatResult<HeatUnit>;
     try {
       res = await this._load();
     } catch (e) {
       console.warn("house-view-card heat", e);
-      const b = body();
-      if (b) paint(b, html`<p class="hmsg">Couldn't get the history.</p>`);
+      if (this.view) paint(this.view.body, html`<p class="hmsg">Couldn't get the history.</p>`);
       return;
     }
-    if (!this.isOpen || seq !== this.seq) return;
+    if (this.view !== v || seq !== this.seq) return;
     this.res = res;
-    this._head(r, res);
-    this._map(res);
-    this._body(res);
+    this._head(v.head, r, res);
+    this._map(v, res);
+    this._body(v.body, res);
   }
 
   /** The panel's head: the room or Heating, the period, and the choices. */
-  _head(r: HeatRange, res: HeatResult<HeatUnit> | null): void {
-    const head = this.el?.querySelector(".hhead");
-    if (!head) return;
+  _head(head: HTMLElement, r: HeatRange, res: HeatResult<HeatUnit> | null): void {
     const seg = <V extends string>(a: string, choices: readonly (readonly [V, string])[], cur: V) =>
       html`<div class="seg" role="radiogroup">${choices.map(([v, n]) => html`<button type="button" role="radio" aria-checked="${String(v === cur)}" class="${v === cur ? "on" : ""}" data-a="${a}" data-v="${v}">${n}</button>`)}</div>`;
     const u = this.unit && res ? res.data.find((x) => x.u.id === this.unit) : undefined;
@@ -369,9 +388,7 @@ export class HeatHistory {
   }
 
   /** The panel's body: the rooms, or one room's course. */
-  _body(res: HeatResult<HeatUnit>): void {
-    const b = this.el?.querySelector(".hbody");
-    if (!b) return;
+  _body(b: HTMLElement, res: HeatResult<HeatUnit>): void {
     if (this.unit) {
       const x = res.data.find((d) => d.u.id === this.unit);
       if (x) {
@@ -430,7 +447,7 @@ export class HeatHistory {
     const lo = temps.length ? Math.floor(Math.min(...temps) - 0.5) : 18;
     const hi = temps.length ? Math.ceil(Math.max(...temps) + 0.5) : 26;
     const X = (k: number) => ((k + 0.5) / n) * W;
-    const Y = (v: number) => top + (1 - (v - lo) / (hi - lo || 1)) * lineH;
+    const Y = (v: number) => top + (1 - (v - lo) / (hi - lo)) * lineH;
     const line = (s: readonly (number | null)[], col: string, dash?: boolean) => {
       let d = "";
       let pen = false;
@@ -447,8 +464,8 @@ export class HeatHistory {
         : nothing;
     };
     const L = this.lang;
-    const tick = (k: number) => {
-      const d = new Date(B[k]?.[0] ?? Number.NaN);
+    const tick = (t: number) => {
+      const d = new Date(t);
       return this.per === "day"
         ? d.toLocaleTimeString(L, { hour: "2-digit", minute: "2-digit" })
         : this.per === "year"
@@ -480,16 +497,17 @@ export class HeatHistory {
         svg`<text x="${W0 - 2}" y="${barT + barH * y + (y ? 4 : 9)}" text-anchor="end">${t}</text>`,
     );
     const bw = W / n;
-    const bars = x.heat.map((h, k) => {
+    const bars = B.map(([t0], k) => {
+      const h = x.heat[k];
       if (!h || !(h.len > 0)) return nothing;
       const f = Math.min(1, h.v / h.len);
       const l = x.lim[k];
       const fl = l && l.len > 0 ? Math.min(1, l.v / l.len) : 0;
-      return svg`<rect x="${(k * bw + bw * 0.1).toFixed(1)}" y="${(barT + barH * (1 - f)).toFixed(1)}" width="${Math.max(0.6, bw * 0.8).toFixed(1)}" height="${(barH * f).toFixed(1)}" fill="#f2b45c"><title>${tick(k)}: ${howMuch(f)}</title></rect>${fl > 0 ? svg`<rect x="${(k * bw + bw * 0.1).toFixed(1)}" y="${(barT + barH + 2).toFixed(1)}" width="${Math.max(0.6, bw * 0.8).toFixed(1)}" height="4" fill="#9aa6b5" opacity="${(0.3 + 0.7 * fl).toFixed(2)}"/>` : nothing}`;
+      return svg`<rect x="${(k * bw + bw * 0.1).toFixed(1)}" y="${(barT + barH * (1 - f)).toFixed(1)}" width="${Math.max(0.6, bw * 0.8).toFixed(1)}" height="${(barH * f).toFixed(1)}" fill="#f2b45c"><title>${tick(t0)}: ${howMuch(f)}</title></rect>${fl > 0 ? svg`<rect x="${(k * bw + bw * 0.1).toFixed(1)}" y="${(barT + barH + 2).toFixed(1)}" width="${Math.max(0.6, bw * 0.8).toFixed(1)}" height="4" fill="#9aa6b5" opacity="${(0.3 + 0.7 * fl).toFixed(2)}"/>` : nothing}`;
     });
-    const ticks = [0, Math.floor(n / 2), n - 1].map(
-      (k, i) =>
-        svg`<text x="${i === 0 ? 2 : i === 2 ? W - 2 : W / 2}" y="${H - 1}" text-anchor="${i === 0 ? "start" : i === 2 ? "end" : "middle"}">${tick(k)}</text>`,
+    const ticks = B.filter((_, k) => k === 0 || k === Math.floor(n / 2) || k === n - 1).map(
+      ([t], i) =>
+        svg`<text x="${i === 0 ? 2 : i === 2 ? W - 2 : W / 2}" y="${H - 1}" text-anchor="${i === 0 ? "start" : i === 2 ? "end" : "middle"}">${tick(t)}</text>`,
     );
     const grid = [lo, (lo + hi) / 2, hi].map(
       (v) =>
@@ -512,10 +530,7 @@ export class HeatHistory {
    * The heat map: each room's floor coloured by its value, amber and stronger for more, and its
    * numbers where its temperature usually shows.
    */
-  _map(res: HeatResult<HeatUnit>): void {
-    const map = this.map;
-    const labs = this.labs;
-    if (!map || !labs) return;
+  _map({ map, labs }: HeatView, res: HeatResult<HeatUnit>): void {
     map.replaceChildren();
     labs.replaceChildren();
     const sc = this._scale(res);
@@ -536,7 +551,7 @@ export class HeatHistory {
       p.dataset.units = xs.map((x) => x.u.id).join(",");
       p.addEventListener("click", () => {
         const i = xs.findIndex((x) => x.u.id === this.unit);
-        this.unit = xs[(i + 1) % xs.length]?.u.id ?? null;
+        for (const [k, x] of xs.entries()) if (k === (i + 1) % xs.length) this.unit = x.u.id;
         void this.draw(false);
       });
       map.appendChild(p);

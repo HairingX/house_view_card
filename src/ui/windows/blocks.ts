@@ -51,7 +51,7 @@ function numberText(c: Ctx, v: number, a: Yaml): string {
 export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) => void {
   const { card, st, set } = c;
   const id = text(x.entity);
-  const dom = id.split(".")[0] ?? "";
+  const dom = id.replace(/\..*/s, "");
   const speeds = list(x.speeds)
     .map(ent)
     .filter((s): s is Yaml => s !== null);
@@ -99,7 +99,7 @@ export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) =
   });
   const rg = el.querySelector<HTMLInputElement>(".nfm input");
   if (rg && man) {
-    const mdom = man.entity.split(".")[0] ?? "";
+    const mdom = man.entity.replace(/\..*/s, "");
     rg.addEventListener("input", () => {
       const u = c.val(man.entity)[1];
       set(el.querySelector(".nfm b"), u ? `${rg.value} ${u}` : rg.value);
@@ -171,7 +171,7 @@ export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) =
 function controlRow(c: Ctx, host: HTMLElement, x: Yaml, dflt?: string): Draw {
   const { card, st, on, ok, set } = c;
   const id = text(x.entity);
-  const dom = id.split(".")[0] ?? "";
+  const dom = id.replace(/\..*/s, "");
   const kind = either(
     either(x.as, dflt),
     dom.includes("select") ? "options" : dom.includes("number") ? "stepper" : "switch",
@@ -462,7 +462,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
         html`${pic(either(x.icon, card._ic("button")))}<span><b></b>${x.hold ? html`<small>Hold</small>` : nothing}</span>`,
       );
       w.appendChild(t);
-      const dom = id.split(".")[0] ?? "";
+      const dom = id.replace(/\..*/s, "");
       const go = (): void => {
         if (dom.includes("button")) card._svc(dom, "press", { entity_id: id });
         else if (dom === "script" || dom === "scene") card._svc(dom, "turn_on", { entity_id: id });
@@ -524,7 +524,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
     const list0 = pick(det, ".c3list");
     const rows = items(b).map((x) => {
       const id = text(x.entity);
-      const dom = id.split(".")[0] ?? "";
+      const dom = id.replace(/\..*/s, "");
       const isNum = dom.includes("number");
       const isSw = /switch|input_boolean/.test(dom);
       const isBtn = dom.includes("button");

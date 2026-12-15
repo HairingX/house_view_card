@@ -122,7 +122,8 @@ export function attrStr(entity: HassEntity | null | undefined, name: string): st
 
 /** The entity's domain, the part of its id before the dot. */
 export function domainOf(entityId: string): string {
-  return entityId.split(".")[0] ?? "";
+  const dot = entityId.indexOf(".");
+  return dot < 0 ? entityId : entityId.slice(0, dot);
 }
 
 /** Whether an entity has a state that can be read: neither missing, unknown nor unavailable. */

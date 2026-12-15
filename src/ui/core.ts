@@ -237,10 +237,9 @@ const methods: Pick<
   },
 
   _applyBg() {
-    const n = this._bg?.night;
-    const d = this._bg?.day;
-    if (!n || !d) return;
-    this._card.style.backgroundColor = backgroundColor(n, d, this._day ?? 0);
+    const bg = this._bg;
+    if (!bg) return;
+    this._card.style.backgroundColor = backgroundColor(bg.night, bg.day, this._day ?? 0);
   },
 
   _render() {

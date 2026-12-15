@@ -230,7 +230,7 @@ const methods: Pick<
     const ev = this._config.ev;
     if (!ev) return;
     for (const { it, t, v, ph } of this._evs) {
-      if (it.show === "car") {
+      if (it.show === "car" || !ph) {
         const c = this._evCar(it.car);
         if (!c) continue;
         const n = this._carNow(c);
@@ -261,7 +261,6 @@ const methods: Pick<
         t.classList.toggle("unavailable", !Number.isFinite(n.bat));
         t.title = [c.name, v.textContent, ph.textContent].filter(Boolean).join(" · ");
       } else {
-        if (!ph) continue;
         const L = this._evLight();
         v.textContent = L.text;
         ph.textContent = L.sub;

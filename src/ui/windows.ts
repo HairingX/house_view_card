@@ -129,7 +129,7 @@ function statusLine(c: Ctx, host: HTMLElement, rules: unknown): Draw {
     if (!cur || cur.hold) return;
     const id = cur.tap;
     if (!id) return;
-    const dom = text(id).split(".")[0] ?? "";
+    const dom = text(id).replace(/\..*/s, "");
     const press = dom.includes("button");
     card._svc(press ? dom : "homeassistant", press ? "press" : "turn_on", { entity_id: id });
     card._ok(btn);
@@ -140,7 +140,7 @@ function statusLine(c: Ctx, host: HTMLElement, rules: unknown): Draw {
   card._hold(btn, tap, () => {
     if (!cur?.hold) return;
     const id = text(cur.hold);
-    card._svc(id.split(".")[0] ?? "", id.includes("button") ? "press" : "turn_on", {
+    card._svc(id.replace(/\..*/s, ""), id.includes("button") ? "press" : "turn_on", {
       entity_id: id,
     });
     card._ok(btn);
@@ -212,14 +212,13 @@ export function openWindow(
   const tkey = (t: Yaml, i: number): string => text(t.key ?? t.car ?? i);
   const keyOf = (k: string | null): string =>
     opts.key ? opts.key(k) : tabs.length ? `window:${name}:${String(k)}` : `window:${name}`;
-  const first = tabs[0];
-  let cur: string | null = first
-    ? tabs.some((t, i) => tkey(t, i) === text(opts.tab))
-      ? text(opts.tab)
-      : tkey(first, 0)
-    : null;
+  const keyed = tabs.map((t, i) => [tkey(t, i), t] as const);
+  const start = keyed.find(([k]) => k === text(opts.tab)) ?? keyed[0];
+  let cur: string | null = start?.[0] ?? null;
   const body = card._sheet(text(either(w.title, name)), keyOf(cur));
-  const box = body.parentElement ?? body;
+  // the body is always in the window's box
+  const parent: Element | null = body.parentElement;
+  const box = parent as HTMLElement;
   box.classList.add("pnx", ...list(opts.cls).map(text));
   const tt = box.querySelector("h3 > span");
   if (w.picture && tt) {
@@ -304,7 +303,7 @@ export function openWindow(
     for (const d of [...draws, ...tdraws]) d?.();
     fillPics(c, box);
   };
-  if (tabs.length) {
+  if (start) {
     const bar = document.createElement("div");
     bar.className = "wtabs";
     bar.setAttribute("role", "tablist");
@@ -313,7 +312,7 @@ export function openWindow(
     pane.className = "wtabp pn";
     pane.setAttribute("role", "tabpanel");
     host.append(bar, pane);
-    const show = (k: string): void => {
+    const show = (k: string, x: Yaml): void => {
       cur = k;
       card._sheetKey = keyOf(k);
       card._navSoon();
@@ -322,7 +321,7 @@ export function openWindow(
       pane.classList.add("in");
       pane.replaceChildren();
       tdraws = [];
-      fill(pane, tabOf(k) ?? {}, tdraws);
+      fill(pane, x, tdraws);
       draw();
     };
     // filled in place, never rebuilt: Home Assistant updates the window many times a second, and
@@ -336,7 +335,7 @@ export function openWindow(
       add(b, html`<i class="dot none"></i><span></span><small></small>`);
       pick(b, "span").textContent = text(x.title ?? "");
       b.addEventListener("click", () => {
-        show(k);
+        show(k, x);
       });
       bar.appendChild(b);
       return { x, b, k, dot: pick(b, "i"), val: pick(b, "small") };
@@ -355,7 +354,7 @@ export function openWindow(
       }
     };
     openTab = () => {
-      show(String(cur));
+      show(...start);
     };
   }
   c.onChange(draw);

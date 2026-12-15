@@ -42,7 +42,10 @@ export default tseslint.config(
         {
           patterns: [
             LIT,
-            { group: ["**/model/**", "**/ui/**"], message: "The configuration imports no layer above it." },
+            {
+              group: ["**/model/**", "**/ui/**"],
+              message: "The configuration imports no layer above it.",
+            },
           ],
         },
       ],
@@ -53,7 +56,9 @@ export default tseslint.config(
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [LIT, { group: ["**/ui/**"], message: "The model imports no layer above it." }] },
+        {
+          patterns: [LIT, { group: ["**/ui/**"], message: "The model imports no layer above it." }],
+        },
       ],
     },
   },

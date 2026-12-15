@@ -16,7 +16,7 @@ never finds an entity by its name, its integration or its device.
 2. Download **House View Card** in HACS. HACS adds the card's resource.
 3. Put your house pack (`manifest.json` and its pictures) and your configuration (`house.yaml`) in a folder under
    `/config/www/`, such as `/config/www/house3d/`.
-4. Add the card to a view (a *Panel* view gives it the whole screen):
+4. Add the card to a view (a _Panel_ view gives it the whole screen):
 
    ```yaml
    type: custom:house-view-card
@@ -32,7 +32,7 @@ never finds an entity by its name, its integration or its device.
 
 ## A house pack
 
-The picture of the house and its light layers are the *house pack*: a `manifest.json` with the day and night pictures, one
+The picture of the house and its light layers are the _house pack_: a `manifest.json` with the day and night pictures, one
 picture per light, and how the picture maps to the floor plan. It is made once per house - rendered in Blender, or a flat floor
 plan - and kept with your configuration, not in this repository.
 

@@ -5,17 +5,7 @@
  * @packageDocumentation
  */
 
-import {
-  isYaml,
-  list,
-  nonEmpty,
-  num,
-  or,
-  strings,
-  text,
-  yaml,
-  type Yaml,
-} from "../core/values.ts";
+import { isYaml, list, nonEmpty, num, or, strings, text, yaml, type Yaml } from "../core/values.ts";
 
 /** A Sonos room or a Google speaker, as `rooms:` and `speakers:` list them. */
 export type MusicPlayer = Yaml & {

@@ -26,20 +26,20 @@ as it is.
 
 ## The keys
 
-| Key | Opens | The id in it |
-|---|---|---|
-| `history:<entity>` | The history of a marker that has `history:` (its chart, and for a `tap: turn-on` marker the times it was off - read only). An entity without such a marker: its device's values, as `device:` | The marker's `entity` |
-| `device:<entity>` | Every value of the entity's device: states, numbers, switches, buttons; a tap on a value opens HA's own details of it | Any entity HA has |
-| `window:<name>` | A window of `windows:` | Its name under `windows:` |
-| `window:<name>:<tab>` | The same window, on one of its tabs | The tab's `key:` (default: its place, from 0) |
-| `climate:<entity>` | A climate marker's window | The marker's first `climate`, or its first `temperature` when it has no climate |
-| `climate:<entity>:<tab>` | The same, on one of its tabs (a marker with more than one climate) | As above |
-| `motion:<entity>` | A motion marker's window | Any of the marker's entities: its `occupancy` or one of its `sensors` |
-| `ev:<n>` | The charging window, on a car (`ev:0` the first under `ev.cars`) | The car's place in the list |
-| `ev:charger` | The charging window, on the charger | - |
-| `scenes:<id>` | A curtain room's scenes and every curtain in it | The `id` of a `cover_room` item |
-| `lights:<room id>` | A room's lights | An `id` under `rooms:` |
-| `warnings` | The list of warnings (when there are any) | - |
+| Key                      | Opens                                                                                                                                                                                         | The id in it                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `history:<entity>`       | The history of a marker that has `history:` (its chart, and for a `tap: turn-on` marker the times it was off - read only). An entity without such a marker: its device's values, as `device:` | The marker's `entity`                                                           |
+| `device:<entity>`        | Every value of the entity's device: states, numbers, switches, buttons; a tap on a value opens HA's own details of it                                                                         | Any entity HA has                                                               |
+| `window:<name>`          | A window of `windows:`                                                                                                                                                                        | Its name under `windows:`                                                       |
+| `window:<name>:<tab>`    | The same window, on one of its tabs                                                                                                                                                           | The tab's `key:` (default: its place, from 0)                                   |
+| `climate:<entity>`       | A climate marker's window                                                                                                                                                                     | The marker's first `climate`, or its first `temperature` when it has no climate |
+| `climate:<entity>:<tab>` | The same, on one of its tabs (a marker with more than one climate)                                                                                                                            | As above                                                                        |
+| `motion:<entity>`        | A motion marker's window                                                                                                                                                                      | Any of the marker's entities: its `occupancy` or one of its `sensors`           |
+| `ev:<n>`                 | The charging window, on a car (`ev:0` the first under `ev.cars`)                                                                                                                              | The car's place in the list                                                     |
+| `ev:charger`             | The charging window, on the charger                                                                                                                                                           | -                                                                               |
+| `scenes:<id>`            | A curtain room's scenes and every curtain in it                                                                                                                                               | The `id` of a `cover_room` item                                                 |
+| `lights:<room id>`       | A room's lights                                                                                                                                                                               | An `id` under `rooms:`                                                          |
+| `warnings`               | The list of warnings (when there are any)                                                                                                                                                     | -                                                                               |
 
 ## Working it out from an entity id
 

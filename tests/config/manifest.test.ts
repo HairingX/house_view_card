@@ -10,7 +10,14 @@ describe("the house pack's manifest", () => {
         width: 1600,
         height: 900,
         lights: [
-          { entity: "light.a", image: ["a1.png", "a2.png", 3], neutral: true, gain: 0.8, at: [0.1, 0.2], inside: false },
+          {
+            entity: "light.a",
+            image: ["a1.png", "a2.png", 3],
+            neutral: true,
+            gain: 0.8,
+            at: [0.1, 0.2],
+            inside: false,
+          },
           { entity: 7, image: 5 },
           "not a light",
         ],
@@ -23,7 +30,11 @@ describe("the house pack's manifest", () => {
             day: "k.jpg",
             outline: [[0, 0], [1, 0], "x"],
             crop: [0, 0, 1, 1],
-            room: [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]],
+            room: [
+              [1, 0, 0, 0],
+              [0, 1, 0, 0],
+              [0, 0, 0, 1],
+            ],
             floor: [[0, 0]],
             floor_z: 0.2,
             plan: [[1, 0, 0, 0], "x"],
@@ -44,8 +55,22 @@ describe("the house pack's manifest", () => {
       width: 1600,
       height: 900,
       lights: [
-        { entity: "light.a", image: ["a1.png", "a2.png"], neutral: true, gain: 0.8, at: [0.1, 0.2], inside: false },
-        { entity: "", image: [], neutral: undefined, gain: undefined, at: undefined, inside: undefined },
+        {
+          entity: "light.a",
+          image: ["a1.png", "a2.png"],
+          neutral: true,
+          gain: 0.8,
+          at: [0.1, 0.2],
+          inside: false,
+        },
+        {
+          entity: "",
+          image: [],
+          neutral: undefined,
+          gain: undefined,
+          at: undefined,
+          inside: undefined,
+        },
       ],
       projection: { ux: 1, uy: 0, vx: 0, vy: -1 },
       north: 90,
@@ -69,7 +94,16 @@ describe("the house pack's manifest", () => {
           floor_z: 0.2,
           plan: [[1, 0, 0, 0], []],
           size: [800, 600],
-          lights: [{ entity: "light.k", image: "k.png", neutral: undefined, gain: undefined, at: undefined, inside: undefined }],
+          lights: [
+            {
+              entity: "light.k",
+              image: "k.png",
+              neutral: undefined,
+              gain: undefined,
+              at: undefined,
+              inside: undefined,
+            },
+          ],
         },
         {
           id: "bare",
@@ -91,7 +125,10 @@ describe("the house pack's manifest", () => {
   });
 
   it("takes image for day, and leaves out what is not given or not of its kind", () => {
-    const m = readManifest({ image: "plan.png", width: 0, projection: { ux: 1, uy: 0, vx: "x", vy: 0 }, version: {} }, "m.json");
+    const m = readManifest(
+      { image: "plan.png", width: 0, projection: { ux: 1, uy: 0, vx: "x", vy: 0 }, version: {} },
+      "m.json",
+    );
     expect(m).toMatchObject({ day: "plan.png", width: undefined, height: undefined, lights: [] });
     expect(m.projection).toBeUndefined();
     expect(m.background).toBeUndefined();

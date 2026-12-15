@@ -231,21 +231,20 @@ function srgb([L, a, b]: readonly [number, number, number]): string {
 export function tempColor(t: number, scale?: unknown): string {
   const given =
     Array.isArray(scale) && scale.length > 1 ? (scale as readonly unknown[]) : TEMP_COLORS;
-  const sc = given
-    .map((p): [number, string] => {
-      const [a, col] = list(p);
-      return [Number(a), String(col)];
-    })
-    .sort((p, q) => p[0] - q[0]);
+  const sc = given.map((p): [number, string] => {
+    const [a, col] = list(p);
+    return [Number(a), String(col)];
+  });
   if (!Number.isFinite(t)) return "#7f8fa3";
-  const first = sc[0];
-  const last = sc[sc.length - 1];
-  if (!first || !last) return "#7f8fa3";
+  type Stop = [number, string];
+  const lowest = (m: Stop, p: Stop): Stop => (p[0] < m[0] ? p : m);
+  const highest = (m: Stop, p: Stop): Stop => (p[0] >= m[0] ? p : m);
+  const first = sc.reduce(lowest);
+  const last = sc.reduce(highest);
   if (t <= first[0]) return first[1];
   if (t >= last[0]) return last[1];
-  const i = sc.findIndex(([a]) => a >= t);
-  const [a0, c0] = sc[i - 1] ?? first;
-  const [a1, c1] = sc[i] ?? last;
+  const [a0, c0] = sc.filter(([a]) => a < t).reduce(highest);
+  const [a1, c1] = sc.filter(([a]) => a >= t).reduce(lowest);
   const f = (t - a0) / (a1 - a0);
   // mixed in OKLab, as CSS mixes by default: a mix in sRGB goes muddy between a grey and a colour
   const A = oklab(c0);
@@ -584,9 +583,7 @@ export function buckets(
   per: number,
 ): Map<number, Bucket> {
   const bk = new Map<number, Bucket>();
-  for (let n = 0; n < a.length; n++) {
-    const p = a[n];
-    if (!p) continue;
+  a.forEach((p, n) => {
     const z = a[n + 1]?.t ?? t1;
     const k = Math.floor((p.t - t0) / per);
     for (let q = k; q <= Math.floor((Math.min(z, t1) - 1 - t0) / per); q++) {
@@ -599,7 +596,7 @@ export function buckets(
       e.hi = Math.max(e.hi, p.v);
       bk.set(q, e);
     }
-  }
+  });
   return bk;
 }
 

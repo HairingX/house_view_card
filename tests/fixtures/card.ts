@@ -7,13 +7,19 @@
 
 import { vi } from "vitest";
 import "../../src/index.ts";
-import type { HouseViewCard } from "../../src/ui/card.ts";
-import { CARD_TAG } from "../../src/ui/card.ts";
+
+import { HouseViewCard } from "../../src/ui/card.ts";
 import type { Hass } from "../../src/core/hass.ts";
 import { fakeHass, type StateSpec } from "./hass.ts";
 
 /** A small house pack: a flat plan, 1000 by 600, and no light layers. */
-export const MANIFEST = { day: "day.jpg", night: "night.jpg", width: 1000, height: 600, lights: [] };
+export const MANIFEST = {
+  day: "day.jpg",
+  night: "night.jpg",
+  width: 1000,
+  height: 600,
+  lights: [],
+};
 
 /** What a mounted card is tested with. */
 export interface Mounted {
@@ -51,7 +57,7 @@ export async function mount(
   manifest: unknown = MANIFEST,
 ): Promise<Mounted> {
   serve({ "/local/m.json": manifest });
-  const card = document.createElement(CARD_TAG) as HouseViewCard;
+  const card = new HouseViewCard();
   card.setConfig({ background: { manifest: "/local/m.json" }, ...config });
   document.body.append(card);
   let hass = fakeHass(states);

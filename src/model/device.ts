@@ -51,7 +51,7 @@ const RANK: Readonly<Record<string, number>> = {
 
 /** Where an entity goes within its group: a screen's own switch first. */
 export function deviceOrder(id: string): number {
-  return (/_screen$/.test(id) ? -1 : 0) + (RANK[domainOf(id)] ?? 4);
+  return (id.endsWith("_screen") ? -1 : 0) + (RANK[domainOf(id)] ?? 4);
 }
 
 /** The headings of the groups. */

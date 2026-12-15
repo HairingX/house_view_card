@@ -321,7 +321,7 @@ const methods: Pick<
     const m = await this._win();
     m.openWindow(this, "charging", w, null, {
       tab: start,
-      key: (k: string) => `ev:${k}`,
+      key: (k) => `ev:${String(k)}`,
       cls: "evx",
     });
   },

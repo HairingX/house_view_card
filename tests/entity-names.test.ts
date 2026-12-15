@@ -56,3 +56,21 @@ describe("the card's code", () => {
     expect(findings([{ path: "x.ts", text: bad }])).toHaveLength(5);
   });
 });
+
+describe("the card's icons", () => {
+  it("are named nowhere in the code but in its list, which the YAML can change", () => {
+    const stray = sources("src")
+      .filter((path) => !path.endsWith("config/icons.ts"))
+      .flatMap((path) =>
+        readFileSync(path, "utf8")
+          .split("\n")
+          .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+          .flatMap((line) =>
+            [...line.matchAll(/['"`]((?:mdi|hass):[a-z0-9-]+)/g)].map(
+              (m) => `${path}: ${m[1] ?? ""}`,
+            ),
+          ),
+      );
+    expect(stray).toEqual([]);
+  });
+});

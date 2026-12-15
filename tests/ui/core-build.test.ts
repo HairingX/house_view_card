@@ -474,20 +474,17 @@ describe("the position tool", () => {
     const { card, pv, copy } = await tool();
     pv.value = "at: [1, 2]";
     const ok = vi.spyOn(card, "_ok").mockImplementation(() => undefined);
-    const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    try {
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    {
       copy.click();
       await settle();
       expect(writeText).toHaveBeenCalledWith("at: [1, 2]");
       expect(ok).toHaveBeenCalledWith(copy);
       const select = vi.spyOn(pv, "select");
-      writeText.mockImplementation(() => Promise.reject(new Error("http")));
+      writeText.mockRejectedValue(new Error("http"));
       copy.click();
       await settle();
       expect(select).toHaveBeenCalled();
-    } finally {
-      Reflect.deleteProperty(navigator, "clipboard");
     }
   });
 
@@ -735,7 +732,7 @@ describe("laying the house out", () => {
     card._safeTop = 0;
     card._layout();
     expect(card._card.classList.contains("rbottom")).toBe(true);
-    expect(card._card.style.padding).toBe("0px 0px 336px 0px");
+    expect(card._card.style.padding).toBe("0px 0px 336px");
     expect(card._card.style.getPropertyValue("--rpw")).toBe("100%");
     expect(card._card.style.getPropertyValue("--rph")).toBe("336px");
     expect(crop).toHaveBeenLastCalledWith(400, 464);
@@ -761,7 +758,7 @@ describe("laying the house out", () => {
     card._layout();
     expect(card._safeTop).toBe(30);
     expect(card._kRoom.k).toBe(1.5);
-    expect(card._card.style.padding).toBe("30px 0px 0px 0px");
+    expect(card._card.style.padding).toBe("30px 0px 0px");
     vi.mocked(card._card.getBoundingClientRect).mockReturnValue(new DOMRect(0, 0, 1001, 600));
     card._layout();
     expect(card._safeTop).toBe(0);
@@ -807,7 +804,8 @@ describe("markers in an open room", () => {
   it("moves markers that sit on each other apart on a small screen", async () => {
     const { card, marker } = await room();
     const a = marker(300, 300);
-    const b = marker(305, 300, "tmp");
+    const b = marker(305, 300);
+    marker(600, 300, "tmp");
     const flat = marker(310, 300);
     vi.mocked(flat.getBoundingClientRect).mockReturnValue(new DOMRect(310, 300, 2, 2));
     a.style.translate = "1px 1px";
@@ -927,11 +925,11 @@ describe("the part of the picture shown", () => {
     });
     vi.spyOn(card, "_startCams").mockImplementation(() => undefined);
     const crop = card._crop;
-    expect(crop?.x0).toBeCloseTo(0.2);
-    expect(crop?.x1).toBeCloseTo(0.6);
+    expect(crop?.min[0]).toBeCloseTo(0.2);
+    expect(crop?.min[2]).toBeCloseTo(0.6);
     card._compact = true;
     card._setupCrop();
-    expect(card._crop?.x1).toBeCloseTo(0.9);
+    expect(card._crop?.min[2]).toBeCloseTo(0.9);
   });
 
   it("counts a camera with no place of its own as nowhere", async () => {
@@ -953,9 +951,10 @@ describe("the part of the picture shown", () => {
     card._applyCrop(0, 0);
     expect(card._world.style.left).toBe("1%");
     card._view = { width: 2000, height: 600 };
+    card._cropKey = undefined;
     card._applyCrop(500, 500);
-    expect(card._world.style.left).not.toBe("1%");
-    expect(card._stage.style.getPropertyValue("--aw")).not.toBe("");
+    expect(card._world.style.left).toBe(left);
+    expect(card._stage.style.getPropertyValue("--aw")).toBe("2000");
     card._crop = undefined;
     card._world.style.left = left;
     card._applyCrop(10, 10);

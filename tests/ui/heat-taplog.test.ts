@@ -332,10 +332,13 @@ describe("the tap log", () => {
     card.shadowRoot?.querySelector<HTMLElement>("[data-a=send]")?.click();
     const sent = hass.calls.at(-1);
     expect([sent?.domain, sent?.service]).toEqual(["persistent_notification", "create"]);
-    expect(String(sent?.data?.message)).toMatch(
-      /^```\nhouse-view-card tap log, .*\n3 taps, 2 without effect; /,
-    );
-    expect(sent?.data?.notification_id).toBe("house_view_card_tap_log");
+    expect(sent?.data).toEqual({
+      title: "Tap log",
+      message: expect.stringMatching(
+        /^```\nhouse-view-card tap log, .*\n3 taps, 2 without effect; /,
+      ),
+      notification_id: "house_view_card_tap_log",
+    });
     expect(ok).toHaveBeenCalled();
     card.shadowRoot?.querySelector<HTMLElement>("[data-a=clear]")?.click();
     expect(log.taps).toEqual([]);
@@ -436,7 +439,8 @@ describe("a tap, in words", () => {
       held: 20,
       busy: 70,
     };
-    l.taps = [tap, { ...tap, held: undefined, busy: 0 }];
+    const { held: _, ...unheld } = tap;
+    l.taps = [tap, { ...unheld, busy: 0 }];
     expect(l.lines().map((x) => x.small)).toEqual([
       "20 ms down, moved 0 px · busy 70 ms",
       "- ms down, moved 0 px",

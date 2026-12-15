@@ -29,9 +29,14 @@ export const RISKY = "restart|reboot|reset|shutdown|power_?off|clear|factory";
 
 /**
  * The group a device's entity is listed in: what you switch (0), what you command (1), what it
- * reports (2), its settings and diagnostics (3).
+ * reports (2), its settings and diagnostics (3). What `ui.device_first` names is in the first.
  */
-export function deviceGroup(id: string, category: string | null | undefined): number {
+export function deviceGroup(
+  id: string,
+  category: string | null | undefined,
+  first: readonly string[] = [],
+): number {
+  if (first.includes(id)) return 0;
   const dom = domainOf(id);
   if (SWITCHED.includes(dom) && !category) return 0;
   if (["button", "input_button"].includes(dom) && category !== "diagnostic") return 1;
@@ -49,9 +54,9 @@ const RANK: Readonly<Record<string, number>> = {
   binary_sensor: 3,
 };
 
-/** Where an entity goes within its group: a screen's own switch first. */
+/** Where an entity goes within its group, by its domain. */
 export function deviceOrder(id: string): number {
-  return (id.endsWith("_screen") ? -1 : 0) + (RANK[domainOf(id)] ?? 4);
+  return RANK[domainOf(id)] ?? 4;
 }
 
 /** The headings of the groups. */
@@ -61,9 +66,14 @@ export function groupNames(readOnly: boolean): readonly string[] {
 
 /**
  * The entities of a device a window lists, in order: those shown, with a state; read-only, no
- * buttons.
+ * buttons. Those `first` names come first, in its order.
  */
-export function deviceIds(hass: Hass, device: string, readOnly: boolean): string[] {
+export function deviceIds(
+  hass: Hass,
+  device: string,
+  readOnly: boolean,
+  first: readonly string[] = [],
+): string[] {
   const ents = hass.entities ?? {};
   const ids = Object.entries(ents)
     .filter(
@@ -74,9 +84,18 @@ export function deviceIds(hass: Hass, device: string, readOnly: boolean): string
         !(readOnly && /^(input_)?button\./.test(id)),
     )
     .map(([id]) => id);
-  const group = (id: string): number => deviceGroup(id, ents[id]?.entity_category);
+  const group = (id: string): number => deviceGroup(id, ents[id]?.entity_category, first);
+  // What is not named sorts after everything named.
+  const named = (id: string): number => {
+    const i = first.indexOf(id);
+    return i < 0 ? first.length : i;
+  };
   return ids.sort(
-    (a, b) => group(a) - group(b) || deviceOrder(a) - deviceOrder(b) || a.localeCompare(b),
+    (a, b) =>
+      named(a) - named(b) ||
+      group(a) - group(b) ||
+      deviceOrder(a) - deviceOrder(b) ||
+      a.localeCompare(b),
   );
 }
 

@@ -36,8 +36,9 @@ describe("deviceGroup", () => {
 });
 
 describe("deviceOrder", () => {
-  it("puts a screen's own switch first, then by domain", () => {
-    expect(deviceOrder("switch.tab_screen")).toBe(-1);
+  it("orders by domain, whatever the id says", () => {
+    expect(deviceOrder("switch.tab_screen")).toBe(0);
+    expect(deviceOrder("switch.a")).toBe(0);
     expect(deviceOrder("number.a")).toBe(1);
     expect(deviceOrder("binary_sensor.a")).toBe(3);
     expect(deviceOrder("update.a")).toBe(4);
@@ -84,6 +85,17 @@ describe("deviceIds", () => {
       "sensor.b",
       "number.cfg",
     ]);
+  });
+
+  it("puts the entities ui.device_first names on top, in its order, even a folded setting", () => {
+    expect(deviceIds(h, "d", false, ["number.cfg", "sensor.b", "sensor.elsewhere"])).toEqual([
+      "number.cfg",
+      "sensor.b",
+      "switch.x",
+      "button.restart",
+      "sensor.a",
+    ]);
+    expect(deviceGroup("number.cfg", "config", ["number.cfg"])).toBe(0);
   });
 
   it("leaves the buttons out when read-only", () => {

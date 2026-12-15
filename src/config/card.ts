@@ -271,6 +271,8 @@ export interface Ui {
   readonly room_panel: "open" | "closed";
   readonly icons: IconMap;
   readonly hold_to_press?: string;
+  /** The entities a device's window lists first, in this order. */
+  readonly device_first: readonly string[];
   readonly debug_taps: boolean;
   readonly show_position: boolean;
   readonly hide_unavailable_label: string | null;
@@ -617,6 +619,7 @@ export function normalize(raw: Yaml): CardConfig {
       room_panel: ui.room_panel === "closed" ? "closed" : "open",
       icons: normIcons(ui.icons),
       ...(typeof ui.hold_to_press === "string" ? { hold_to_press: ui.hold_to_press } : {}),
+      device_first: strings(ui.device_first),
       debug_taps: ui.debug_taps === true,
       show_position: ui.show_position === true,
       hide_unavailable_label: nonEmpty(ui.hide_unavailable_label),

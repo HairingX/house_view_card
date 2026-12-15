@@ -104,12 +104,13 @@ const methods: Pick<
     const g = document.createElement("div");
     g.className = "devl";
     body.appendChild(g);
-    const ids = deviceIds(h, dev, ro);
+    const first = this._config.ui.device_first;
+    const ids = deviceIds(h, dev, ro, first);
     const names = groupNames(ro);
     let last = -1;
     let host: HTMLElement = g;
     const rows = ids.map((id): DeviceRow => {
-      const gi = deviceGroup(id, h.entities?.[id]?.entity_category);
+      const gi = deviceGroup(id, h.entities?.[id]?.entity_category, first);
       if (gi !== last) {
         last = gi;
         if (gi === 3 && ids.length > 8) {

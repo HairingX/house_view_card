@@ -38,4 +38,4 @@ plan - and kept with your configuration, not in this repository.
 
 ## License
 
-MIT. Bundles [js-yaml](https://github.com/nodeca/js-yaml) (MIT).
+MIT. Bundles [lit](https://lit.dev) (BSD-3-Clause) and [js-yaml](https://github.com/nodeca/js-yaml) (MIT).

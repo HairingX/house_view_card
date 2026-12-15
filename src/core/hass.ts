@@ -39,13 +39,18 @@ export interface DeviceEntry {
   readonly area_id?: string | null;
   readonly labels?: readonly string[];
   readonly model?: string | null;
+  readonly model_id?: string | null;
   readonly manufacturer?: string | null;
+  /** The config entry that made the device, such as an account of an integration. */
+  readonly primary_config_entry?: string | null;
+  readonly config_entries?: readonly string[];
 }
 
 /** An area's entry in the registry the frontend keeps (`hass.areas`). */
 export interface AreaEntry {
   readonly area_id?: string;
   readonly name?: string;
+  readonly icon?: string | null;
 }
 
 /** The user's language and clock, as the profile sets them. */
@@ -78,11 +83,21 @@ export interface Hass {
   readonly devices?: Readonly<Record<string, DeviceEntry>>;
   readonly areas?: Readonly<Record<string, AreaEntry>>;
   readonly locale?: HassLocale;
+  /** The user who is logged in. */
+  readonly user?: { readonly id?: string; readonly name?: string };
   readonly connection?: HassConnection;
+  /** False while the websocket to Home Assistant is down. */
+  readonly connected?: boolean;
+  /**
+   * Calls a service. With `notifyOnError` false, a failure is not shown by the frontend; the
+   * caller says it.
+   */
   callService(
     domain: string,
     service: string,
     data?: Readonly<Record<string, unknown>>,
+    target?: Readonly<Record<string, unknown>>,
+    notifyOnError?: boolean,
   ): Promise<unknown> | undefined;
   callWS?(message: HassMessage): Promise<unknown>;
   /** The state as the frontend words it, in the user's language and units; newer frontends only. */

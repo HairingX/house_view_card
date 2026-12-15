@@ -1,0 +1,762 @@
+/**
+ * The house and its layers built: the pictures, the light layers, the markers of every tab, the
+ * tab bar and the warnings; the house laid out on the screen, and the tab shown.
+ *
+ * @packageDocumentation
+ */
+
+import { html, svg } from "lit";
+import { either, isYaml, list, nonEmpty, num, point, yaml, type Point } from "../core/values.ts";
+import type { Item, LightItem } from "../config/card.ts";
+import { box, cropBounds, cropWindow } from "../model/crop.ts";
+import { hexRgb } from "../model/day.ts";
+import { declutter, type Spot } from "../model/declutter.ts";
+import { HouseViewCard } from "./card.ts";
+import { ScreenFit } from "./fit.ts";
+import { add, paint } from "./lit.ts";
+import { cardStyles } from "./styles.ts";
+import { TapLog } from "./tap-log.ts";
+import type { MarkerEl, Own } from "./types.ts";
+
+/**
+ * Builds an item's marker with the member its type names; other types have none. A room's own
+ * items show only in its picture, so a room has no cameras and no bins.
+ */
+function buildItem(card: HouseViewCard, it: Item, own: Own, room: boolean): void {
+  switch (it.type) {
+    case "light":
+      card._buildLight(it, own);
+      break;
+    case "climate":
+      card._buildClimate(it, own);
+      break;
+    case "cover":
+      card._buildCover(it, own);
+      break;
+    case "motion":
+      card._buildMot(it, own);
+      break;
+    case "camera":
+      if (!room) card._buildCam(it, own);
+      break;
+    case "entity":
+      card._buildEntity(it, own);
+      break;
+    case "waste":
+      if (!room) card._buildWaste(it, own);
+      break;
+    case "appliance":
+      card._buildApp(it, own);
+      break;
+    case "ev":
+      card._buildEv(it, own);
+      break;
+    default:
+      break;
+  }
+}
+
+/** An element of the card's own markup, which is always there. */
+function byId<T extends Element>(root: ShadowRoot, id: string, kind: abstract new () => T): T {
+  const el = root.getElementById(id);
+  if (!(el instanceof kind)) throw new Error(`house-view-card: #${id} is missing`);
+  return el;
+}
+
+/** Where a tap or a marker is, rounded for the YAML. */
+function xy(a: readonly number[]): string {
+  const f = (v: number | undefined): number => Math.round((v ?? NaN) * 1000) / 1000;
+  return `[${String(f(a[0]))}, ${String(f(a[1]))}]`;
+}
+
+const methods: Pick<
+  HouseViewCard,
+  | "_build"
+  | "_posTool"
+  | "_fitHeight"
+  | "_place"
+  | "_tabHas"
+  | "_buildTabs"
+  | "_pickMode"
+  | "_layout"
+  | "_declutter"
+  | "_safeZone"
+  | "_labFlip"
+  | "_setupCrop"
+  | "_applyCrop"
+  | "_setMode"
+  | "_armIdle"
+  | "_at"
+> &
+  ThisType<HouseViewCard> = {
+  _build() {
+    const m = this._m;
+    const cfg = this._config;
+    const bg = cfg.background;
+    const root = this.shadowRoot ?? this.attachShadow({ mode: "open" });
+    if (!this._icObs) {
+      this._icObs = new MutationObserver(() => {
+        this._iconCheckSoon();
+      });
+      this._icObs.observe(root, { childList: true, subtree: true });
+    }
+    const nightImg = m.night ?? m.day;
+    const nightFilter = m.night
+      ? `brightness(${String(bg.night_brightness)}) saturate(1.1)`
+      : "brightness(.38) saturate(.75)";
+    paint(
+      root,
+      html`
+      <style></style>
+      <ha-card class="${cfg.ui.fit ? "fit" : ""}">
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+        <div class="stage" id="stage"><div class="world" id="world">
+          <img id="night" src="${this._img(nightImg)}" alt="">
+          <img id="dayimg" class="day" src="${this._img(m.day)}" alt="" style="opacity:0">
+        </div></div>
+        <div class="ui" id="ui"></div>
+      </ha-card>`,
+    );
+    const style = root.querySelector("style");
+    if (style)
+      style.textContent = cardStyles(
+        nonEmpty(cfg.ui.height) ?? "calc(100dvh - var(--header-height, 56px))",
+      );
+    const stage = byId(root, "stage", HTMLElement);
+    const world = byId(root, "world", HTMLElement);
+    const defs = byId(root, "defs", Element);
+    this._stage = stage;
+    this._world = world;
+    this._ui = byId(root, "ui", HTMLElement);
+    this._dayimg = byId(root, "dayimg", HTMLImageElement);
+    byId(root, "night", HTMLElement).style.filter = nightFilter;
+    const card = root.querySelector<HTMLElement>("ha-card");
+    if (!card) throw new Error("house-view-card: ha-card is missing");
+    this._card = card;
+    this._bg =
+      m.background?.night && m.background.day
+        ? { night: hexRgb(m.background.night), day: hexRgb(m.background.day) }
+        : { night: [17, 20, 26], day: [70, 76, 84] };
+    this._els = [];
+    const own = (tab: string, el: MarkerEl): MarkerEl => {
+      el.classList.add("it");
+      this._els.push({ tab, el });
+      return el;
+    };
+    // 1. Light: the rendered layers from the manifest, always on, whatever the tab.
+    const items = cfg.tabs.flatMap((t) => t.items);
+    this._glows = m.lights.map((l, i) => {
+      const parts = list(l.image).map((image, j) => {
+        const img = document.createElement("img");
+        img.className = "layer";
+        img.src = this._img(String(image));
+        img.alt = "";
+        img.decoding = "async";
+        if (l.neutral)
+          add(
+            defs,
+            svg`<filter id="t${i}_${j}" color-interpolation-filters="sRGB"><feColorMatrix id="cm${i}_${j}" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>`,
+          );
+        world.appendChild(img);
+        return {
+          img,
+          fid: l.neutral ? `t${String(i)}_${String(j)}` : null,
+          cm: l.neutral ? root.getElementById(`cm${String(i)}_${String(j)}`) : null,
+        };
+      });
+      return { l, parts };
+    });
+    // A soft glow for lights placed on the plan that have no rendered layer: flat floor plans.
+    const rendered = new Set(m.lights.map((l) => l.entity));
+    const glowDone = new Set<string>();
+    this._softGlows = items
+      .filter((it): it is LightItem => {
+        if (it.type !== "light" || it.glow === false) return false;
+        const e = it.entity ?? "";
+        if (rendered.has(e) || glowDone.has(e)) return false;
+        glowDone.add(e);
+        return true;
+      })
+      .map((it) => {
+        const g = document.createElement("div");
+        g.className = "glow";
+        g.style.left = String(it.at[0] * 100) + "%";
+        g.style.top = String(it.at[1] * 100) + "%";
+        const gs = it.glow_size;
+        if ((typeof gs === "number" || typeof gs === "string") && gs)
+          g.style.setProperty("--gs", String(gs) + "%");
+        world.appendChild(g);
+        return { it, g };
+      });
+    // Under the markers.
+    this._buildRooms(nightFilter);
+    this._preloadRooms();
+    // 2. The tabs' items.
+    this._lights = [];
+    this._climates = [];
+    this._coverEls = [];
+    this._roomItems = [];
+    this._motEls = [];
+    this._camTiles = [];
+    this._ents = [];
+    this._wastes = [];
+    this._apps = [];
+    this._evs = [];
+    this._pinTabs = new Set();
+    const dim = document.createElement("div");
+    dim.className = "camdim";
+    stage.appendChild(dim);
+    for (const t of cfg.tabs)
+      for (const it of t.items) {
+        if (it.type === "warning_pins") {
+          this._pinTabs.add(t.id);
+          continue;
+        }
+        // indicators: its markers only show, and a tap goes through to the room under them. The
+        // bins stay tappable: marking them out is something to do.
+        buildItem(
+          this,
+          it,
+          (el) => {
+            const mk: MarkerEl = el as typeof el & MarkerEl;
+            mk._hv = it;
+            if (t.indicators && it.type !== "waste") mk.classList.add("ind");
+            return own(t.id, mk) as typeof el & MarkerEl;
+          },
+          false,
+        );
+      }
+    // A room's own items: only in its picture.
+    for (const r of cfg.rooms)
+      for (const it of r.items)
+        buildItem(
+          this,
+          it,
+          (el) => {
+            const mk: MarkerEl = el as typeof el & MarkerEl;
+            mk._hv = it;
+            mk._roomItem = r.id;
+            return own("room:" + r.id, mk) as typeof el & MarkerEl;
+          },
+          true,
+        );
+    this._coverList = items.filter((it) => it.type === "cover");
+    for (const t of cfg.tabs)
+      for (const it of t.items)
+        if (it.type === "cover_room")
+          this._buildRoomChip(
+            it,
+            (el) => own(t.id, el as typeof el & MarkerEl) as typeof el & MarkerEl,
+          );
+    this._setupCrop();
+    // 3. The card's own controls: tabs, warnings, action panels.
+    this._warn = document.createElement("div");
+    this._warn.className = "warn";
+    this._buildTabs();
+    this._buildMusicLink();
+    this._place(this._warn, cfg.ui.warnings.position);
+    this._warn.classList.toggle("left", cfg.ui.warnings.position.endsWith("left"));
+    {
+      const w = cfg.ui.warnings.width;
+      this._warn.style.setProperty("--warn-w", typeof w === "number" ? `${String(w)}px` : w);
+    }
+    this._ui.append(this._nav ?? this._modes, this._warn);
+    this._buildControls();
+    clearInterval(this._motTimer);
+    this._motTimer = setInterval(() => {
+      if (this._tabHas("motion")) this._renderMotion();
+    }, 30000);
+    this._card.addEventListener("pointerdown", () => {
+      this._armIdle();
+    });
+    // Press feedback for anything tappable.
+    this._card.addEventListener(
+      "pointerdown",
+      (e) => {
+        this._pdown = { x: e.clientX, y: e.clientY, t: Date.now() };
+        const el = e
+          .composedPath()
+          .find(
+            (n): n is Element =>
+              n instanceof Element && n.matches("button, .croom, .tmp, .cam, .ent"),
+          );
+        if (el) {
+          this._pressed = el;
+          el.classList.add("press");
+        }
+      },
+      true,
+    );
+    const unpress = (): void => {
+      this._pressed?.classList.remove("press");
+      this._pressed = null;
+    };
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"])
+      this._card.addEventListener(ev, unpress, true);
+    // While a finger is down Home Assistant's updates wait; they are drawn once it lifts, after
+    // its tap has been handled.
+    this._card.addEventListener(
+      "pointerdown",
+      () => {
+        this._down = true;
+      },
+      true,
+    );
+    const lift = (this._lift ??= () => {
+      setTimeout(() => {
+        this._down = false;
+        const o = this._held;
+        this._held = null;
+        if (o && this._hass) this._update(o === true ? null : o, this._hass);
+      }, 60);
+    });
+    // Also when it lifts off the card.
+    for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, lift, true);
+    this._ro?.disconnect();
+    this._ro = new ResizeObserver(() => {
+      this._layout();
+    });
+    this._ro.observe(this._card);
+    // fit: the card is exactly as tall as what is left of the screen below Home Assistant's
+    // header, with tabs, notches and the iPhone's toolbar too, so the page never scrolls.
+    this._onVp = () => {
+      this._fitHeight();
+    };
+    window.addEventListener("resize", this._onVp);
+    window.visualViewport?.addEventListener("resize", this._onVp);
+    requestAnimationFrame(() => {
+      this._fitHeight();
+    });
+    setTimeout(() => {
+      this._fitHeight();
+    }, 400);
+    // Touch: a tap that opens an overlay must not let the trailing synthetic click hit the
+    // overlay, which would close it at once.
+    this._card.addEventListener(
+      "click",
+      (e) => {
+        const g = this._ghost;
+        if (g && Date.now() - g.t < 450 && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 30) {
+          this._ghost = null;
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      },
+      true,
+    );
+    // Why a tap did or did not take.
+    if (cfg.ui.debug_taps && !this._tapLog) {
+      void Promise.resolve().then(() => {
+        this._tapLog = new TapLog(this);
+      });
+    }
+    if (cfg.ui.show_position) this._posTool();
+    const first = cfg.tabs[0];
+    if (first) this._setMode(first.id);
+  },
+
+  _posTool() {
+    const tool = document.createElement("div");
+    tool.className = "postool";
+    paint(
+      tool,
+      html`<button type="button" class="ppick" aria-pressed="false">Pick a position</button><input class="pv" readonly placeholder="Tap the house" aria-label="Position"><button type="button" class="pcopy" disabled>Copy</button>`,
+    );
+    const pin = document.createElement("div");
+    pin.className = "pospin";
+    pin.hidden = true;
+    this._ui.append(tool, pin);
+    const pick = tool.querySelector<HTMLButtonElement>(".ppick");
+    const pv = tool.querySelector<HTMLInputElement>(".pv");
+    const copy = tool.querySelector<HTMLButtonElement>(".pcopy");
+    if (!pick || !pv || !copy) return;
+    let on = false;
+    pick.addEventListener("click", () => {
+      on = !on;
+      pick.setAttribute("aria-pressed", String(on));
+      pick.textContent = on ? "Picking - tap the house" : "Pick a position";
+      if (!on) pin.hidden = true;
+    });
+    copy.addEventListener("click", () => {
+      // No clipboard over plain http: selected, to copy by hand.
+      navigator.clipboard.writeText(pv.value).then(
+        () => {
+          this._ok(copy);
+        },
+        () => {
+          pv.focus();
+          pv.select();
+        },
+      );
+    });
+    const show = (e: PointerEvent | MouseEvent): void => {
+      const cr = this._card.getBoundingClientRect();
+      const wr = this._world.getBoundingClientRect();
+      const u = (e.clientX - wr.left) / wr.width;
+      const v = (e.clientY - wr.top) / wr.height;
+      const mk = e.composedPath().find((n): n is MarkerEl => !!(n as Partial<MarkerEl>)._hv);
+      const r = this._roomOpen;
+      let t: string;
+      if (mk?._hv) {
+        const it = mk._hv;
+        const ra = it.room_at ? `, room_at: ${xy(it.room_at)}` : "";
+        t = `${String(either(either(it.entity, it.name), it.type))}: at: ${xy(it.at ?? [])}${ra}`;
+      } else if (r?.pack.room) {
+        // at: for a marker 1 m up, as markers are placed.
+        const at = this._roomToPlan(r, [u, v], 1);
+        t = `at: ${xy(at)}, room_at: ${xy([u, v])}`;
+      } else t = `at: ${xy([u, v])}`;
+      pv.value = t;
+      copy.disabled = false;
+      pin.hidden = false;
+      pin.style.left = `${String(e.clientX - cr.left)}px`;
+      pin.style.top = `${String(e.clientY - cr.top)}px`;
+    };
+    for (const ty of ["pointerdown", "pointerup", "click"] as const)
+      this._card.addEventListener(
+        ty,
+        (e) => {
+          if (!on || !e.composedPath().includes(this._stage)) return;
+          e.stopPropagation();
+          e.preventDefault();
+          if (ty === "pointerup") show(e);
+        },
+        true,
+      );
+  },
+
+  _fitHeight() {
+    if (!this._built || !this._config.ui.fit || this._config.ui.height) return;
+    (this._sf ??= new ScreenFit(this._card, 240)).fit();
+  },
+
+  _place(el, pos) {
+    const [v = "top", h = "center"] = pos.includes("-") ? pos.split("-") : [pos, "center"];
+    const st = el.style;
+    st.top = st.bottom = st.left = st.right = st.translate = "";
+    st.setProperty(v, "12px");
+    if (h === "center") {
+      st.left = "50%";
+      st.translate = "-50% 0";
+    } else st.setProperty(h, "12px");
+  },
+
+  _tabHas(type, tab) {
+    const id = tab ?? this._mode;
+    return !!this._config.tabs.find((t) => t.id === id)?.items.some((it) => it.type === type);
+  },
+
+  _buildTabs() {
+    const u = this._config.ui.tabs;
+    const modes = document.createElement("div");
+    modes.className = "modes" + (u.display !== "icon" ? " txt" : "");
+    this._place(modes, u.position);
+    const home = this._config.ui.idle.tab ?? this._config.tabs[0]?.id;
+    this._modeBtns = this._config.tabs.map((t) => {
+      const mb = document.createElement("button");
+      mb.type = "button";
+      mb.setAttribute("aria-label", t.name);
+      mb.title = t.name;
+      if (u.display !== "text" && t.icon && customElements.get("ha-icon")) {
+        const i = document.createElement("ha-icon");
+        i.setAttribute("icon", t.icon);
+        mb.appendChild(i);
+      }
+      if (u.display !== "icon" || !t.icon || !customElements.get("ha-icon")) {
+        const s = document.createElement("span");
+        s.className = "lbl";
+        s.textContent = t.name;
+        mb.appendChild(s);
+      }
+      if (t.id === home) mb.classList.add("home");
+      mb.addEventListener("pointerup", (e) => {
+        e.preventDefault();
+        this._ghost = { t: Date.now(), x: e.clientX, y: e.clientY };
+        this._pickMode(t.id);
+      });
+      // The keyboard.
+      mb.addEventListener("click", () => {
+        this._pickMode(t.id);
+      });
+      modes.appendChild(mb);
+      return [t.id, mb];
+    });
+    if (this._modeBtns.length < 2) modes.hidden = true;
+    this._modes = modes;
+  },
+
+  _pickMode(k) {
+    if (this._roomOpen) {
+      // The tab's own button leads back to the plan on it.
+      if (k !== this._mode) {
+        this._closeRoom();
+        this._setMode(k);
+      } else this._leaveRoom();
+      return;
+    }
+    if (k === this._mode) {
+      this._modes.classList.toggle("collapsed");
+      this._userFold = this._modes.classList.contains("collapsed");
+      return;
+    }
+    this._setMode(k);
+    if (this._compact && this._config.ui.tabs.collapse !== "open")
+      this._modes.classList.add("collapsed");
+  },
+
+  _layout() {
+    const r = this._card.getBoundingClientRect();
+    const u = this._config.ui;
+    const compact = r.width < 760 || r.height < 520;
+    // A phone held upright: windows take the card's whole height.
+    this._card.classList.toggle("narrow", r.width < 600);
+    if (compact !== this._compact) {
+      this._compact = compact;
+      this._card.classList.toggle("compact", compact);
+      const fold = u.tabs.collapse === "closed" || (u.tabs.collapse === "auto" && compact);
+      this._modes.classList.toggle("collapsed", this._userFold ?? fold);
+      this._warnKey = undefined;
+      this._wt = 0;
+      this._renderWarnings();
+      // In a room: placed in the room.
+      for (const e of this._world.querySelectorAll<MarkerEl>("*"))
+        if (e._hvAt && !e._plan) this._at(e, e._hvAt[0], e._hvAt[1]);
+    }
+    let cw = r.width;
+    let ch = r.height;
+    if (this._roomOpen) {
+      const side = !compact || r.width > r.height;
+      const pw = Math.round(Math.min(380, r.width * 0.36));
+      const ph = Math.round(r.height * 0.42);
+      // The safe zone: when a marker would sit under the home button or the warnings, the room's
+      // picture moves down just enough.
+      const sk = `${String(Math.round(r.width))}x${String(Math.round(r.height))}:${this._roomOpen.id}`;
+      if (sk !== this._safeKey) {
+        this._safeKey = sk;
+        this._safeTop = 0;
+      }
+      const top = this._safeTop || 0;
+      ch -= top;
+      this._card.classList.toggle("rbottom", !side);
+      // The panel is hidden: the whole screen for the picture.
+      if (!this._rpanel) this._card.style.padding = `${String(top)}px 0 0 0`;
+      else {
+        this._card.style.padding = side
+          ? `${String(top)}px ${String(pw)}px 0 0`
+          : `${String(top)}px 0 ${String(ph)}px 0`;
+        this._card.style.setProperty("--rpw", side ? String(pw) + "px" : "100%");
+        this._card.style.setProperty("--rph", side ? "100%" : String(ph) + "px");
+        if (side) cw -= pw;
+        else ch -= ph;
+      }
+    } else if (this._uiPad || this._uiPadOn) {
+      // An action panel or the heating history: the house moves aside, so nothing it picks out
+      // is under it.
+      const p = this._uiPad;
+      this._uiPadOn = !!p;
+      this._card.classList.toggle("padded", !!p);
+      this._card.style.padding = p ? `0 0 ${String(p.bottom)}px ${String(p.left)}px` : "";
+      if (p) {
+        cw -= p.left;
+        ch -= p.bottom;
+      }
+    }
+    this._applyCrop(cw, ch);
+    this._fitCamFull();
+    if (this._cpanel && !this._cpanel.heat)
+      requestAnimationFrame(() => {
+        this._panFor();
+      });
+    // Markers follow the size of the house on screen; in a room, a much smaller area shown much
+    // larger, they go by its area on screen. Its size without transforms: a room opens with the
+    // stage scaled down to its floor on the plan. In a room, one size for as long as it stays
+    // open at this screen size: moving the picture down clear of the bars makes it a little
+    // smaller, and the markers would change size with it.
+    const sr = { width: this._stage.offsetWidth, height: this._stage.offsetHeight };
+    const kRoom = (): number =>
+      Math.max(compact ? 0.8 : 1.15, Math.min(1.5, Math.sqrt(sr.width * sr.height) / 700));
+    const kKey = this._roomOpen ? this._safeKey : null;
+    if (kKey && (this._kRoom?.key !== kKey || !(this._safeTop > 0)))
+      this._kRoom = { key: kKey, k: kRoom() };
+    const k =
+      this._roomOpen && this._kRoom ? this._kRoom.k : Math.max(0.55, Math.min(1, sr.width / 1350));
+    this._stage.style.setProperty("--k", k.toFixed(3));
+    // Out of a room: every marker back in its own place.
+    if (this._roomOpen)
+      requestAnimationFrame(() => {
+        this._safeZone();
+      });
+    else this._declutter();
+  },
+
+  _declutter() {
+    const els = [...this._world.querySelectorAll<HTMLElement>(".it.vis")];
+    for (const e of els) e.style.translate = "";
+    if (!this._compact || !this._roomOpen) return;
+    const spots = els
+      .map((e) => {
+        const b = e.getBoundingClientRect();
+        const spot: Spot & { e: HTMLElement } = {
+          e,
+          x: b.left + b.width / 2,
+          y: b.top + b.height / 2,
+          w: b.width / 2 + 2,
+          h: b.height / 2 + 2,
+          dx: 0,
+          dy: 0,
+          big: e.classList.contains("tmp"),
+        };
+        return spot;
+      })
+      .filter((b) => b.w > 3);
+    declutter(spots);
+    for (const b of spots)
+      if (b.dx || b.dy) b.e.style.translate = `${b.dx.toFixed(1)}px ${b.dy.toFixed(1)}px`;
+  },
+
+  _safeZone() {
+    if (!this._roomOpen || (this._safeTop || 0) > 240) return;
+    // Mid-animation the room is still small on its floor of the plan: measured then, the markers
+    // seem clear of the bars.
+    if (this._stage.style.transform) {
+      clearTimeout(this._szT);
+      this._szT = setTimeout(() => {
+        this._safeZone();
+      }, 120);
+      return;
+    }
+    const zones = [
+      this._nav ?? this._modes,
+      this._warn,
+      this._card.classList.contains("rbottom") ? null : this._rshow,
+    ]
+      .map((e) => e?.getBoundingClientRect())
+      .filter((b): b is DOMRect => !!b && !!b.width && !!b.height);
+    const m = 12;
+    let need = 0;
+    for (const el of this._world.querySelectorAll(".it.vis")) {
+      const b = el.getBoundingClientRect();
+      if (!b.width) continue;
+      for (const z of zones)
+        if (
+          b.left < z.right + m &&
+          b.right > z.left - m &&
+          b.top < z.bottom + m &&
+          b.bottom > z.top - m
+        )
+          need = Math.max(need, z.bottom + m - b.top);
+    }
+    if (need > 0.5) {
+      this._safeTop = (this._safeTop || 0) + Math.ceil(need);
+      this._layout();
+      return;
+    }
+    this._declutter();
+    this._labFlip();
+  },
+
+  _labFlip() {
+    // Measured once the room has grown into place: mid-animation the picture is still small, so
+    // nothing looks cut off.
+    if (!this._roomOpen || this._stage.style.transform) return;
+    const st = this._stage.getBoundingClientRect();
+    for (const lab of this._world.querySelectorAll(".it.vis .evlab.up, .it.vis .evlab.was-up")) {
+      lab.classList.replace("was-up", "up");
+      const b = lab.getBoundingClientRect();
+      if (b.height && b.top < st.top) lab.classList.replace("up", "was-up");
+    }
+  },
+
+  _setupCrop() {
+    const m = this._m;
+    const c = this._config.background.crop ?? {};
+    const items = this._config.tabs.flatMap((t) => t.items);
+    // Spare room on the screen shows more of the picture rather than bars.
+    const max = box(c.max) ?? [0, 0, 1, 1];
+    const mg = c.margin ?? 0.03;
+    // Camera tiles count with their whole box, centred on tile.at, its width in % of the picture.
+    const tile = (it: Item): Point[] => {
+      if (it.type !== "camera") return [];
+      const t = yaml(it.tile);
+      const at = point(t.at) ?? it.at;
+      if (!at) return [];
+      const tw = (num(t.width) ?? 17) / 100;
+      const th = (tw * m.width) / (this._camAspect(it) * m.height);
+      return [
+        [at[0] - tw / 2, at[1] - th / 2],
+        [at[0] + tw / 2, at[1] + th / 2],
+      ];
+    };
+    const placed = (it: Item): unknown[] => [
+      this._compact && it.phone_at ? it.phone_at : it.at,
+      isYaml(it.tile) ? it.tile.at : undefined,
+      ...tile(it),
+    ];
+    const pts = items
+      .flatMap(placed)
+      .concat(this._config.warnings.rules.map((w) => w.at))
+      .map(point)
+      .filter((p): p is Point => p !== undefined);
+    this._crop = cropBounds(pts, mg, box(c.min), max);
+    this._applyCrop(0, 0);
+  },
+
+  _applyCrop(cw, ch) {
+    if (!this._crop) return;
+    const size = this._view ?? this._m;
+    const W = size.width;
+    const H = size.height;
+    const adaptive = this._config.ui.fit && this._config.background.crop?.adaptive !== false;
+    const { x0, y0, w, h } = cropWindow(this._crop, W, H, cw, ch, adaptive);
+    const key = [x0, y0, w, h].map((v) => v.toFixed(4)).join();
+    if (key === this._cropKey) return;
+    this._cropKey = key;
+    this._stage.style.setProperty("--aw", String(Math.round(W * w)));
+    this._stage.style.setProperty("--ah", String(Math.round(H * h)));
+    const st = this._world.style;
+    st.left = String((-x0 / w) * 100) + "%";
+    st.top = String((-y0 / h) * 100) + "%";
+    st.width = String(100 / w) + "%";
+    st.height = String(100 / h) + "%";
+  },
+
+  _setMode(k) {
+    const prev = this._mode;
+    this._mode = k;
+    if (k !== prev) {
+      if (this._tabHas("camera", k)) this._startCams();
+      else if (prev && this._tabHas("camera", prev)) this._stopCams();
+    }
+    this._card.dataset.mode = k;
+    this._stage.dataset.tab = k;
+    if (this._roomOpen) this._closeRoom();
+    else this._applyVis();
+    for (const [n, mb] of this._modeBtns) mb.setAttribute("aria-pressed", String(n === k));
+    for (const p of this._wpins) p.classList.toggle("vis", this._pinTabs.has(k));
+    this._closeCPanel();
+    this._placeControls();
+    this._closeSheet();
+    if (this._tabHas("motion", k)) this._renderMotion();
+    this._armIdle();
+  },
+
+  _armIdle() {
+    clearTimeout(this._idle);
+    const u = this._config.ui.idle;
+    const home = u.tab ?? this._config.tabs[0]?.id;
+    const sec = this._camFull ? u.camera_seconds : u.seconds;
+    if (home !== undefined && sec > 0 && (this._mode !== home || this._roomOpen))
+      this._idle = setTimeout(() => {
+        this._setMode(home);
+      }, sec * 1000);
+  },
+
+  _at(el, at, phone) {
+    if (phone) el._hvAt = [at, phone];
+    const p = this._compact && phone ? phone : at;
+    el.style.left = String(p[0] * 100) + "%";
+    el.style.top = String(p[1] * 100) + "%";
+  },
+};
+
+Object.assign(HouseViewCard.prototype, methods);

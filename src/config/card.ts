@@ -19,6 +19,7 @@ import {
   type Yaml,
 } from "../core/values.ts";
 import { normIcons, type IconMap } from "./icons.ts";
+import { normMusic, type MusicConfig } from "./music.ts";
 
 /** Where a card-level part (the tab bar, the warnings, a control) sits on the card. */
 export const POSITIONS = [
@@ -330,6 +331,8 @@ export interface CardConfig {
   readonly controls: readonly Yaml[];
   readonly ev: Ev | null;
   readonly rooms: readonly RoomConfig[];
+  /** The Music page and the Music link, or null. */
+  readonly music: MusicConfig | null;
 }
 
 function position(value: unknown, fallback: Position): Position {
@@ -665,5 +668,6 @@ export function normalize(raw: Yaml): CardConfig {
             .filter((it): it is Item => it !== null),
         };
       }),
+    music: normMusic(raw.music),
   };
 }

@@ -1,0 +1,261 @@
+/**
+ * What every part of a window put together in the YAML uses: the state of Home Assistant, numbers
+ * and values as it words them, its conditions, labels and pictures.
+ *
+ * @packageDocumentation
+ */
+
+import { html, nothing, type TemplateResult } from "lit";
+import { attr, type Hass, type HassEntity } from "../../core/hass.ts";
+import { either, isYaml, or, type Yaml } from "../../core/values.ts";
+import { agoText, holds, splitValue, truthy, type ConditionEnv } from "../../model/windows.ts";
+import type { HouseViewCard } from "../card.ts";
+import type { Shared } from "../ev/types.ts";
+import { paint } from "../lit.ts";
+
+/** What a part draws again on every update. */
+export type Draw = () => void;
+
+/**
+ * A hero or a block: it builds itself in its element and returns what draws it on every update,
+ * or nothing when it draws only once. The last argument is what holds it: the window or the tab.
+ */
+export type Part = (c: Ctx, el: HTMLElement, x: Yaml, w: Yaml) => Draw | null | undefined;
+
+/** What a tab says beside its title: its dot's class ('' a grey dot, 'none' none) and a value. */
+export type Badge = (
+  c: Ctx,
+  tab: Yaml,
+) => readonly [string | null | undefined, string] | null | undefined;
+
+/** Parts the card adds of its own: heroes, blocks, and badges. */
+export interface Parts {
+  readonly heroes?: Readonly<Record<string, Part>>;
+  readonly blocks?: Readonly<Record<string, Part>>;
+  readonly badges?: Readonly<Record<string, Badge>>;
+}
+
+/** What the parts of one window keep together. */
+export interface WindowShared {
+  /** The charger's parts': what was just chosen. */
+  ev?: Shared;
+}
+
+/** What every part of a window uses. */
+export interface Ctx {
+  readonly card: HouseViewCard;
+  h(): Hass;
+  /** The language to word numbers and times in. */
+  L(): string | never[];
+  /** Whether times are in 12 hours, by the user's profile; undefined for the language's own. */
+  hour12(): boolean | undefined;
+  st(id: unknown): HassEntity | undefined;
+  /** An entity's state as a number, NaN when it is none. */
+  num(id: unknown): number;
+  /** A number in the user's language, with as many decimals; '–' for none. */
+  nf(v: number, dg?: number): string;
+  on(id: unknown): boolean;
+  /** Whether an entity has a state that means something. */
+  ok(id: unknown): boolean;
+  /** Sets an element's text, only when it changed. */
+  set(el: Element | null | undefined, t: unknown): void;
+  /** An entity's state as Home Assistant words it. */
+  fmt(id: unknown): string;
+  /** An entity's value split into its number and its unit. */
+  val(id: unknown, p?: unknown): [string, string];
+  /** A time as how long ago it was. */
+  ago(iso: unknown): string;
+  /** A timestamp's state as how long ago it was; anything else as Home Assistant words it. */
+  show(id: unknown): string;
+  /** A row's label: its own, else its entity's name, else its entity. */
+  label(x: Yaml): string;
+  /** Whether conditions hold; none given is the default. */
+  holds(q: unknown, dflt: boolean): boolean;
+  /** Sets what draws every part again. */
+  onChange(f: Draw): void;
+  /** Draws every part again, now. */
+  redraw(): void;
+  readonly shared: WindowShared;
+  /** Stops what the window listens to: the templates of its conditions. */
+  done(): void;
+}
+
+/** A value as text, as `String` makes it. */
+export const text = (v: unknown): string => String(v);
+
+/** The element a selector finds in markup the code built itself. */
+export function pick<T extends Element = HTMLElement>(root: ParentNode, sel: string): T {
+  return root.querySelector<T>(sel) as T;
+}
+
+/** A chevron at the end of a row. */
+export const CHEV = html`<svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>`;
+
+const isUrl = (v: string): boolean => /^(\/|https?:\/\/|data:image\/)/.test(v);
+
+/** Whether a value from the YAML is written as an entity id. */
+export const isEnt = (v: unknown): boolean => /^[a-z_]+\.[a-z0-9_]+$/.test(String(v));
+
+/**
+ * A picture, wherever an icon or image is set: an icon (`mdi:x`), an image (`/local/x.png`,
+ * `https://...`), a brand's logo, a tinted icon, or an entity: its picture, else its own icon.
+ * Entities and logos are filled in on every update.
+ */
+export function pic(v: unknown, cls = ""): TemplateResult | typeof nothing {
+  if (!v) return nothing;
+  const s = text(v);
+  if (isUrl(s)) return html`<img class="wpic ${cls}" src=${s} alt="">`;
+  if (s.startsWith("brand:")) return html`<img class="wpic ${cls}" data-brand=${s} alt="">`;
+  if (/^tint:./.test(s))
+    return html`<span class="wpic pic tint ${cls}" data-tint=${s.slice(5)}></span>`;
+  if (isEnt(s)) return html`<span class="wpe ${cls}" data-pe=${s}></span>`;
+  return html`<ha-icon class="${cls}" icon=${s}></ha-icon>`;
+}
+
+/** Fills in the pictures of entities and the logos in a window. */
+export function fillPics(c: Ctx, root: ParentNode): void {
+  for (const el of root.querySelectorAll<HTMLImageElement>("img[data-brand]")) c.card._brandImg(el);
+  for (const el of root.querySelectorAll<HTMLElement>("[data-tint]")) c.card._tint(el);
+  for (const el of root.querySelectorAll<HTMLElement>("[data-pe]")) {
+    const s = c.st(el.dataset.pe);
+    const src = attr(s, "entity_picture");
+    const ic = attr(s, "icon");
+    const key = text(either(src, either(ic, "")));
+    if (el.dataset.k === key) continue;
+    el.dataset.k = key;
+    paint(
+      el,
+      src
+        ? html`<img class="wpic" src=${text(src)} alt="">`
+        : html`<ha-icon icon=${text(either(ic, c.card._ic("no_icon")))}></ha-icon>`,
+    );
+  }
+}
+
+/** An entity written as its id alone, or a mapping with `entity:`; null for anything else. */
+export function ent(x: unknown): Yaml | null {
+  if (typeof x === "string") return { entity: x };
+  return isYaml(x) ? x : null;
+}
+
+interface Template {
+  v: boolean;
+  unsub?: () => Promise<void> | void;
+}
+
+/** What every part of a window on this card uses. */
+export function kit(card: HouseViewCard): Ctx {
+  const h = (): Hass => {
+    const hass = card._hass;
+    if (!hass) throw new Error("house-view-card: a window without Home Assistant");
+    return hass;
+  };
+  const L = (): string | never[] => or(h().locale?.language, []);
+  // a time as Home Assistant is set to show it: 12 or 24 hours, else as its language does
+  const hour12 = (): boolean | undefined => {
+    const f = h().locale?.time_format;
+    return f === "12" ? true : f === "24" ? false : undefined;
+  };
+  const st = (id: unknown): HassEntity | undefined =>
+    typeof id === "string" && id ? h().states[id] : undefined;
+  const num = (id: unknown): number => {
+    const v = parseFloat(String(st(id)?.state));
+    return Number.isFinite(v) ? v : NaN;
+  };
+  const nf = (v: number, dg = 0): string =>
+    Number.isFinite(v)
+      ? v.toLocaleString(L(), { maximumFractionDigits: dg, minimumFractionDigits: dg })
+      : "–";
+  const on = (id: unknown): boolean => st(id)?.state === "on";
+  const ok = (id: unknown): boolean => {
+    const s = st(id)?.state;
+    return s != null && !["unknown", "unavailable", ""].includes(s);
+  };
+  const set = (el: Element | null | undefined, t: unknown): void => {
+    const v = t == null ? "" : text(t);
+    if (el && el.textContent !== v) el.textContent = v;
+  };
+  const fmt = (id: unknown): string => card._fmtState(typeof id === "string" ? id : null);
+  const val = (id: unknown, p?: unknown): [string, string] =>
+    splitValue(st(id), p, nf, () => fmt(id));
+  const ago = (iso: unknown): string => agoText(iso, Date.now(), L());
+  const show = (id: unknown): string => {
+    const s = st(id);
+    return s?.attributes.device_class === "timestamp" ? ago(s.state) : fmt(id);
+  };
+  const label = (x: Yaml): string => {
+    const l = x.label ?? attr(st(x.entity), "friendly_name") ?? x.entity;
+    return l == null ? "" : text(l);
+  };
+  // a template condition is worked out by Home Assistant, as on its own dashboards, which tells
+  // again when it changes
+  const warned = new Set<string>();
+  const tmpl = new Map<string, Template>();
+  let redraw: Draw | null = null;
+  const template = (tpl: string): boolean => {
+    let t = tmpl.get(tpl);
+    if (!t) {
+      const entry: Template = { v: false };
+      t = entry;
+      tmpl.set(tpl, entry);
+      void card._hass?.connection
+        ?.subscribeMessage(
+          (r) => {
+            const b = truthy(isYaml(r) ? r.result : undefined);
+            if (b !== entry.v) {
+              entry.v = b;
+              redraw?.();
+            }
+          },
+          { type: "render_template", template: tpl, variables: { user: h().user?.name } },
+        )
+        .then((u) => {
+          entry.unsub = u;
+        })
+        .catch((e: unknown) => {
+          console.warn("house-view-card: template condition", e);
+        });
+    }
+    return t.v;
+  };
+  const env = (): ConditionEnv => ({
+    states: h().states,
+    user: h().user?.id,
+    now: Date.now(),
+    media: (q) => window.matchMedia(q).matches,
+    template,
+    unsupported: (type, q) => {
+      if (warned.has(type)) return;
+      warned.add(type);
+      console.warn(`house-view-card: the ${type} condition is not supported in windows`, q);
+    },
+  });
+  const done = (): void => {
+    for (const t of tmpl.values()) void t.unsub?.();
+    tmpl.clear();
+  };
+  return {
+    card,
+    h,
+    L,
+    hour12,
+    st,
+    num,
+    nf,
+    on,
+    ok,
+    set,
+    fmt,
+    val,
+    ago,
+    show,
+    label,
+    holds: (q, dflt) => holds(q, dflt, env()),
+    onChange: (f) => {
+      redraw = f;
+    },
+    redraw: () => redraw?.(),
+    shared: {},
+    done,
+  };
+}

@@ -1,0 +1,185 @@
+/**
+ * The card's own windows ("sheets"): opening one, the way back to the window it was opened from,
+ * closing it, and the press that answers a tap.
+ *
+ * @packageDocumentation
+ */
+
+import { html, nothing } from "lit";
+import { isYaml, nonEmpty } from "../core/values.ts";
+import { HouseViewCard } from "./card.ts";
+import { keepPlace } from "./fit.ts";
+import { paint } from "./lit.ts";
+
+/** How long a press lasts before it is a hold, in milliseconds. */
+const HOLD_MS = 500;
+
+const BACK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>`;
+
+const methods: Pick<
+  HouseViewCard,
+  "_ok" | "_hold" | "_drill" | "_sheet" | "_keepPlace" | "_closeSheet"
+> &
+  ThisType<HouseViewCard> = {
+  _ok(el) {
+    // a ripple from where the finger touched, then a short green edge
+    if (!el?.isConnected) return;
+    const r = el.getBoundingClientRect();
+    const p = this._pdown;
+    const at: [number, number] =
+      p &&
+      Date.now() - p.t < 1500 &&
+      p.x >= r.left &&
+      p.x <= r.right &&
+      p.y >= r.top &&
+      p.y <= r.bottom
+        ? [p.x - r.left, p.y - r.top]
+        : [r.width / 2, r.height / 2];
+    if (
+      (el instanceof HTMLElement || el instanceof SVGElement) &&
+      getComputedStyle(el).position === "static"
+    )
+      el.style.position = "relative";
+    const w = document.createElement("span");
+    w.className = "ripw";
+    const d = document.createElement("span");
+    d.className = "rip";
+    const R = Math.hypot(Math.max(at[0], r.width - at[0]), Math.max(at[1], r.height - at[1]));
+    d.style.left = `${String(at[0] - R)}px`;
+    d.style.top = `${String(at[1] - R)}px`;
+    d.style.width = `${String(2 * R)}px`;
+    d.style.height = `${String(2 * R)}px`;
+    w.appendChild(d);
+    el.appendChild(w);
+    el.classList.remove("ok");
+    // the browser must see the class gone before it comes back, or the edge does not light again
+    el.getBoundingClientRect();
+    el.classList.add("ok");
+    setTimeout(() => {
+      w.remove();
+      el.classList.remove("ok");
+    }, 800);
+  },
+
+  _hold(el, tap, hold) {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    let held = false;
+    let down = false;
+    el.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      down = true;
+      held = false;
+      t = setTimeout(() => {
+        held = true;
+        hold();
+      }, HOLD_MS);
+      // a finger that lifts anywhere ends the press: also when what it went down on was drawn anew
+      // under it, which would otherwise turn the tap into a hold half a second later
+      const end = (): void => {
+        clearTimeout(t);
+        window.removeEventListener("pointerup", end, true);
+        window.removeEventListener("pointercancel", end, true);
+      };
+      window.addEventListener("pointerup", end, true);
+      window.addEventListener("pointercancel", end, true);
+    });
+    el.addEventListener("pointerup", (e) => {
+      clearTimeout(t);
+      if (down && !held) {
+        this._ghost = { t: Date.now(), x: e.clientX, y: e.clientY };
+        tap();
+      }
+      down = false;
+      e.preventDefault();
+    });
+    el.addEventListener("pointerleave", () => {
+      clearTimeout(t);
+      down = false;
+    });
+    el.addEventListener("pointercancel", () => {
+      clearTimeout(t);
+      down = false;
+    });
+    el.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+    });
+  },
+
+  _drill() {
+    // the next window keeps the way back to this one
+    this._drillFrom = this._sheetEl ? this._sheetKey : null;
+  },
+
+  _sheet(title, key) {
+    const from = this._drillFrom;
+    const st = this._sheetStack;
+    this._drillFrom = null;
+    // a second tap on what opened a window opens it again in place
+    const stack =
+      from && from !== key
+        ? [...st, from]
+        : st.length > 0 && st[st.length - 1] === key
+          ? st.slice(0, -1)
+          : key && key === this._sheetKey
+            ? st
+            : [];
+    this._closeSheet();
+    this._sheetStack = stack;
+    this._sheetKey = nonEmpty(key);
+    this._navSoon();
+    const sh = document.createElement("div");
+    sh.className = "sheet";
+    const name = document.createElement("span");
+    name.textContent = title;
+    const body = document.createElement("div");
+    body.className = "body";
+    const back = (): void => {
+      const state: unknown = history.state;
+      if (isYaml(state) && state.hv) {
+        history.back();
+        return;
+      }
+      const last = stack[stack.length - 1];
+      if (last !== undefined) this._openKey(last);
+    };
+    paint(
+      sh,
+      html`<div class="box"><h3>${stack.length ? html`<button class="bk" type="button" aria-label="Back" @click=${back}>${BACK}</button>` : nothing}${name}<button class="x" type="button" aria-label="Close" @click=${() => {
+        this._closeSheet();
+      }}>×</button></h3>${body}</div>`,
+    );
+    sh.addEventListener("pointerdown", (e) => {
+      if (e.target === sh) this._closeSheet();
+    });
+    this._sheetRenders = [];
+    this._sheetRender = () => {
+      const keep = this._keepPlace(sh.querySelector(".box"));
+      this._sheetRenders.forEach((f) => {
+        f();
+      });
+      keep();
+    };
+    this._ui.appendChild(sh);
+    this._sheetEl = sh;
+    this._armIdle();
+    return body;
+  },
+
+  _keepPlace(box) {
+    return keepPlace(() => box);
+  },
+
+  _closeSheet() {
+    if (this._sheetEl) this._navSoon();
+    this._sheetEl?.remove();
+    this._sheetEl = null;
+    this._sheetKey = null;
+    this._sheetStack = [];
+    this._sheetRender = null;
+    this._sheetRenders = [];
+    // it can close before the card is first built
+    (this._card as HTMLElement | undefined)?.classList.remove("dim-sheet");
+  },
+};
+
+Object.assign(HouseViewCard.prototype, methods);

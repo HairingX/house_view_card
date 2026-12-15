@@ -1,0 +1,29 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Card check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: The card names no entity
+        run: python3 tools/check_no_entity_names.py
+      - name: Every module parses
+        run: |
+          for f in dist/*.js; do cp "$f" "$RUNNER_TEMP/m.mjs"; node --check "$RUNNER_TEMP/m.mjs" || { echo "::error file=$f::does not parse"; exit 1; }; done
+      - name: The version in the card is a release's
+        run: |
+          v=$(grep -oP "const CARD_VERSION = '\K[^']+" dist/house_view_card.js)
+          echo "CARD_VERSION $v"; [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+([a-z]+[0-9]+)?$ ]]

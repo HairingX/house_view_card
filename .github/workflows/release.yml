@@ -1,0 +1,30 @@
+name: Release
+
+# A release is a tag v<CARD_VERSION> on main; HACS installs the files of dist/ at that tag.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The tag is the card's version, on main
+        run: |
+          v=$(grep -oP "const CARD_VERSION = '\K[^']+" dist/house_view_card.js)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME but CARD_VERSION $v"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+      - name: The card names no entity
+        run: python3 tools/check_no_entity_names.py
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""; [[ "$GITHUB_REF_NAME" =~ [a-z][0-9]+$ ]] && pre="--prerelease"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes $pre

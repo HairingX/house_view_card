@@ -28,7 +28,7 @@ This repository's own check (`Check`) runs on every push: no entity named, every
 - `CARD_VERSION` in `dist/house_view_card.js` is the version. The owner runs the **Release** workflow from the Actions tab, on
   `main`: it tags the commit `v<CARD_VERSION>` and publishes the GitHub release, and refuses a version already released.
   HACS installs `dist/` at the newest release.
-- A patch is released without asking; a minor or a major version only with the owner's approval.
+- A patch is raised in `CARD_VERSION` without asking; a minor or a major version only with the owner's approval.
 - A change to what the configuration means is said in the release notes.
 
 ## Conventions

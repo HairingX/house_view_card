@@ -622,7 +622,7 @@ const methods: Pick<
     const cd = oneOf(el, ".evcost", HTMLDetailsElement);
     const cg = one(el, ".cost");
     const cost = costs.map(
-      (x) => [x, this._evTile(cg, String(x.name), "", "", nonEmpty(x.cost))] as const,
+      (x) => [x, this._evTile(cg, scalar(x.name), "", "", nonEmpty(x.cost))] as const,
     );
     // the same month last year, from Home Assistant's long-term statistics (kept for good when
     // the sensor has a state class); nothing is shown without them

@@ -11,7 +11,6 @@ import {
   nonEmpty,
   num,
   or,
-  str,
   strings,
   text,
   yaml,
@@ -154,19 +153,4 @@ export function normMusic(value: unknown): MusicConfig | null {
       : [15, 30, 45, 60, 120],
     checking_seconds: num(c.checking_seconds) ?? 45,
   };
-}
-
-/** The name the YAML gives a player, a person or the stereo, or null. */
-export function nameOf(c: Yaml | null | undefined): string | null {
-  return nonEmpty(c?.name);
-}
-
-/** The icon the YAML gives a player or the stereo, or null. */
-export function iconOf(c: Yaml | null | undefined): string | null {
-  return nonEmpty(c?.icon);
-}
-
-/** A string field of a player, a person or the stereo, or undefined. */
-export function field(c: Yaml | null | undefined, key: string): string | undefined {
-  return str(c?.[key]);
 }

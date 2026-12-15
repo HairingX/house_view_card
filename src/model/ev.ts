@@ -185,10 +185,8 @@ export function minutesLeft(s: HassEntity | undefined, now: number): number {
 export function minutesOf(s: HassEntity | undefined): number {
   if (!s) return NaN;
   const v = s.state;
-  if (/^\d{1,2}:\d{2}/.test(v)) {
-    const [h = 0, m = 0] = v.split(":").map(Number);
-    return h * 60 + m;
-  }
+  const hm = /^(\d{1,2}):(\d{2})/.exec(v);
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
   const n = parseFloat(v);
   const u = unit(s, "min");
   return !Number.isFinite(n) ? NaN : u === "s" ? n / 60 : u === "h" ? n * 60 : n;
@@ -293,11 +291,14 @@ export function planCar(
   const pl = cars.findIndex((x) => carNow(states, x, now).plug);
   if (pl >= 0) return pl;
   let best = 0;
-  cars.forEach((c, i) => {
+  let least = NaN;
+  for (const [i, c] of cars.entries()) {
     const b = carNow(states, c, now).bat;
-    const bb = carNow(states, cars[best] ?? c, now).bat;
-    if (Number.isFinite(b) && !(bb <= b)) best = i;
-  });
+    if (Number.isFinite(b) && !(least <= b)) {
+      best = i;
+      least = b;
+    }
+  }
   return best;
 }
 

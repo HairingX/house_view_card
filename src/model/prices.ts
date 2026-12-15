@@ -93,7 +93,7 @@ const SIGNS: Readonly<Record<string, string>> = {
  */
 export function priceUnit(named: unknown, sensorUnit: unknown): string {
   if (named) return scalar(named);
-  const a = shown(sensorUnit).split("/")[0]?.trim() ?? "";
+  const a = shown(sensorUnit).replace(/\/.*$/s, "").trim();
   return SIGNS[a.toUpperCase()] ?? a;
 }
 
@@ -112,11 +112,11 @@ export function hoursNeeded(plan: Plan | null): number {
 
 function cheapestIn(points: readonly PricePoint[], L: number): PriceWindow | null {
   let best: PriceWindow | null = null;
-  for (let i = 0; i + L <= points.length; i++) {
+  for (const [i, first] of points.entries()) {
+    const last = points[i + L - 1];
+    if (!last) break;
+    if (last.t - first.t !== (L - 1) * HOUR) continue;
     const w = points.slice(i, i + L);
-    const first = w[0];
-    const last = w[L - 1];
-    if (!first || !last || last.t - first.t !== (L - 1) * HOUR) continue;
     const m = w.reduce((s, e) => s + e.p, 0) / L;
     if (!best || m < best.m) best = { t: first.t, m, fc: w.some((e) => e.fc) };
   }
@@ -151,7 +151,12 @@ export function priceTicks(
 ): { readonly dec: number; readonly ticks: number[] } {
   const raw = (pmax - pmin) / 4;
   const mag = 10 ** Math.floor(Math.log10(raw || 1));
-  const stp = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((m) => m >= raw) ?? 10 * mag;
+  let stp = 10 * mag;
+  for (const m of [1, 2, 2.5, 5])
+    if (m * mag >= raw) {
+      stp = m * mag;
+      break;
+    }
   const dec = stp >= 1 ? 0 : stp >= 0.1 ? 1 : 2;
   const ticks: number[] = [];
   for (let v = Math.ceil(pmin / stp) * stp; v <= pmax + 1e-9; v += stp) ticks.push(v);

@@ -8,7 +8,14 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { attr, type Hass, type HassEntity } from "../../core/hass.ts";
 import { either, isYaml, or, type Yaml } from "../../core/values.ts";
-import { agoText, holds, splitValue, truthy, type ConditionEnv } from "../../model/windows.ts";
+import {
+  agoText,
+  holds,
+  optionText,
+  splitValue,
+  truthy,
+  type ConditionEnv,
+} from "../../model/windows.ts";
 import type { HouseViewCard } from "../card.ts";
 import type { Shared } from "../ev/types.ts";
 import { paint } from "../lit.ts";
@@ -258,4 +265,17 @@ export function kit(card: HouseViewCard): Ctx {
     shared: {},
     done,
   };
+}
+
+/** A choice as Home Assistant's translation words it, else readable; a number as it is. */
+export function optText(c: Ctx, id: unknown, v: string): string {
+  let f: string | undefined;
+  try {
+    const s = c.st(id);
+    f = s ? c.h().formatEntityState?.(s, v) : undefined;
+  } catch {
+    // an older Home Assistant, or one that cannot word it
+    f = undefined;
+  }
+  return optionText(v, f);
 }

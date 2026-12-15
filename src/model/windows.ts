@@ -628,3 +628,8 @@ export function periodTitle(h: number): string {
   if (h === 1) return "Last hour";
   return h % 24 === 0 && h > 24 ? `Last ${String(h / 24)} days` : `Last ${String(h)} hours`;
 }
+
+/** How many minutes one of a duration's unit is: an hour 60, a second 1/60, else 1. */
+export function minutesPer(unit: unknown): number {
+  return unit === "h" ? 60 : unit === "s" ? 1 / 60 : 1;
+}

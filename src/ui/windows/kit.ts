@@ -51,48 +51,61 @@ export interface WindowShared {
 /** What every part of a window uses. */
 export interface Ctx {
   readonly card: HouseViewCard;
-  h(): Hass;
+  readonly h: () => Hass;
   /** The language to word numbers and times in. */
-  L(): string | never[];
+  readonly L: () => string | never[];
   /** Whether times are in 12 hours, by the user's profile; undefined for the language's own. */
-  hour12(): boolean | undefined;
-  st(id: unknown): HassEntity | undefined;
+  readonly hour12: () => boolean | undefined;
+  readonly st: (id: unknown) => HassEntity | undefined;
   /** An entity's state as a number, NaN when it is none. */
-  num(id: unknown): number;
+  readonly num: (id: unknown) => number;
   /** A number in the user's language, with as many decimals; '–' for none. */
-  nf(v: number, dg?: number): string;
-  on(id: unknown): boolean;
+  readonly nf: (v: number, dg?: number) => string;
+  readonly on: (id: unknown) => boolean;
   /** Whether an entity has a state that means something. */
-  ok(id: unknown): boolean;
+  readonly ok: (id: unknown) => boolean;
   /** Sets an element's text, only when it changed. */
-  set(el: Element | null | undefined, t: unknown): void;
+  readonly set: (el: Element | null | undefined, t: unknown) => void;
   /** An entity's state as Home Assistant words it. */
-  fmt(id: unknown): string;
+  readonly fmt: (id: unknown) => string;
   /** An entity's value split into its number and its unit. */
-  val(id: unknown, p?: unknown): [string, string];
+  readonly val: (id: unknown, p?: unknown) => [string, string];
   /** A time as how long ago it was. */
-  ago(iso: unknown): string;
+  readonly ago: (iso: unknown) => string;
   /** A timestamp's state as how long ago it was; anything else as Home Assistant words it. */
-  show(id: unknown): string;
+  readonly show: (id: unknown) => string;
   /** A row's label: its own, else its entity's name, else its entity. */
-  label(x: Yaml): string;
+  readonly label: (x: Yaml) => string;
   /** Whether conditions hold; none given is the default. */
-  holds(q: unknown, dflt: boolean): boolean;
+  readonly holds: (q: unknown, dflt: boolean) => boolean;
   /** Sets what draws every part again. */
-  onChange(f: Draw): void;
+  readonly onChange: (f: Draw) => void;
   /** Draws every part again, now. */
-  redraw(): void;
+  readonly redraw: () => void;
   readonly shared: WindowShared;
   /** Stops what the window listens to: the templates of its conditions. */
-  done(): void;
+  readonly done: () => void;
 }
 
 /** A value as text, as `String` makes it. */
 export const text = (v: unknown): string => String(v);
 
 /** The element a selector finds in markup the code built itself. */
-export function pick<T extends Element = HTMLElement>(root: ParentNode, sel: string): T {
-  return root.querySelector<T>(sel) as T;
+export function pick(root: ParentNode, sel: string): HTMLElement {
+  const found: Element | null = root.querySelector(sel);
+  return found as HTMLElement;
+}
+
+/** The button a selector finds in markup the code built itself. */
+export function pickButton(root: ParentNode, sel: string): HTMLButtonElement {
+  const found: Element | null = root.querySelector(sel);
+  return found as HTMLButtonElement;
+}
+
+/** The SVG element a selector finds in a drawing the code built itself. */
+export function pickSvg(root: ParentNode, sel: string): SVGElement {
+  const found: Element | null = root.querySelector(sel);
+  return found as SVGElement;
 }
 
 /** A chevron at the end of a row. */

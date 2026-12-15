@@ -121,6 +121,7 @@ describe("resolveMusic", () => {
 describe("musicEntities", () => {
   it("lists every entity the page reads", () => {
     expect(musicEntities(null)).toEqual([]);
+    expect(musicEntities(cfg({ rooms: ["media_player.a"] }))).toEqual(["media_player.a"]);
     const m = resolveMusic(
       hass([]),
       cfg({
@@ -519,13 +520,15 @@ describe("musicModel", () => {
     const short = hass([
       ent("media_player.r", "on", { source: "Spotify", friendly_name: "TV room" }),
       ent("media_player.sp_p", "playing", { source: "TV room" }),
+      ent("media_player.sp_q", "playing", {}),
     ]);
     expect(musicModel(short, m).stereo?.sp).toBeNull();
     const nameless = hass([
       ent("media_player.r", "on", { source: "Spotify" }),
-      ent("media_player.sp_p", "playing", {}),
+      ent("media_player.sp_p", "playing", { source: "Living" }),
     ]);
     expect(musicModel(nameless, m).stereo?.sp).toBeNull();
+    expect(musicModel(hass([]), m).stereo).toMatchObject({ ok: false, on: false, title: "" });
   });
 
   it("names a person by the YAML, their person entity, or the entity's id", () => {

@@ -27,7 +27,19 @@ import {
 } from "../../model/windows.ts";
 import { paint } from "../lit.ts";
 import { levels } from "./blocks.ts";
-import { ent, isEnt, optText, pic, pick, text, type Ctx, type Draw, type Part } from "./kit.ts";
+import {
+  ent,
+  isEnt,
+  optText,
+  pic,
+  pick,
+  pickButton,
+  pickSvg,
+  text,
+  type Ctx,
+  type Draw,
+  type Part,
+} from "./kit.ts";
 
 const finite = Number.isFinite;
 
@@ -78,7 +90,8 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   el.appendChild(fl);
   // the house drawn around the unit and the rooms: the wall between outside and in
   const house = x.house !== false;
-  const wallSvg = (): TemplateResult => svg`<path class="house" d="M124 222 V14 L260 -36 L396 14 V222 Z"/>
+  const wallSvg =
+    (): TemplateResult => svg`<path class="house" d="M124 222 V14 L260 -36 L396 14 V222 Z"/>
       ${fans.map((f, i) => {
         const fx = i ? 396 : 124;
         const o = i ? 1 : -1;
@@ -181,7 +194,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     const cin = finite(num(id.out)) ? tempColor(num(id.out), x.temp_colors) : "#9aa5b3";
     const cout = finite(num(id.in)) ? tempColor(num(id.in), x.temp_colors) : "#9aa5b3";
     fans.forEach((f, i) => {
-      const g = pick<SVGGElement>(fl, `.wf[data-f="${String(i)}"]`);
+      const g = pickSvg(fl, `.wf[data-f="${String(i)}"]`);
       // through the house: in at the first, out at the second
       const lit = alt || how === "both" ? "bi" : how === "through" ? (i ? "out" : "in") : how;
       g.classList.toggle("in", lit === "in");
@@ -192,14 +205,17 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
         [".air.wout", cout],
         [".wbi", cin],
       ] as const) {
-        const p = pick<SVGPathElement>(g, sel);
+        const p = pickSvg(g, sel);
         p.setAttribute("fill", col);
         p.setAttribute("stroke", col);
       }
       set(g.querySelector(".wrpm"), f.rpm && c.ok(f.rpm) ? c.fmt(f.rpm) : "");
     });
   };
-  const T = (k: string): SVGTextElement => pick<SVGTextElement>(fl, `[data-r="${k}"]`);
+  const T = (k: string): SVGTextElement => {
+    const found: Element | null = fl.querySelector(`[data-r="${k}"]`);
+    return found as SVGTextElement;
+  };
   const put = (k: string, words: unknown, y: number): void => {
     const t = T(k);
     set(t, words);
@@ -207,8 +223,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     t.style.fontSize = "";
   };
   return () => {
-    const t = (k: string): string =>
-      finite(num(id[k])) ? `${nf(num(id[k]), 1)}°` : "–";
+    const t = (k: string): string => (finite(num(id[k])) ? `${nf(num(id[k]), 1)}°` : "–");
     // each end of each stream in the colour of its own temperature: the picture says what the air
     // really is - cold air into the house while it defrosts, warm air in on a summer day
     if (!wall) {
@@ -305,7 +320,8 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       const waits = !!md.after_limit && over;
       // the value against its limit, with the sign as it really stands now
       if (md.value) {
-        const sign = md.limit == null ? "" : over ? text(either(md.compare, ">")) : less ? ">" : "<";
+        const sign =
+          md.limit == null ? "" : over ? text(either(md.compare, ">")) : less ? ">" : "<";
         rows.unshift([
           text(either(md.value_icon, ic("value"))),
           v(md.value, md.precision),
@@ -327,7 +343,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       // the amber outline is the time still to go: whole while it waits, its head going round
       // clockwise to the top as it runs out
       const clock = modeClock({ ran: m, total, isMax, left, waits, remaining: !!md.remaining });
-      const ring = pick<SVGPathElement>(fl, ".ring");
+      const ring = pickSvg(fl, ".ring");
       const togo = clock.togo;
       fl.classList.toggle("ringed", togo != null && togo > 0.005);
       if (togo != null) {
@@ -516,8 +532,8 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       btns,
       html`<button type="button" class="qs go"><ha-icon icon=${ic("start")}></ha-icon><span><b></b></span></button><button type="button" class="qs stop"><ha-icon icon=${ic("stop")}></ha-icon><span><b>Stop</b><small>Hold to stop</small></span></button>`,
     );
-    const go = pick<HTMLButtonElement>(btns, ".go");
-    const stop = pick<HTMLButtonElement>(btns, ".stop");
+    const go = pickButton(btns, ".go");
+    const stop = pickButton(btns, ".stop");
     go.addEventListener("click", () => {
       const m = st(x.state)?.state;
       send(among(S.run, m) ? C.pause : among(S.pause, m) && B ? "resume" : C.start);
@@ -599,8 +615,8 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       else ph.replaceChildren();
     }
     if (canCmd) {
-      const go = pick<HTMLButtonElement>(btns, ".go");
-      const stop = pick<HTMLButtonElement>(btns, ".stop");
+      const go = pickButton(btns, ".go");
+      const stop = pickButton(btns, ".stop");
       pick(go, "ha-icon").setAttribute("icon", ic(run ? "pause" : "start"));
       set(go.querySelector("b"), run ? "Pause" : pause ? "Continue" : "Start");
       go.disabled = down || !remote;
@@ -637,7 +653,7 @@ function presence(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     if (main) card._moreInfo(text(main));
   });
   const rows = sensors.map((s, i) => {
-    const b = pick<HTMLButtonElement>(w, `.prc[data-i="${String(i)}"]`);
+    const b = pickButton(w, `.prc[data-i="${String(i)}"]`);
     b.addEventListener("click", () => {
       card._moreInfo(text(s.entity));
     });
@@ -714,7 +730,8 @@ function textBox(
   cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const r = cx.measureText(t);
   const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize);
-  const base = (lh - (r.fontBoundingBoxAscent + r.fontBoundingBoxDescent)) / 2 + r.fontBoundingBoxAscent;
+  const base =
+    (lh - (r.fontBoundingBoxAscent + r.fontBoundingBoxDescent)) / 2 + r.fontBoundingBoxAscent;
   return { top: base - r.actualBoundingBoxAscent, base, lh };
 }
 
@@ -892,7 +909,10 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
           const b = document.createElement("button");
           b.type = "button";
           b.className = w.level === "warning" ? "warning" : "";
-          paint(b, html`<ha-icon icon=${text(either(w.icon, ic("alert")))}></ha-icon><span></span>`);
+          paint(
+            b,
+            html`<ha-icon icon=${text(either(w.icon, ic("alert")))}></ha-icon><span></span>`,
+          );
           pick(b, "span").textContent = c.label(w);
           b.addEventListener("click", () => {
             card._moreInfo(text(w.entity));
@@ -905,9 +925,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     // decimal, as Home Assistant does
     const big = cl ? t : cur;
     const u = text(
-      cl
-        ? either(a.temperature_unit, "°C")
-        : either(attr(st(tid), "unit_of_measurement"), "°C"),
+      cl ? either(a.temperature_unit, "°C") : either(attr(st(tid), "unit_of_measurement"), "°C"),
     );
     const dec = cl ? ((Number(a.target_temp_step) || 0.5) < 1 ? 1 : 0) : 1;
     if (finite(big)) {
@@ -965,9 +983,9 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     );
     const ang = (v: number): number =>
       A0 + (SW * (Math.max(lo, Math.min(hi, v)) - lo)) / (hi - lo || 1);
-    const f = pick<SVGPathElement>(el, ".tf");
-    const cc = pick<SVGCircleElement>(el, ".tcur");
-    const kn = pick<SVGCircleElement>(el, ".tknob");
+    const f = pickSvg(el, ".tf");
+    const cc = pickSvg(el, ".tcur");
+    const kn = pickSvg(el, ".tknob");
     const col = off || na ? "#ffffff40" : held ? "#ffcf5c" : heat ? "#f2b45c" : "#f2b45c66";
     if (cl && finite(t)) {
       f.setAttribute("d", dialArc(A0, ang(t)));
@@ -997,11 +1015,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     // humidity with the dew point (worked out when no sensor gives it), CO2: the number in the
     // colour of what it means
     const hum = num(x.humidity);
-    const dew = x.dew_point
-      ? num(x.dew_point)
-      : finite(cur) && hum > 0
-        ? dewPoint(cur, hum)
-        : NaN;
+    const dew = x.dew_point ? num(x.dew_point) : finite(cur) && hum > 0 ? dewPoint(cur, hum) : NaN;
     const put = (
       b: HTMLElement,
       v: number,
@@ -1051,7 +1065,7 @@ function rooms(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     html`<div class="sehero"><ha-icon></ha-icon><div><b></b><small></small></div></div><div class="serooms">${all.map((_, i) => html`<button type="button" class="seroom" data-i=${i}><small></small><b></b><em></em></button>`)}</div>`,
   );
   const tiles = all.map((r, i) => {
-    const e = pick<HTMLButtonElement>(el, `[data-i="${String(i)}"]`);
+    const e = pickButton(el, `[data-i="${String(i)}"]`);
     // a room opens its own window (its climate marker's), else Home Assistant's dialog
     e.addEventListener("click", () => {
       const id = r.entity;

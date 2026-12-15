@@ -36,7 +36,7 @@ interface Point {
  * entity, the states that count, a label, a colour, and `list:` for the times it held).
  */
 export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
-  const { card, st, nf, set } = c;
+  const { st, nf, set } = c;
   const ln = list(b.entities)
     .map(ent)
     .filter((x): x is Yaml => !!x?.entity);
@@ -253,7 +253,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
       rows.forEach(([x, i], j) => {
         let a = pts[j] ?? [];
         if (!a.length) return;
-        const step = x.step ?? /target|setpoint/.test(text(x.entity));
+        const step: unknown = x.step ?? /target|setpoint/.test(text(x.entity));
         // more points than the chart has room for (a week of a fridge's power): the mean every
         // 2 px as the line, its range as a band
         const slot = (2 * (t1 - t0)) / (W - G);

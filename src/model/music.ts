@@ -186,9 +186,7 @@ export function poss(n: string): string {
 
 /** Names as a sentence lists them: a, b and c. */
 export function and(xs: readonly string[]): string {
-  return xs.length < 2
-    ? xs.join("")
-    : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1] ?? ""}`;
+  return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.slice(-1).join("")}`;
 }
 
 /** Names joined with a plus. */
@@ -217,8 +215,7 @@ export function spType(it: { readonly media_content_type?: unknown } | null | un
 
 /** A Spotify URI as a share link, which Sonos and Music Assistant both play. */
 export function spLink(uri: string): string {
-  const m = /^spotify:(\w+):(\w+)$/.exec(uri);
-  return m ? `https://open.spotify.com/${m[1] ?? ""}/${m[2] ?? ""}` : uri;
+  return uri.replace(/^spotify:(\w+):(\w+)$/, "https://open.spotify.com/$1/$2");
 }
 
 /**
@@ -294,7 +291,7 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
   const m = resolveMusic(h, m0);
   const S = h.states;
   const now = Date.now();
-  const A = (id: string | null | undefined): Yaml => (id ? S[id]?.attributes : undefined) ?? {};
+  const A = (id: string | null | undefined): Yaml => S[text(id)]?.attributes ?? {};
   mem.first = mem.first ?? {};
   if (Object.keys(mem.first).length > 300) mem.first = {};
   const first = mem.first;
@@ -313,19 +310,19 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
   const rc = new Map(m.rooms.map((r) => [r.entity, r] as const));
   const nm = (id: string): string => nonEmpty(rc.get(id)?.name) ?? s(A(id), "friendly_name") ?? id;
   // where it plays: the icon of the room's area (the entity's own, else its device's), or icon:
-  const areaOf = (id: unknown): AreaEntry | null => {
-    const e = typeof id === "string" ? h.entities?.[id] : undefined;
+  const areaOf = (id: string): AreaEntry | null => {
+    const e = h.entities?.[id];
     const a = or(e?.area_id, e?.device_id ? h.devices?.[e.device_id]?.area_id : undefined);
     return a ? (h.areas?.[a] ?? null) : null;
   };
-  const iconOf = (c: Yaml | null | undefined): string | null =>
-    nonEmpty(c?.icon) ?? nonEmpty(areaOf(c?.entity)?.icon) ?? null;
+  const iconOf = (c: Yaml & { readonly entity: string }): string | null =>
+    nonEmpty(c.icon) ?? nonEmpty(areaOf(c.entity)?.icon) ?? null;
   const sc = m.stereo;
   const stA = sc ? A(sc.entity) : {};
   const stereoName = sc ? (nonEmpty(sc.name) ?? s(stA, "friendly_name") ?? "Stereo") : "";
   // the stereo's name in Spotify's devices: spotify_name, or one with the first word of its name
-  const isStereo = (name: unknown): boolean => {
-    if (!sc || !name) return false;
+  const isStereo = (sc: MusicStereo, name: unknown): boolean => {
+    if (!name) return false;
     const n = text(name).toLowerCase();
     if (sc.spotify_name) return n === text(sc.spotify_name).toLowerCase();
     const k = (str(stA.friendly_name) ?? "").split(/\s+/)[0]?.toLowerCase();
@@ -407,21 +404,21 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
   const groups: Group[] = [];
   const groupOf: Record<string, Unit> = {};
   const seen = new Set<string>();
-  const order = (id: string): number => m.rooms.findIndex((q) => q.entity === id);
   for (const r of m.rooms) {
     if (seen.has(r.entity)) continue;
     const st = S[r.entity];
     if (!isLive(st)) continue;
     const gm = strings(st.attributes.group_members);
-    const all = gm.length ? gm : [r.entity];
     // the coordinator, the first of group_members, holds what the group plays
-    const coord = all[0] ?? r.entity;
+    const coord = gm[0] ?? r.entity;
     const coordSt = S[coord];
     const cs = isLive(coordSt) ? coordSt : st;
     const a = cs.attributes;
-    const members = all.filter((id) => rc.has(id) && isLive(S[id]));
-    if (!members.includes(r.entity)) members.push(r.entity);
-    members.sort((x, y) => order(x) - order(y));
+    // in the order of the configuration, and the room itself whatever group_members says
+    const players = m.rooms.filter(
+      (q) => (q === r || gm.includes(q.entity)) && isLive(S[q.entity]),
+    );
+    const members = players.map((q) => q.entity);
     members.forEach((id) => seen.add(id));
     const id = s(a, "media_content_id") ?? "";
     const radio = RADIO.test(id) || !!a.media_channel;
@@ -435,7 +432,7 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
       ctl: coord,
       members,
       names,
-      icons: members.map((x) => iconOf(rc.get(x))),
+      icons: players.map(iconOf),
       st: cs,
       playing,
       paused,
@@ -556,7 +553,7 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
     const a: Yaml = st?.attributes ?? {};
     const on = !!st && !OFF.includes(st.state);
     const music = on && sc.music_sources.includes(a.source);
-    const sp = spOn(isStereo);
+    const sp = spOn((x) => isStereo(sc, x));
     const spa: Yaml = sp ? A(sp.spotify) : {};
     const spSt = sp?.spotify ? S[sp.spotify]?.state : null;
     const playing = music && (st.state === "playing" || spSt === "playing");
@@ -604,7 +601,7 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
             p.person,
             list(A(p.spotify).source_list)
               .filter((x): x is string => typeof x === "string")
-              .find(isStereo) ?? null,
+              .find((x) => isStereo(sc, x)) ?? null,
           ]),
       ),
     };

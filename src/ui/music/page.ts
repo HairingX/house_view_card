@@ -361,7 +361,7 @@ export class MusicPage {
     style.textContent = MUSIC_STYLE;
     root.replaceChildren(
       style,
-      drawn(html`
+      ...drawn(html`
       <ha-card class="mu">
         <div class="top">
           <button type="button" class="home" data-act="home" aria-label="Back to the house" title="Back to the house">${ic("home", 28)}</button>
@@ -376,7 +376,7 @@ export class MusicPage {
         <div class="snack" id="snack" role="status" hidden><span></span><button type="button"></button></div>
         <div class="banner" id="banner" role="status" hidden><span class="spin"></span><span>Reconnecting to Home Assistant… The buttons work again as soon as it is back.</span></div>
         <div class="scrim" id="scrim" hidden></div>
-      </ha-card>`),
+      </ha-card>`).childNodes,
     );
     const mu = root.querySelector<HTMLElement>(".mu");
     if (!mu) throw new Error("house-view-card music: the page was not drawn");

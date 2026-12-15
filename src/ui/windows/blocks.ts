@@ -11,7 +11,18 @@ import { either, list, yaml, type Yaml } from "../../core/values.ts";
 import { levelOptions, stepValue } from "../../model/windows.ts";
 import { add, paint } from "../lit.ts";
 import { history } from "./history.ts";
-import { CHEV, ent, optText, pic, pick, text, type Ctx, type Draw, type Part } from "./kit.ts";
+import {
+  CHEV,
+  ent,
+  optText,
+  pic,
+  pick,
+  pickButton,
+  text,
+  type Ctx,
+  type Draw,
+  type Part,
+} from "./kit.ts";
 
 const finite = Number.isFinite;
 
@@ -68,7 +79,8 @@ export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) =
   };
   const put = (o: string): void => {
     if (dom.includes("select")) card._svc(dom, "select_option", { entity_id: id, option: o });
-    else if (dom === "climate") card._svc("climate", "set_fan_mode", { entity_id: id, fan_mode: o });
+    else if (dom === "climate")
+      card._svc("climate", "set_fan_mode", { entity_id: id, fan_mode: o });
     else card._svc(dom, "set_value", { entity_id: id, value: +o });
   };
   const el = document.createElement("div");
@@ -225,8 +237,8 @@ function controlRow(c: Ctx, host: HTMLElement, x: Yaml, dflt?: string): Draw {
       });
       card._ok(b);
     });
-    const minus = pick<HTMLButtonElement>(o, '[data-d="-1"]');
-    const plus = pick<HTMLButtonElement>(o, '[data-d="1"]');
+    const minus = pickButton(o, '[data-d="-1"]');
+    const plus = pickButton(o, '[data-d="1"]');
     return () => {
       set(o.querySelector("span"), c.label(x));
       const s = st(id);
@@ -472,7 +484,8 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
       for (const { x, id, t } of bs) {
         set(t.querySelector("b"), c.label(x));
         t.classList.toggle("on", on(id));
-        t.disabled = c.holds(x.disabled_if, false) || c.st(id)?.state === "unavailable" || !c.st(id);
+        t.disabled =
+          c.holds(x.disabled_if, false) || c.st(id)?.state === "unavailable" || !c.st(id);
       }
     };
   },
@@ -581,8 +594,8 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
           const v = parseFloat(String(s0?.state));
           const [min, max] = [Number(a.min), Number(a.max)];
           set(r.querySelector("b"), numberText(c, v, a));
-          pick<HTMLButtonElement>(r, '[data-d="-1"]').disabled = !(v > min) && finite(min);
-          pick<HTMLButtonElement>(r, '[data-d="1"]').disabled = !(v < max) && finite(max);
+          pickButton(r, '[data-d="-1"]').disabled = !(v > min) && finite(min);
+          pickButton(r, '[data-d="1"]').disabled = !(v < max) && finite(max);
         } else if (isSw) {
           r.classList.toggle("on", on(id));
           r.setAttribute("role", "switch");

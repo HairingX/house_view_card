@@ -112,8 +112,7 @@ const methods: Pick<
         if (this._hass) this._musicPage.hass = this._hass;
         return;
       }
-      const config = normalize(raw);
-      this._config = { ...config, music: raw.music ? normMusic(raw.music) : null };
+      this._config = normalize(raw);
       const man = this._config.background.manifest;
       if (!man) throw new Error("background.manifest is required");
       this._base = man.replace(/[^/]*$/, "");

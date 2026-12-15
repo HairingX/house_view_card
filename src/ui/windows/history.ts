@@ -220,18 +220,24 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
         : stp0 === 864e5
           ? new Date(t).toLocaleDateString(c.L(), { weekday: "short" })
           : hm(t);
-    [...groups.entries()].forEach(([u, rows], gi) => {
-      const last = gi === groups.size - 1;
+    // a unit with no number in its history has no chart: the first and the last are of those drawn
+    const drawn = [...groups.entries()]
+      .map(([u, rows]) => {
+        const pts = rows.map(([x, i]) => ({
+          x,
+          i,
+          a: pts0(x.entity)
+            .map((p): Sample => ({ t: Math.max(p.t, t0), v: parseFloat(String(p.v)) }))
+            .filter((p) => finite(p.v)),
+        }));
+        return { u, pts, vs: pts.flatMap((p) => p.a.map((q) => q.v)) };
+      })
+      .filter((d) => d.vs.length);
+    drawn.forEach(({ u, pts, vs }, gi) => {
+      const last = gi === drawn.length - 1;
       const H0 = (gi === 0 ? 92 : 52) + (last ? 16 : 0);
       const top = 6;
       const bot = last ? 18 : 4;
-      const pts = rows.map(([x]) =>
-        pts0(x.entity)
-          .map((p): Sample => ({ t: Math.max(p.t, t0), v: parseFloat(String(p.v)) }))
-          .filter((p) => finite(p.v)),
-      );
-      const vs = pts.flat().map((p) => p.v);
-      if (!vs.length) return;
       const [mn, mx] = valueRange(vs);
       const X = (t: number): number => G + ((t - t0) / (t1 - t0)) * (W - G);
       const Y = (v: number): number => top + (1 - (v - mn) / (mx - mn)) * (H0 - top - bot);
@@ -239,10 +245,11 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
         ([a, z]) =>
           svg`<rect class="sh" style="fill:${shc}" x=${X(a).toFixed(1)} y=${top} width=${Math.max(1, X(z) - X(a)).toFixed(1)} height=${H0 - top - bot}/>`,
       );
+      // whole numbers: a chart is at least 2 wide, so a step is never below 1
       const stp = valueStep(mn, mx);
       for (let v = Math.ceil(mn / stp) * stp; v <= mx; v += stp)
         g.push(
-          svg`<path class="yg" d="M${G},${Y(v).toFixed(1)}H${W}"/><text class="yl" x=${G - 5} y=${(Y(v) + 3.5).toFixed(1)}>${nf(Math.abs(v) < stp / 1e6 ? 0 : v, stp < 1 ? 1 : 0)}</text>`,
+          svg`<path class="yg" d="M${G},${Y(v).toFixed(1)}H${W}"/><text class="yl" x=${G - 5} y=${(Y(v) + 3.5).toFixed(1)}>${nf(Math.abs(v) < stp / 1e6 ? 0 : v, 0)}</text>`,
         );
       if (last)
         for (const h of ticks)
@@ -250,8 +257,8 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
             g.push(
               svg`<text class="xl" x=${X(h).toFixed(1)} y=${H0 - 3} text-anchor="middle">${tl(h)}</text>`,
             );
-      rows.forEach(([x, i], j) => {
-        let a = pts[j] ?? [];
+      pts.forEach(({ x, i, a: a0 }) => {
+        let a = a0;
         if (!a.length) return;
         const step: unknown = x.step ?? /target|setpoint/.test(text(x.entity));
         // more points than the chart has room for (a week of a fridge's power): the mean every

@@ -43,6 +43,7 @@ import {
   switchOn,
   tabLook,
   zoneName,
+  type CarControl,
   type CarStat,
   type CarTab,
   type Locale,
@@ -143,13 +144,14 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
     const opBusy = (): boolean => !!OP && opsBusy(ops, OP, opEntity(), Date.now());
     const opTick = (): void => {
       if (ops.iv || !OP) return;
-      ops.iv = setInterval(() => {
+      const iv = setInterval(() => {
         if (!pane.isConnected || (!ops.pend.length && !ops.flash.length && !opBusy())) {
-          clearInterval(ops.iv ?? undefined);
+          clearInterval(iv);
           ops.iv = null;
         }
         if (pane.isConnected) draw();
       }, 1000);
+      ops.iv = iv;
     };
     // throttle: the integration ignores a second command to the same control for a while; want:
     // whether what it sets has become what was asked, then it is done whatever the car reports
@@ -187,18 +189,14 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
             ? "climate"
             : null;
     };
-    const opEl = (key: string): Element | null => {
-      const [k, a, b] = key.split(":");
-      return k === "q"
-        ? pane.querySelector(`.qs[data-k="${a ?? ""}"]`)
-        : k === "set"
-          ? pane.querySelector(`.c9t[data-g="${a ?? ""}"][data-r="${b ?? ""}"]`)
-          : k === "temp"
+    const opEl = (key: string): Element | null =>
+      key.startsWith("q:")
+        ? pane.querySelector(`.qs[data-k="${key.slice(2)}"]`)
+        : key.startsWith("set:")
+          ? pane.querySelector(key.replace(/^set:([^:]*):(.*)$/, '.c9t[data-g="$1"][data-r="$2"]'))
+          : key === "temp"
             ? pane.querySelector(".c9dial")
-            : k === "lim"
-              ? pane.querySelector(".c7bar")
-              : null;
-    };
+            : pane.querySelector(".c7bar");
     const opDraw = (): void => {
       if (!OP) return;
       for (const e of pane.querySelectorAll(".opgo, .opok, .opbad"))
@@ -207,7 +205,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
       const say = (e: Element, t: string): void => {
         setText(e.querySelector("small, .out, .kt"), t);
       };
-      const busy = ops.busyKeys ?? [];
+      const busy = ops.busyKeys;
       for (const p of [
         ...ops.pend,
         ...busy.filter((k) => !ops.pend.some((q) => q.key === k)).map((key) => ({ key })),
@@ -218,7 +216,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
           say(
             e,
             p.key === "lim"
-              ? `${e.querySelector(".kt")?.textContent.replace(/ ·.*/, "") ?? ""} · sending`
+              ? `${knobText.textContent.replace(/ ·.*/, "")} · sending`
               : "Sending to car…",
           );
         }
@@ -286,25 +284,71 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
 
     const ctlHtml = (t: string): TemplateResult | string =>
       CTL.some((x) => x.tab === t)
-        ? html`<div class="c7ctl">${CTL.map((x, k) => (x.tab === t ? html`<button type="button" class="qs" data-k="${k}"><ha-icon></ha-icon><span><b></b><small></small></span></button>` : ""))}</div>${CTL.some((x) => x.tab === t && kindOf(x.id) === "charging") ? html`<p class="c9hint">Normally the car and the charger start and stop charging by themselves. Use this only to control the car directly.</p>` : ""}`
+        ? html`<div class="c7ctl">${CTL.map((x, k) =>
+            x.tab === t
+              ? html`<button type="button" class="qs" data-k="${k}" @click=${() => {
+                  ctlTap(x, k);
+                }}><ha-icon></ha-icon><span><b></b><small></small></span></button>`
+              : "",
+          )}</div>${CTL.some((x) => x.tab === t && kindOf(x.id) === "charging") ? html`<p class="c9hint">Normally the car and the charger start and stop charging by themselves. Use this only to control the car directly.</p>` : ""}`
         : "";
     const statHtml = (t: string): TemplateResult | string =>
       statsOf(t).length
-        ? html`<div class="c9stats">${statsOf(t).map((r, k) => html`<button type="button" class="c9s" data-t="${t}" data-v="${k}"><ha-icon icon="${this._ic(r.ic)}"></ha-icon><b></b><small>${r.label}</small></button>`)}</div>`
+        ? html`<div class="c9stats">${statsOf(t).map(
+            (r, k) =>
+              html`<button type="button" class="c9s" data-t="${t}" data-v="${k}" @click=${() => {
+                statTap(r);
+              }}><ha-icon icon="${this._ic(r.ic)}"></ha-icon><b></b><small>${r.label}</small></button>`,
+          )}</div>`
         : "";
     // settings change how the car behaves, not what it does now: folded away at the bottom
     const setHtml = (t: string): TemplateResult | string =>
       !SET.some((g) => g.tab === t)
         ? ""
-        : html`<details class="c9adv"><summary class="cr"><ha-icon class="cri" icon="${this._ic("settings")}"></ha-icon><span class="crl">Settings</span><span class="crv"></span>${CHEV}</summary><div class="c9advb">${SET.map((g, gi) => (g.tab !== t ? "" : html`${g.title ? html`<h5>${g.title}</h5>` : ""}<div class="c9tog">${g.rows.map((r, ri) => html`<button type="button" class="c9t" role="switch" data-g="${gi}" data-r="${ri}"><span><ha-icon icon="${or(r.icon, this._ic("car_setting"))}"></ha-icon></span><small>${nameOf(r)}</small></button>`)}</div>`))}</div></details>`;
+        : html`<details class="c9adv"><summary class="cr"><ha-icon class="cri" icon="${this._ic("settings")}"></ha-icon><span class="crl">Settings</span><span class="crv"></span>${CHEV}</summary><div class="c9advb">${SET.map(
+            (g, gi) =>
+              g.tab !== t
+                ? ""
+                : html`${g.title ? html`<h5>${g.title}</h5>` : ""}<div class="c9tog">${g.rows.map(
+                    (r, ri) =>
+                      html`<button type="button" class="c9t" role="switch" data-g="${gi}" data-r="${ri}" @click=${() => {
+                        setTap(gi, ri, r.id);
+                      }}><span><ha-icon icon="${or(r.icon, this._ic("car_setting"))}"></ha-icon></span><small>${nameOf(r)}</small></button>`,
+                  )}</div>`,
+          )}</div></details>`;
     const listName = (id: string): string =>
       bareName(or(attrStr(h.states[id], "friendly_name"), id), cname);
     const sec = (
       t: CarTab,
     ): TemplateResult => html`<section class="c7sec" data-t="${t}" role="tabpanel" ?hidden=${t !== cur}>
         ${t === "charging" ? html`${ctlHtml(t)}${statHtml(t)}${setHtml(t)}` : ""}
-        ${t === "climate" ? html`${clim ? html`<div class="c9dial"><button type="button" class="c7st c9big" data-d="-1" aria-label="Colder">−</button><div><b class="tv"></b><small class="out"></small></div><button type="button" class="c7st c9big" data-d="1" aria-label="Warmer">+</button></div>` : ""}${ctlHtml(t)}${statHtml(t)}${setHtml(t)}` : ""}
-        ${t === "doors" ? html`${statusPic ? html`<div class="c9car spic"><button type="button" class="c9lock"><ha-icon></ha-icon></button><img class="c9stat" alt="The car from above"></div>` : drawn ? html`<div class="c9car"><button type="button" class="c9lock"><ha-icon></ha-icon></button>${CAR_TOP}</div>` : ""}<p class="c9say"></p>${listRows.length ? html`<div class="c3list c7vals">${listRows.map((id, k) => html`<button type="button" class="cr" data-o="${k}"><span class="crl">${listName(id)}</span><span class="crv"></span>${CHEV}</button>`)}</div>` : ""}${ctlHtml(t)}${setHtml(t)}` : ""}
+        ${
+          t === "climate"
+            ? html`${
+                clim
+                  ? html`<div class="c9dial"><button type="button" class="c7st c9big" data-d="-1" aria-label="Colder" @click=${() => {
+                      dialTap(-1);
+                    }}>−</button><div><b class="tv"></b><small class="out"></small></div><button type="button" class="c7st c9big" data-d="1" aria-label="Warmer" @click=${() => {
+                      dialTap(1);
+                    }}>+</button></div>`
+                  : ""
+              }${ctlHtml(t)}${statHtml(t)}${setHtml(t)}`
+            : ""
+        }
+        ${
+          t === "doors"
+            ? html`${statusPic ? html`<div class="c9car spic"><button type="button" class="c9lock"><ha-icon></ha-icon></button><img class="c9stat" alt="The car from above"></div>` : drawn ? html`<div class="c9car"><button type="button" class="c9lock"><ha-icon></ha-icon></button>${CAR_TOP}</div>` : ""}<p class="c9say"></p>${
+                listRows.length
+                  ? html`<div class="c3list c7vals">${listRows.map(
+                      (id, k) =>
+                        html`<button type="button" class="cr" data-o="${k}" @click=${() => {
+                          this._moreInfo(id);
+                        }}><span class="crl">${listName(id)}</span><span class="crv"></span>${CHEV}</button>`,
+                    )}</div>`
+                  : ""
+              }${ctlHtml(t)}${setHtml(t)}`
+            : ""
+        }
         ${t === "car" ? html`${statHtml(t)}${ctlHtml(t)}${setHtml(t)}<p class="c9foot"></p><div class="c3list"><details class="evmore c3more"><summary class="cr"><span class="crl">More about the car</span><span class="crv"></span>${CHEV}</summary><div class="evlist"></div></details></div>` : ""}
       </section>`;
     paint(
@@ -315,7 +359,12 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
             <p class="c7say"></p></div><span class="c7upd"></span></div>
         <button type="button" class="c7car" aria-label="The car"><img class="c7pic" alt=""><ha-icon class="c3none" icon="${this._ic("car_picture")}" hidden></ha-icon></button>
         <div class="c7bar" role="slider" aria-label="Charge limit" tabindex="0"><i class="f"></i><i class="k"></i><span class="kt"></span></div>
-        <div class="c7looks" role="tablist">${tabs.map(([t, n]) => html`<button type="button" class="c7l" role="tab" data-t="${t}" aria-selected="${String(t === cur)}"><span class="c7li"><ha-icon></ha-icon><em data-badge hidden></em></span><b>${n}</b><small></small></button>`)}</div>
+        <div class="c7looks" role="tablist">${tabs.map(
+          ([t, n]) =>
+            html`<button type="button" class="c7l" role="tab" data-t="${t}" aria-selected="${String(t === cur)}" @click=${() => {
+              pick(t);
+            }}><span class="c7li"><ha-icon></ha-icon><em data-badge hidden></em></span><b>${n}</b><small></small></button>`,
+        )}</div>
         ${tabs.map(([t]) => sec(t))}
       </div>`,
     );
@@ -327,6 +376,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
     const up = one(pane, ".c7upd");
     const img = oneOf(pane, ".c7pic", HTMLImageElement);
     const none = one(pane, ".c3none");
+    const tabEls = tabs.map(([t]) => [t, one(pane, `.c7l[data-t="${t}"]`)] as const);
     const lift = Math.max(0, Number(c.image_lift) || 0);
     if (lift) {
       root.style.setProperty("--lift", `${String(lift)}px`);
@@ -347,7 +397,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
       let drag: { v: number } | null = null;
       const settable = /^(number|input_number)\./.test(target ?? "");
       const lims = (): ReturnType<typeof limitRange> =>
-        limitRange(this._st(target)?.attributes ?? {});
+        limitRange({ ...this._st(target)?.attributes });
       const at = (x: number): number => {
         const r = bar.getBoundingClientRect();
         return snapLimit(((x - r.left) / r.width) * 100, lims());
@@ -363,7 +413,10 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
           draw();
           return;
         }
-        this._svc(target.split(".")[0] ?? "", "set_value", { entity_id: target, value: v });
+        this._svc(target.slice(0, target.indexOf(".")), "set_value", {
+          entity_id: target,
+          value: v,
+        });
         this._ok(knob);
       };
       bar.addEventListener("pointerdown", (e) => {
@@ -402,7 +455,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
             : e.key === "ArrowLeft" || e.key === "ArrowDown"
               ? -1
               : 0;
-        if (!d) return;
+        if (!d || knob.hidden) return;
         e.preventDefault();
         const { lo, hi, step } = lims();
         const v = Math.max(lo, Math.min(hi, Math.round(this._num(target)) + d * step));
@@ -412,16 +465,13 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
     }
 
     // the tabs: the one chosen is kept for the car while the card lives
-    one(pane, ".c7looks").addEventListener("click", (e) => {
-      const b = e.target instanceof Element ? e.target.closest<HTMLElement>(".c7l") : null;
-      if (!b) return;
-      cur = b.dataset.t;
-      (this._carTab ??= {})[i] = cur ?? "";
-      for (const x of all(pane, ".c7l"))
-        x.setAttribute("aria-selected", String(x.dataset.t === cur));
-      for (const x of all(pane, ".c7sec")) x.hidden = x.dataset.t !== cur;
+    const pick = (t: CarTab): void => {
+      cur = t;
+      (this._carTab ??= {})[i] = t;
+      for (const x of all(pane, ".c7l")) x.setAttribute("aria-selected", String(x.dataset.t === t));
+      for (const x of all(pane, ".c7sec")) x.hidden = x.dataset.t !== t;
       draw();
-    });
+    };
     const turn = (id: string, el: Element): void => {
       const st = this._st(id);
       if (!st || st.state === "unavailable") return;
@@ -432,59 +482,45 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
       });
       this._ok(el);
     };
+    const ctlTap = (x: CarControl, k: number): void => {
+      const qs = oneOf(pane, `.qs[data-k="${String(k)}"]`, HTMLButtonElement);
+      if (qs.disabled) return;
+      // charging: stop it while it charges, whatever the switch says
+      const stop =
+        kindOf(x.id) === "charging" && this._carNow(c).charging && this._st(x.id)?.state !== "on";
+      if (!sent(`q:${String(k)}`, stop ? () => !this._carNow(c).charging : flip(x.id))) return;
+      if (
+        kindOf(x.id) === "charging" &&
+        this._carNow(c).charging &&
+        this._st(x.id)?.state !== "on"
+      ) {
+        this._svc("homeassistant", "turn_off", { entity_id: x.id });
+        this._ok(qs);
+        return;
+      }
+      turn(x.id, qs);
+    };
+    const setTap = (gi: number, ri: number, id: string): void => {
+      if (!sent(`set:${String(gi)}:${String(ri)}`, flip(id))) return;
+      turn(id, one(pane, `.c9t[data-g="${String(gi)}"][data-r="${String(ri)}"]`));
+    };
+    const dialTap = (d: number): void => {
+      const st = this._st(clim);
+      if (!clim || !st || st.state === "unavailable") return;
+      const to = dialTarget(st.attributes, d);
+      if (!sent("temp", () => Math.abs(Number(attr(this._st(clim), "temperature")) - to) < 1e-6))
+        return;
+      this._svc("climate", "set_temperature", { entity_id: clim, temperature: to });
+      this._ok(one(pane, `.c9dial .c7st[data-d="${String(d)}"]`));
+    };
+    const statTap = (r: CarStat): void => {
+      const id = r.id === "svc" ? str(c.inspection) : r.id;
+      if (id) this._moreInfo(id);
+    };
     pane.addEventListener("click", (e) => {
       if (!(e.target instanceof Element)) return;
       const tg0 = e.target;
-      const qs = tg0.closest<HTMLButtonElement>(".qs");
-      const tg = tg0.closest<HTMLElement>(".c9t");
-      const stp = tg0.closest<HTMLElement>(".c7st");
-      const st9 = tg0.closest<HTMLElement>(".c9s");
-      const pt = tg0.closest(".pt");
-      const ol = tg0.closest<HTMLElement>("[data-o]");
-      if (qs && !qs.disabled) {
-        const x = CTL[Number(qs.dataset.k)];
-        if (!x) return;
-        // charging: stop it while it charges, whatever the switch says
-        const stop =
-          kindOf(x.id) === "charging" && this._carNow(c).charging && this._st(x.id)?.state !== "on";
-        if (!sent(`q:${qs.dataset.k ?? ""}`, stop ? () => !this._carNow(c).charging : flip(x.id)))
-          return;
-        if (
-          kindOf(x.id) === "charging" &&
-          this._carNow(c).charging &&
-          this._st(x.id)?.state !== "on"
-        ) {
-          this._svc("homeassistant", "turn_off", { entity_id: x.id });
-          this._ok(qs);
-          return;
-        }
-        turn(x.id, qs);
-        return;
-      }
-      if (tg) {
-        const r = SET[Number(tg.dataset.g)]?.rows[Number(tg.dataset.r)];
-        if (!r) return;
-        if (!sent(`set:${tg.dataset.g ?? ""}:${tg.dataset.r ?? ""}`, flip(r.id))) return;
-        turn(r.id, tg);
-        return;
-      }
-      if (stp?.closest(".c9dial")) {
-        const st = this._st(clim);
-        if (!clim || !st || st.state === "unavailable") return;
-        const to = dialTarget(st.attributes, Number(stp.dataset.d));
-        if (!sent("temp", () => Math.abs(Number(attr(this._st(clim), "temperature")) - to) < 1e-6))
-          return;
-        this._svc("climate", "set_temperature", { entity_id: clim, temperature: to });
-        this._ok(stp);
-        return;
-      }
-      if (st9) {
-        const r = statsOf(st9.dataset.t ?? "")[Number(st9.dataset.v)];
-        const id = r?.id === "svc" ? str(c.inspection) : r?.id;
-        if (id) this._moreInfo(id);
-        return;
-      }
-      const part = pt?.getAttribute("data-p");
+      const part = tg0.closest(".pt")?.getAttribute("data-p");
       if (part && PART[part]) {
         this._moreInfo(PART[part]);
         return;
@@ -492,9 +528,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
       if (tg0.closest(".c9stat")) {
         const o = openList.find((k) => this._st(PART[k])?.state === "on");
         this._moreInfo(o ? PART[o] : or(str(c.locked), statusPic));
-        return;
       }
-      if (ol) this._moreInfo(listRows[Number(ol.dataset.o)]);
     });
     const more = pane.querySelector<HTMLDetailsElement>(".evmore");
     const moreDraw = more
@@ -529,6 +563,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
       const lim = Number.isFinite(n.target) ? n.target : null;
       root.className =
         "car3 car7" +
+        (lift ? " lifted" : "") +
         (n.charging ? " on" : n.plug ? " mid" : "") +
         (Number.isFinite(n.bat) && n.bat < 20 ? " low" : "");
       setText(q(".c3name"), cname || "Car");
@@ -572,23 +607,19 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
         home: this._st(where)?.state === "home",
         carSub: where ? zone() : c.mileage ? this._fmtState(str(c.mileage)) : "",
       };
-      for (const b of all(pane, ".c7l")) {
-        const t = b.dataset.t;
-        if (t !== "charging" && t !== "climate" && t !== "doors" && t !== "car") continue;
+      for (const [t, b] of tabEls) {
         const { icon: tic, sub, cls } = tabLook(t, look, L);
         setIcon(b.querySelector("ha-icon"), this._ic(tic));
         setText(b.querySelector("small"), sub);
         for (const x of ["c3on", "c3alert", "c7go"]) b.classList.toggle(x, cls === x);
-        const em = b.querySelector<HTMLElement>("em");
+        const em = one(b, "em");
         const cnt = t === "doors" ? opn.length + (un ? 1 : 0) : 0;
-        if (em) {
-          em.hidden = !cnt;
-          setText(em, String(cnt));
-        }
+        em.hidden = !cnt;
+        setText(em, String(cnt));
       }
       // only the chosen tab is filled
-      const sc = cur ? q(`.c7sec[data-t="${cur}"]`) : null;
-      if (!sc) return;
+      if (!cur) return;
+      const sc = one(pane, `.c7sec[data-t="${cur}"]`);
       const dial = sc.querySelector(".c9dial");
       if (dial) {
         const out = this._num(str(c.outside_temperature));
@@ -599,9 +630,9 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
         );
         dial.classList.toggle("on", clOn);
       }
-      for (const b of sc.querySelectorAll<HTMLButtonElement>(".qs")) {
-        const x = CTL[Number(b.dataset.k)];
-        if (!x) continue;
+      for (const [k0, x] of CTL.entries()) {
+        const b = sc.querySelector<HTMLButtonElement>(`.qs[data-k="${String(k0)}"]`);
+        if (!b) continue;
         const st = this._st(x.id);
         const k = kindOf(x.id);
         const na = !st || st.state === "unavailable";
@@ -635,17 +666,15 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
         b.disabled = na;
         b.setAttribute("aria-pressed", String(on));
       }
-      for (const b of sc.querySelectorAll<HTMLElement>(".c9s")) {
-        const r = statsOf(cur ?? "")[Number(b.dataset.v)];
-        if (!r) continue;
+      for (const [k0, r] of statsOf(cur).entries()) {
+        const b = one(sc, `.c9s[data-v="${String(k0)}"]`);
         const [v, u] = stat(r);
         const ws = r.kind === "where" ? this._st(where) : undefined;
         // what only means something while it charges
         b.hidden =
           (v === "–" && (r.kind === "min" || r.kind === "live")) ||
           (r.kind === "live" && !n.charging);
-        const vb = b.querySelector("b");
-        if (vb) paint(vb, html`${v}${u ? html`<span>${u}</span>` : nothing}`);
+        paint(one(b, "b"), html`${v}${u ? html`<span>${u}</span>` : nothing}`);
         setText(
           b.querySelector("small"),
           ws?.last_changed ? `Since ${clock(ws.last_changed, L)}` : r.label,
@@ -666,7 +695,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
         const u = sp ? statusPicture(this._st(statusPic)) : null;
         if (sp && u && sp.getAttribute("src") !== u) sp.src = u;
         for (const el of sc.querySelectorAll(".pt")) {
-          const id = PART[el.getAttribute("data-p") ?? ""];
+          const id = PART[String(el.getAttribute("data-p"))];
           el.classList.toggle("none", !id);
           el.classList.toggle("open", !!id && this._st(id)?.state === "on");
         }
@@ -677,7 +706,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
           setIcon(lb.querySelector("ha-icon"), this._ic(un ? "car_unlocked" : "car_locked"));
         }
         const words = drawn
-          ? opn.map((k) => PART_WORDS[k] ?? "")
+          ? opn.map((k) => String(PART_WORDS[k]))
           : opn.map((id) => openWord(or(attrStr(this._st(id), "friendly_name"), id), cname));
         const sayEl = sc.querySelector(".c9say");
         setText(sayEl, doorsSay(un, words));

@@ -64,7 +64,10 @@ describe("a press that answers a tap", () => {
       card._pdown = p;
       b.replaceChildren();
       card._ok(b);
-      expect(parseFloat(b.querySelector<HTMLElement>(".rip")?.style.left ?? "")).toBeCloseTo(20 - R, 4);
+      expect(parseFloat(b.querySelector<HTMLElement>(".rip")?.style.left ?? "")).toBeCloseTo(
+        20 - R,
+        4,
+      );
     }
     expect(b.style.position).toBe("absolute");
   });

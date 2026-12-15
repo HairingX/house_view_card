@@ -35,11 +35,12 @@ const ENTITIES: Record<string, EntityEntry> = {
 
 async function plug(config: Record<string, unknown> = {}, items: unknown[] = []) {
   const m = await mount({ ...tabOf(items), ...config }, STATES);
-  m.card.hass = fakeHass(STATES, {
+  const hass = fakeHass(STATES, {
     entities: ENTITIES,
     devices: { plug: { name: "Plug", name_by_user: null } },
   });
-  return m;
+  m.card.hass = hass;
+  return { card: m.card, hass };
 }
 
 function rows(card: Parameters<typeof find>[0]): Record<string, HTMLElement> {
@@ -57,7 +58,7 @@ describe("a device's window", () => {
     m.card._openDevice("switch.plug_power");
     expect(find(m.card, ".sheet h3").textContent).toContain("Plug");
     expect(findAll(m.card, ".devl h5.devh").map((h) => h.textContent)).toEqual([
-      "Switches",
+      "Controls",
       "Commands",
       "Status",
       "Settings and diagnostics",
@@ -126,10 +127,11 @@ describe("a device's window", () => {
   it("runs nothing Home Assistant cannot reach, and shows it unavailable", async () => {
     const m = await plug();
     m.card._openDevice("switch.plug_power");
-    m.card.hass = fakeHass(
+    const down = fakeHass(
       { ...STATES, "switch.plug_power": "unavailable" },
       { entities: ENTITIES, devices: { plug: { name: "Plug" } } },
     );
+    m.card.hass = down;
     m.card._sheetRender?.();
     const r = rows(m.card);
     const power = r["switch.plug_power"];
@@ -137,7 +139,7 @@ describe("a device's window", () => {
     expect(power.classList.contains("na")).toBe(true);
     expect(power.querySelector("b")?.textContent).toBe("Unavailable");
     tap(power);
-    expect(m.hass.calls).toEqual([]);
+    expect(down.calls).toEqual([]);
   });
 
   it("keeps its rows while Home Assistant is gone", async () => {
@@ -165,6 +167,28 @@ describe("a device's window", () => {
     expect(find(m.card, ".sheet h3").textContent).toContain("Socket");
   });
 
+  it("lists first what ui.device_first names, in its order, a setting there not folded", async () => {
+    const many: Record<string, StateSpec> = { ...STATES };
+    const ents: Record<string, EntityEntry> = { ...ENTITIES };
+    for (let i = 0; i < 4; i++) {
+      many[`number.plug_level_${String(i)}`] = "1";
+      ents[`number.plug_level_${String(i)}`] = { device_id: "plug", entity_category: "config" };
+    }
+    const m = await mount(
+      { ...tabOf([]), ui: { device_first: ["number.plug_level_2", "sensor.plug_energy"] } },
+      many,
+    );
+    m.card.hass = fakeHass(many, { entities: ents, devices: { plug: { name: "Plug" } } });
+    m.card._openDevice("switch.plug_power");
+    const all = findAll(m.card, ".devl .devr").map(
+      (b) => b.querySelector("span")?.firstChild?.nodeValue,
+    );
+    expect(all.slice(0, 3)).toEqual(["number.plug_level_2", "energy", "Power"]);
+    expect(findAll(m.card, ".devl > h5.devh")[0]?.textContent).toBe("Controls");
+    expect(find(m.card, "details.devg").querySelectorAll(".devr")).toHaveLength(4);
+    expect(find(m.card, "details.devg").textContent).not.toContain("number.plug_level_2");
+  });
+
   it("is read-only for what must stay on: only what it reports opens its dialog", async () => {
     const m = await plug({}, [
       { type: "entity", entity: "switch.plug_power", at: AT, tap: "turn-on" },
@@ -172,7 +196,7 @@ describe("a device's window", () => {
     const ids = moreInfos(m.card);
     m.card._openDevice("switch.plug_power");
     expect(findAll(m.card, ".devl h5.devh").map((h) => h.textContent)).toEqual([
-      "Controls",
+      "Switches",
       "Status",
       "Settings and diagnostics",
     ]);

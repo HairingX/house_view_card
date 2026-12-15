@@ -24,7 +24,9 @@ const WARM = [1, 0.73, 0.45];
 
 /** A message for the card's error box: the first line of what went wrong. */
 function firstLine(e: unknown): string {
-  return (e instanceof Error ? e.message : String(e)).split("\n")[0] ?? "";
+  const message = e instanceof Error ? e.message : String(e);
+  const end = message.indexOf("\n");
+  return end < 0 ? message : message.slice(0, end);
 }
 
 /** Reads a configuration file of the house: YAML, or nothing. */

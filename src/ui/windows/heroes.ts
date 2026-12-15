@@ -364,7 +364,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       }
       // a long word fits in the unit
       const tl = T(keep ? ".effl" : ".eff");
-      const w = "getComputedTextLength" in tl ? tl.getComputedTextLength() : 0;
+      const w = tl.getComputedTextLength();
       if (w > 126)
         tl.style.fontSize = `${String(Math.max(8, (parseFloat(getComputedStyle(tl).fontSize) * 126) / w))}px`;
     } else {

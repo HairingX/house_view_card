@@ -54,7 +54,7 @@ const methods: Methods & ThisType<HouseViewCard> = {
     if (sheet) p.set("sheet", sheet);
     const want = p.toString();
     if (want === location.hash.slice(1)) return;
-    const url = (location.href.split("#")[0] ?? "") + (want ? `#${want}` : "");
+    const url = location.href.replace(/#.*/s, "") + (want ? `#${want}` : "");
     const hs: unknown = history.state;
     const ours = isYaml(hs) && !!hs.hv;
     const d = ours ? (num(hs.hvN) ?? 0) : 0;

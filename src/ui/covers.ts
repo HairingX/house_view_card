@@ -659,17 +659,16 @@ const methods: Pick<
       curtains.push(me);
       let lp: ReturnType<typeof setTimeout> | null = null;
       let lpY = 0;
-      let before: Fabric | null = null;
       fr.addEventListener("pointerdown", (e) => {
         // a long press without moving picks this curtain and starts selecting
         if (fabrics > 1) {
           lpY = e.clientY;
-          before = [cur[0], cur[1]];
+          const before: Fabric = [cur[0], cur[1]];
           if (lp !== null) clearTimeout(lp);
           lp = setTimeout(() => {
             lp = null;
             drag = null;
-            if (before) cur = before;
+            cur = before;
             vibrate(15);
             this._selOn?.(me);
             draw();

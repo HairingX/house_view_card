@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ITEMS, STATES, house, pointer, tap } from "../fixtures/covers.ts";
+import { DOOR, ITEMS, STATES, house, pointer, tap } from "../fixtures/covers.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -51,12 +51,18 @@ describe("curtains on the house", () => {
     const { marker, calls, set } = await house();
     tap(marker(4));
     await vi.waitFor(() => {
-      expect(calls().at(-1)).toMatchObject({ service: "open_cover", data: { entity_id: "cover.sliding" } });
+      expect(calls().at(-1)).toMatchObject({
+        service: "open_cover",
+        data: { entity_id: "cover.sliding" },
+      });
     });
     set({ "cover.sliding": ["open", { current_position: 100 }] });
     tap(marker(4));
     await vi.waitFor(() => {
-      expect(calls().at(-1)).toMatchObject({ service: "close_cover", data: { entity_id: "cover.sliding" } });
+      expect(calls().at(-1)).toMatchObject({
+        service: "close_cover",
+        data: { entity_id: "cover.sliding" },
+      });
     });
   });
 
@@ -94,15 +100,23 @@ describe("curtains on the house", () => {
     const before = calls().length;
     card._setFabric(c, 0, 0.2);
     expect(calls().slice(before)).toEqual([
-      { domain: "cover", service: "set_cover_position", data: { entity_id: "cover.tdbu_top", position: 0 } },
+      {
+        domain: "cover",
+        service: "set_cover_position",
+        data: { entity_id: "cover.tdbu_top", position: 0 },
+      },
     ]);
     vi.advanceTimersByTime(1000);
-    expect(calls().at(-1)).toMatchObject({ data: { entity_id: "cover.tdbu_bottom", position: 80 } });
+    expect(calls().at(-1)).toMatchObject({
+      data: { entity_id: "cover.tdbu_bottom", position: 80 },
+    });
     const mid = calls().length;
     card._setFabric(c, 0.5, 0.5);
     expect(calls().length).toBe(mid);
     vi.advanceTimersByTime(0);
-    expect(calls().at(-1)).toMatchObject({ data: { entity_id: "cover.tdbu_bottom", position: 50 } });
+    expect(calls().at(-1)).toMatchObject({
+      data: { entity_id: "cover.tdbu_bottom", position: 50 },
+    });
   });
 });
 
@@ -119,6 +133,13 @@ describe("a garage door drawn over the picture", () => {
     expect(door?.pg.style.getPropertyValue("--o")).toBe("");
     door?.pg.dispatchEvent(new MouseEvent("click"));
     expect(card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Garage doors");
+  });
+
+  it("is drawn as unknown for a cover with two rails, which has no state of its own", async () => {
+    const { card } = await house([
+      { type: "cover", top: "cover.gt", bottom: "cover.gb", at: [0.5, 0.5], door: DOOR },
+    ]);
+    expect(card._coverEls[0]?.door?.svg.getAttribute("class")).toBe("door open unavailable");
   });
 
   it("follows into the garage's own picture, takes taps only where its button shows, and hides elsewhere", async () => {

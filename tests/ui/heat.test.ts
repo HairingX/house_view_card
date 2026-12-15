@@ -167,7 +167,8 @@ const root = (card: HouseViewCard): ShadowRoot => {
 const panel = (card: HouseViewCard) => root(card).querySelector<HTMLElement>(".hpanel");
 const rows = (card: HouseViewCard) =>
   [...root(card).querySelectorAll(".hpanel .hrow")].map(
-    (r) => `${r.querySelector(".hn")?.textContent ?? ""} = ${r.querySelector(".hv")?.textContent ?? ""}`,
+    (r) =>
+      `${r.querySelector(".hn")?.textContent ?? ""} = ${r.querySelector(".hv")?.textContent ?? ""}`,
   );
 const click = (el: Element | null | undefined) => {
   if (!(el instanceof HTMLElement || el instanceof SVGElement)) throw new Error("nothing to click");
@@ -199,9 +200,9 @@ describe("the heating history", () => {
       "Shed = –",
     ]);
     const small = [...root(card).querySelectorAll(".hrow small")].map((s) => s.textContent);
-    expect(small.some((s) => s?.includes("floor-limited"))).toBe(true);
-    expect(small.some((s) => s?.includes("air 21.3° / 22.0°"))).toBe(true);
-    expect(small.some((s) => s?.includes("floor 26.4° (max 27.0°)"))).toBe(true);
+    expect(small.some((s) => s.includes("floor-limited"))).toBe(true);
+    expect(small.some((s) => s.includes("air 21.3° / 22.0°"))).toBe(true);
+    expect(small.some((s) => s.includes("floor 26.4° (max 27.0°)"))).toBe(true);
     expect(root(card).querySelector(".hpanel .hs:not(.hm)")?.textContent).toContain(
       "Outdoor 5.0°C average",
     );
@@ -424,7 +425,10 @@ describe("the heating history", () => {
   });
 
   it("measures by heating when no room has a source of floor-limited time", async () => {
-    const tab = { id: "climate", items: [{ type: "climate", climate: ["climate.d"], at: [0.9, 0.1] }] };
+    const tab = {
+      id: "climate",
+      items: [{ type: "climate", climate: ["climate.d"], at: [0.9, 0.1] }],
+    };
     const { card, heat, conn } = await openHeat(answers(), tab, { type: "history" });
     expect(conn.sent.map((m) => m.type)).not.toContain("recorder/statistics_during_period");
     expect(button(card, "metric", "limited")).toBeNull();

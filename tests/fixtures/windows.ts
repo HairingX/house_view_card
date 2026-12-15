@@ -32,8 +32,11 @@ export interface Opened {
   readonly sheet: HTMLElement;
   /** Every service call made since the card was mounted. */
   readonly calls: readonly Call[];
-  /** Gives the card Home Assistant again, with these states changed (they stay changed). */
-  readonly set: (states: Readonly<Record<string, StateSpec>>, more?: Partial<Hass>) => void;
+  /**
+   * Gives the card Home Assistant again, with these states changed (they stay changed); null takes
+   * an entity away.
+   */
+  readonly set: (states: Readonly<Record<string, StateSpec | null>>, more?: Partial<Hass>) => void;
   /** The first element a selector finds in the window; the test fails when there is none. */
   readonly q: (sel: string) => HTMLElement;
   /** Every element a selector finds in the window. */
@@ -47,7 +50,7 @@ export async function open(
   o: OpenOptions = {},
 ): Promise<Opened> {
   const { card } = await mount({ tabs: [{ id: "a", items: [] }], windows, ...o.config }, states);
-  let now: Record<string, StateSpec> = { ...states };
+  const now: Record<string, StateSpec> = { ...states };
   let more: Partial<Hass> = o.more ?? {};
   const calls: Call[] = [];
   const give = (): void => {
@@ -60,8 +63,10 @@ export async function open(
     });
   };
   give();
-  const set = (changed: Readonly<Record<string, StateSpec>>, m2?: Partial<Hass>): void => {
-    now = { ...now, ...changed };
+  const set = (changed: Readonly<Record<string, StateSpec | null>>, m2?: Partial<Hass>): void => {
+    for (const [id, v] of Object.entries(changed))
+      if (v === null) Reflect.deleteProperty(now, id);
+      else now[id] = v;
     if (m2) more = m2;
     give();
   };

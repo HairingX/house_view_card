@@ -122,7 +122,7 @@ const methods: Pick<
         } else {
           const h5 = document.createElement("h5");
           h5.className = "devh";
-          h5.textContent = names[gi] ?? "";
+          h5.textContent = String(names[gi]);
           g.appendChild(h5);
           host = g;
         }

@@ -1,0 +1,792 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MANIFEST, mount, serve, settle } from "../fixtures/card.ts";
+import { entity, fakeHass } from "../fixtures/hass.ts";
+import { HouseViewCard } from "../../src/ui/card.ts";
+import { DEFAULT_ICONS } from "../../src/config/icons.ts";
+import { ScreenFit } from "../../src/ui/fit.ts";
+import type { EntityItem, LightItem } from "../../src/config/card.ts";
+import { CONFIG, mountRooms } from "../fixtures/rooms.ts";
+import type { StateIcon } from "../../src/ui/types.ts";
+
+/** One tab with nothing on it: a configuration needs a tab. */
+const ONE = [{ id: "a", name: "A", items: [] }];
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+/** A card given this configuration and files, then Home Assistant, and left to load. */
+async function loaded(
+  config: Record<string, unknown>,
+  files: Record<string, unknown>,
+): Promise<HouseViewCard> {
+  serve(files);
+  const card = new HouseViewCard();
+  card.setConfig(config);
+  document.body.append(card);
+  card.hass = fakeHass();
+  await settle();
+  return card;
+}
+
+const errorOf = (card: HouseViewCard): string | undefined =>
+  card.querySelector("ha-card div")?.textContent;
+
+describe("loading the configuration", () => {
+  it("refuses a configuration that names neither a file nor tabs", () => {
+    expect(() => {
+      new HouseViewCard().setConfig({});
+    }).toThrow("Add config:");
+  });
+
+  it("shows the address and status of a configuration file that cannot be fetched", async () => {
+    const card = await loaded({ config: "/local/house.yaml" }, {});
+    expect(errorOf(card)).toBe("house-view-card: /local/house.yaml: HTTP 404");
+    expect(card._loading).toBe(false);
+  });
+
+  it("shows the first line of a YAML error in the configuration file", async () => {
+    const card = await loaded({ config: "/local/house.yaml" }, { "/local/house.yaml": "a: [\n" });
+    expect(errorOf(card)).toMatch(/^house-view-card: \/local\/house\.yaml: \S/);
+    expect(errorOf(card)).not.toContain("\n");
+  });
+
+  it("reads a configuration file that is no mapping as empty, and asks for the manifest", async () => {
+    const card = await loaded(
+      { config: "/local/house.yaml", tabs: ONE },
+      { "/local/house.yaml": "- a\n" },
+    );
+    expect(errorOf(card)).toBe("house-view-card: background.manifest is required");
+  });
+
+  it("shows the address and status of a manifest that cannot be fetched", async () => {
+    const card = await loaded({ tabs: ONE, background: { manifest: "/local/gone.json" } }, {});
+    expect(errorOf(card)).toBe("house-view-card: /local/gone.json: HTTP 404");
+  });
+
+  it("shows what was thrown when it is no error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        const thrown: unknown = "down";
+        throw thrown;
+      }),
+    );
+    const card = new HouseViewCard();
+    card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
+    card.hass = fakeHass();
+    await settle();
+    expect(errorOf(card)).toBe("house-view-card: down");
+  });
+
+  it("adds the card's ui options to the file's, and keeps the rest of the file", async () => {
+    const card = await loaded(
+      { config: "/local/house.yaml", ui: { fit: false } },
+      {
+        "/local/house.yaml":
+          "background:\n  manifest: /local/m.json\nui:\n  height: 300px\ntabs:\n  - id: a\n    name: A\n",
+        "/local/m.json": MANIFEST,
+      },
+    );
+    expect(card._config.ui.fit).toBe(false);
+    expect(card._config.ui.height).toBe("300px");
+    expect(card._config.tabs.map((t) => t.id)).toEqual(["a"]);
+    expect(card._base).toBe("/local/");
+  });
+
+  it("takes the card's ui options alone when the file has none", async () => {
+    const card = await loaded(
+      { config: "/local/house.yaml", tabs: ONE, ui: { fit: false } },
+      {
+        "/local/house.yaml": "background:\n  manifest: /local/m.json\n",
+        "/local/m.json": MANIFEST,
+      },
+    );
+    expect(card._config.ui.fit).toBe(false);
+  });
+
+  it("reads a flat plan's size from its picture when the manifest gives none", async () => {
+    const srcs: string[] = [];
+    class Picture {
+      naturalWidth = 800;
+      naturalHeight = 400;
+      set src(v: string) {
+        srcs.push(v);
+      }
+      decode(): Promise<void> {
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal("Image", Picture);
+    const { card } = await mount({ tabs: ONE }, {}, { day: "plan.png" });
+    expect(card._m.width).toBe(800);
+    expect(card._m.height).toBe(400);
+    expect(srcs).toEqual(["/local/plan.png"]);
+  });
+
+  it("loads once while a load is under way", async () => {
+    serve({ "/local/m.json": MANIFEST });
+    const fetch = vi.mocked(globalThis.fetch);
+    const card = new HouseViewCard();
+    card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
+    card.hass = fakeHass();
+    card.hass = fakeHass();
+    await settle();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(card._built).toBe(true);
+  });
+});
+
+describe("the music page", () => {
+  it("asks for music: when the page is the music page", async () => {
+    const card = await loaded({ page: "music", tabs: ONE }, {});
+    expect(errorOf(card)).toBe("house-view-card: page: music needs music: in the configuration");
+  });
+
+  it("is made with Home Assistant when it is there, and given each new one", async () => {
+    const card = await loaded(
+      { page: "music", tabs: ONE, music: {}, ui: { idle: { seconds: 9 } } },
+      {},
+    );
+    const page = card._musicPage;
+    expect(page).toBeDefined();
+    const h = fakeHass();
+    card.hass = h;
+    expect(page?.hass).toBe(h);
+  });
+
+  it("is made without Home Assistant when it loads before Home Assistant is given", async () => {
+    serve({});
+    const card = new HouseViewCard();
+    card.setConfig({ page: "music", tabs: ONE, music: {} });
+    await card._load();
+    expect(card._musicPage).toBeDefined();
+    expect(card._hass).toBeUndefined();
+  });
+});
+
+describe("the element", () => {
+  it("offers a copy of the default icons", () => {
+    const icons = HouseViewCard.icons;
+    expect(icons).toEqual(DEFAULT_ICONS);
+    expect(icons).not.toBe(HouseViewCard.icons);
+  });
+
+  it("asks for the whole width of the dashboard and eight rows", () => {
+    const card = new HouseViewCard();
+    expect(card.getCardSize()).toBe(8);
+    expect(card.getGridOptions()).toEqual({ columns: "full", min_columns: 6 });
+  });
+
+  it("keeps Home Assistant's updates while a finger is down, and draws the first once it lifts", async () => {
+    const { card } = await mount({ tabs: ONE });
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      const update = vi.spyOn(card, "_update");
+      const first = card._hass;
+      card._down = true;
+      card.hass = fakeHass();
+      card.hass = fakeHass();
+      expect(card._held).toBe(first);
+      expect(update).not.toHaveBeenCalled();
+      window.dispatchEvent(new Event("pointerup"));
+      vi.advanceTimersByTime(60);
+      expect(card._down).toBe(false);
+      expect(update).toHaveBeenCalledWith(first, card._hass);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws everything once a finger lifts when it held the first Home Assistant", async () => {
+    const { card } = await mount({ tabs: ONE });
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      const update = vi.spyOn(card, "_update");
+      card._held = true;
+      card._lift?.();
+      vi.advanceTimersByTime(60);
+      expect(update).toHaveBeenCalledWith(null, card._hass);
+      card._lift?.();
+      vi.advanceTimersByTime(60);
+      expect(update).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds true when the first Home Assistant comes under a finger", () => {
+    const card = new HouseViewCard();
+    card._built = true;
+    card._down = true;
+    card.hass = fakeHass();
+    expect(card._held).toBe(true);
+  });
+
+  it("fits its height again and reads the address when put back on the page", async () => {
+    const { card } = await mount({ tabs: ONE, rooms: [] });
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((f) => {
+      f(0);
+      return 0;
+    });
+    const fit = vi.spyOn(card, "_fitHeight");
+    const fromUrl = vi.spyOn(card, "_fromUrl");
+    card._sf = new ScreenFit(card._card, 240);
+    const stop = vi.spyOn(card._sf, "stop");
+    card.remove();
+    expect(stop).toHaveBeenCalled();
+    document.body.append(card);
+    expect(raf).toHaveBeenCalled();
+    expect(fit).toHaveBeenCalled();
+    expect(fromUrl).toHaveBeenCalledWith(true);
+  });
+
+  it("stops listening to the window's size once taken off the page", async () => {
+    const { card } = await mount({ tabs: ONE });
+    const off = vi.spyOn(window, "removeEventListener");
+    card.remove();
+    expect(off).toHaveBeenCalledWith("resize", card._onVp);
+  });
+
+  it("draws what Home Assistant gives once built, when none was given before", () => {
+    const card = new HouseViewCard();
+    card._built = true;
+    const update = vi.spyOn(card, "_update").mockImplementation(() => undefined);
+    vi.spyOn(card, "_fillPics").mockImplementation(() => undefined);
+    const h = fakeHass();
+    card.hass = h;
+    expect(update).toHaveBeenCalledWith(null, h);
+  });
+
+  it("takes nothing down that it never set up", () => {
+    const card = new HouseViewCard();
+    document.body.append(card);
+    const off = vi.spyOn(window, "removeEventListener");
+    card.remove();
+    expect(off).not.toHaveBeenCalledWith("resize", expect.anything());
+  });
+});
+
+describe("what it watches", () => {
+  it("draws again when a watched entity changes, and not for another", async () => {
+    const { card } = await mount(
+      {
+        tabs: [
+          { id: "a", name: "A", items: [{ type: "light", entity: "light.a", at: [0.5, 0.5] }] },
+        ],
+      },
+      { "light.a": "off", "sensor.other": "1" },
+    );
+    const render = vi.spyOn(card, "_render");
+    const warn = vi.spyOn(card, "_renderWarnings");
+    // Home Assistant keeps the state object of every entity that did not change.
+    const give = (id: string, state: string): void => {
+      const h = card._hass;
+      if (!h) throw new Error("no hass");
+      card.hass = { ...h, states: { ...h.states, [id]: entity(id, state) } };
+    };
+    give("sensor.other", "2");
+    expect(render).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalled();
+    give("light.a", "on");
+    expect(render).toHaveBeenCalled();
+  });
+
+  it("redraws the room's panel and an open window on any other change", async () => {
+    const { card } = await mount({ tabs: ONE });
+    const panel = vi.spyOn(card, "_renderRoomPanel").mockImplementation(() => undefined);
+    const sheet = vi.fn();
+    card._sheetRender = sheet;
+    card._roomOpen = { id: "x" } as unknown as NonNullable<HouseViewCard["_roomOpen"]>;
+    const h = card._hass;
+    if (!h) throw new Error("no hass");
+    card._update(h, { ...h, states: { ...h.states } });
+    expect(panel).toHaveBeenCalled();
+    expect(sheet).toHaveBeenCalled();
+    card._roomOpen = null;
+  });
+
+  it("does nothing when the same Home Assistant is given again", async () => {
+    const { card } = await mount({ tabs: ONE });
+    const warn = vi.spyOn(card, "_renderWarnings");
+    const h = card._hass;
+    if (!h) throw new Error("no hass");
+    card._update(h, h);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("watches the music players again when Home Assistant's entities change", async () => {
+    const { card } = await mount({ tabs: ONE, music: { rooms: ["media_player.made_up"] } });
+    expect(card._ids).toContain("media_player.made_up");
+    const h = fakeHass({}, { entities: {} });
+    expect(card._changed(h, h)).toBe(true);
+    expect(card._idsE).toBe(h.entities);
+    expect(card._changed(h, h)).toBe(false);
+    expect(card._watched()).toContain("media_player.made_up");
+  });
+
+  it("watches no players found in Home Assistant without Home Assistant", async () => {
+    const { card } = await mount({ tabs: ONE, music: {} });
+    card._hass = undefined;
+    expect(card._watched()).toEqual(card._watched(undefined));
+  });
+
+  it("draws again when the last scene a room chip shows changes", async () => {
+    const { card } = await mount({ tabs: ONE });
+    card._roomItems = [{ id: "r", scenes: ["scene.a"] }];
+    card._sceneIds = undefined;
+    const a = fakeHass({ "scene.a": "2026-01-01T00:00:00Z" });
+    expect(card._changed(a, a)).toBe(false);
+    expect(card._sceneIds).toEqual(["scene.a"]);
+    expect(card._changed(a, fakeHass({ "scene.a": "2026-01-02T00:00:00Z" }))).toBe(true);
+  });
+
+  it("looks for the scenes a room chip shows once a minute", async () => {
+    const { card } = await mount({ tabs: ONE });
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    const h = fakeHass();
+    card._sceneIds = undefined;
+    card._changed(h, h);
+    expect(card._sceneT).toBe(1_000_000);
+    now.mockReturnValue(1_030_000);
+    card._changed(h, h);
+    expect(card._sceneT).toBe(1_000_000);
+    now.mockReturnValue(1_070_000);
+    card._changed(h, h);
+    expect(card._sceneT).toBe(1_070_000);
+  });
+});
+
+describe("its helpers", () => {
+  it("addresses a picture of the pack by its version, 1 without one", async () => {
+    const { card } = await mount({ tabs: ONE }, {}, { ...MANIFEST, version: 7 });
+    expect(card._img("a.png")).toBe("/local/a.png?v=7");
+    card._m = { ...card._m, version: undefined };
+    expect(card._img("a.png")).toBe("/local/a.png?v=1");
+  });
+
+  it("turns a direction into an angle on screen by north, by the projection, or north up", async () => {
+    const { card } = await mount({ tabs: ONE });
+    card._m = { ...card._m, north: 90 };
+    expect(card._screenAngle([0, 1])).toBeCloseTo(0);
+    card._m = { ...card._m, north: undefined, projection: { ux: 0, uy: 1, vx: 1, vy: 0 } };
+    expect(card._screenAngle([1, 0])).toBeCloseTo(Math.PI / 2);
+    card._m = { ...card._m, projection: undefined };
+    expect(card._screenAngle([])).toBe(0);
+    expect(card._screenAngle([0, 1])).toBeCloseTo(-Math.PI / 2);
+  });
+
+  it("reads states, numbers and their words", async () => {
+    const { card } = await mount(
+      { tabs: ONE },
+      {
+        "sensor.t": ["21.5", { unit_of_measurement: "°C" }],
+        "sensor.n": "3",
+        "sensor.x": "unknown",
+        "sensor.w": "abc",
+      },
+    );
+    expect(card._st(null)).toBeUndefined();
+    expect(card._st("sensor.n")?.state).toBe("3");
+    expect(card._num("sensor.n")).toBe(3);
+    expect(card._num("sensor.w")).toBeNaN();
+    expect(card._fmt("sensor.t")).toBe("21.5 °C");
+    expect(card._fmt("sensor.n")).toBe("3");
+    expect(card._fmt("sensor.x")).toBe("");
+    expect(card._fmt("sensor.gone")).toBe("");
+    expect(card._fmtState("sensor.t")).toBe("21.5 °C");
+    expect(card._fmtState("sensor.n")).toBe("3");
+    expect(card._fmtState("sensor.x")).toBe("–");
+    card._hass = fakeHass({ "sensor.n": "3" }, { formatEntityState: (s) => `#${s.state}` });
+    expect(card._fmt("sensor.n")).toBe("#3");
+    expect(card._fmtState("sensor.n")).toBe("#3");
+    card._hass = fakeHass(
+      { "sensor.n": ["3", { unit_of_measurement: "" }] },
+      {
+        formatEntityState: () => {
+          throw new Error("older");
+        },
+      },
+    );
+    expect(card._fmtState("sensor.n")).toBe("3");
+    card._hass = undefined;
+    expect(card._st("sensor.n")).toBeUndefined();
+    expect(card._fmt("sensor.n")).toBe("");
+    expect(card._fmtState("sensor.n")).toBe("–");
+  });
+
+  it("keeps a preference, and goes on when storage refuses", () => {
+    const card = new HouseViewCard();
+    expect(card._pref("k", "v")).toBe("v");
+    expect(card._pref("k")).toBe("v");
+    expect(localStorage.getItem("house-view-card.k")).toBe("v");
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("private");
+      },
+    });
+    expect(card._pref("k")).toBeUndefined();
+  });
+
+  it("calls a service, and nothing without Home Assistant", async () => {
+    const m = await mount({ tabs: ONE });
+    m.card._svc("light", "toggle", { entity_id: "light.a" });
+    expect(m.hass.calls).toEqual([
+      { domain: "light", service: "toggle", data: { entity_id: "light.a" } },
+    ]);
+    m.card._hass = undefined;
+    m.card._svc("light", "toggle");
+    expect(m.hass.calls).toHaveLength(1);
+  });
+
+  it("is day without Home Assistant", () => {
+    expect(new HouseViewCard()._dayFactor()).toBe(1);
+  });
+
+  it("colours nothing before the house is built", () => {
+    const card = new HouseViewCard();
+    expect(() => {
+      card._applyBg();
+    }).not.toThrow();
+  });
+
+  it("draws nothing before the house is built", () => {
+    const card = new HouseViewCard();
+    card.hass = fakeHass();
+    card._built = false;
+    expect(() => {
+      card._render();
+    }).not.toThrow();
+  });
+});
+
+describe("drawing the house", () => {
+  const LAYERS = {
+    ...MANIFEST,
+    background: { night: "#101010", day: "#808080" },
+    lights: [
+      { entity: "light.neutral", image: "n.png", neutral: true, gain: 0.5 },
+      { entity: "light.warm", image: ["w1.png", "w2.png"] },
+    ],
+  };
+
+  it("lights each layer by its light, tinted by its colour when neutral", async () => {
+    const { card, set } = await mount(
+      { tabs: ONE },
+      {
+        "light.neutral": ["on", { rgb_color: [255, 0, 0], brightness: 255 }],
+        "light.warm": ["off"],
+      },
+      LAYERS,
+    );
+    const [neutral, warm] = card._glows ?? [];
+    const n = neutral?.parts[0];
+    expect(n?.img.style.opacity).toBe("0.5");
+    expect(n?.img.classList.contains("lit")).toBe(true);
+    expect(n?.img.style.filter).toBe("url(#t0_0) brightness(1.60)");
+    expect(n?.cm?.getAttribute("values")).toMatch(/^0\.3 0\.59 0\.11 0 0 0 0 0 0 0 0 0 0 0 0/);
+    expect(warm?.parts.map((p) => p.img.style.opacity)).toEqual(["0", "0"]);
+    expect(warm?.parts[0]?.fid).toBeNull();
+    set({ "light.neutral": ["on"], "light.warm": ["on", { brightness: 64 }] });
+    expect(n?.cm?.getAttribute("values")).toMatch(/^0\.3 0\.59 0\.11 0 0 0\.219/);
+    expect(Number(warm?.parts[0]?.img.style.opacity)).toBeLessThan(1);
+  });
+
+  it("dims the house and its layers at night, and colours the card's background", async () => {
+    const { card } = await mount(
+      { tabs: ONE, background: { manifest: "/local/m.json", night: "input_boolean.night" } },
+      { "input_boolean.night": "on", "light.warm": "on" },
+      LAYERS,
+    );
+    expect(card._dayimg.style.opacity).toBe("0");
+    expect(card._card.style.backgroundColor).toBe("rgb(16, 16, 16)");
+    expect(card._glows?.[1]?.parts[0]?.img.style.filter).toBe("");
+  });
+
+  it("gives a light on a flat plan a soft glow in its colour", async () => {
+    const { card, set } = await mount(
+      {
+        tabs: [
+          {
+            id: "a",
+            name: "A",
+            items: [
+              { type: "light", entity: "light.a", at: [0.2, 0.2], gain: 0.5 },
+              { type: "light", entity: "light.b", at: [0.4, 0.2] },
+            ],
+          },
+        ],
+      },
+      { "light.a": ["on", { rgb_color: [1, 2, 3], brightness: 255 }], "light.b": "off" },
+    );
+    const [a, b] = card._softGlows;
+    expect(a?.g.style.getPropertyValue("--gc")).toBe("1,2,3");
+    expect(a?.g.style.opacity).toBe("0.5");
+    expect(b?.g.style.getPropertyValue("--gc")).toBe("255,196,128");
+    expect(b?.g.style.opacity).toBe("0");
+    set({ "light.b": "on" });
+    expect(b?.g.style.opacity).toBe("0.9");
+  });
+
+  it("marks a light by its state, its colour, and only when wrong if asked", async () => {
+    const { card, set } = await mount(
+      {
+        tabs: [
+          {
+            id: "a",
+            name: "A",
+            items: [
+              { type: "light", entity: "light.a", at: [0.2, 0.2], show: "problem", name: "Lamp" },
+              { type: "light", entity: "light.neutral", at: [0.4, 0.2] },
+              { type: "light", entity: "light.warm", at: [0.6, 0.2] },
+              { type: "light", entity: "light.gone", at: [0.8, 0.2] },
+            ],
+          },
+        ],
+      },
+      {
+        "light.a": ["on", { rgb_color: [9, 8, 7] }],
+        "light.neutral": ["on", { rgb_color: [1, 2, 3] }],
+        "light.warm": ["on", { rgb_color: [4, 5, 6], friendly_name: "Warm" }],
+      },
+      LAYERS,
+    );
+    const [a, neutral, warm, gone] = card._lights;
+    expect(a?.b.classList.contains("quietok")).toBe(true);
+    expect(a?.b.title).toBe("Lamp");
+    expect(a?.b.getAttribute("aria-pressed")).toBe("true");
+    expect(a?.b.style.getPropertyValue("--tint")).toBe("rgb(9,8,7)");
+    expect(neutral?.b.style.getPropertyValue("--tint")).toBe("rgb(1,2,3)");
+    expect(warm?.b.style.getPropertyValue("--tint")).toBe("#f2b45c");
+    expect(warm?.b.title).toBe("Warm");
+    expect(gone?.b.classList.contains("unavailable")).toBe(true);
+    expect(gone?.b.title).toBe("light.gone");
+    set({ "light.a": "unavailable" });
+    expect(a?.b.classList.contains("quietok")).toBe(false);
+    expect(a?.b.classList.contains("unavailable")).toBe(true);
+  });
+
+  it("gives a light's and an entity's own state icon Home Assistant and its state", async () => {
+    const { card } = await mount({ tabs: ONE }, { "light.a": "on", "switch.b": "on" });
+    const si: StateIcon = document.createElement("span");
+    const b = document.createElement("button");
+    card._lights = [
+      {
+        it: { type: "light", entity: "light.a", at: [0, 0] } as unknown as LightItem,
+        b,
+        si,
+        layer: undefined,
+      },
+    ];
+    card._ents = [
+      {
+        it: { type: "entity", entity: "switch.b", at: [0, 0] } as unknown as EntityItem,
+        b: document.createElement("button"),
+        si,
+        lb: document.createElement("span"),
+      },
+    ];
+    card._render();
+    expect(si.hass).toBe(card._hass);
+    expect(si.stateObj).toBe(card._hass?.states["switch.b"]);
+  });
+
+  it("labels an entity with its value, and only when wrong if asked", async () => {
+    const { card, set } = await mount(
+      {
+        tabs: [
+          {
+            id: "a",
+            name: "A",
+            items: [
+              {
+                type: "entity",
+                entity: "sensor.t",
+                at: [0.2, 0.2],
+                display: "state",
+                show: "problem",
+              },
+              { type: "entity", entity: "sensor.gone", at: [0.4, 0.2], display: "state" },
+            ],
+          },
+        ],
+      },
+      { "sensor.t": ["4.25", { unit_of_measurement: "°C" }] },
+    );
+    const [t, gone] = card._ents;
+    expect(t?.lb.textContent).toBe("4.3 °C");
+    expect(t?.b.classList.contains("quietok")).toBe(true);
+    expect(t?.b.classList.contains("on")).toBe(false);
+    expect(gone?.b.classList.contains("unavailable")).toBe(true);
+    expect(gone?.lb.textContent).toBe("");
+    const lb = t?.lb;
+    set({ "sensor.t": ["4.25", { unit_of_measurement: "°C", friendly_name: "Fridge" }] });
+    expect(t?.lb).toBe(lb);
+    expect(t?.b.title).toBe("Fridge");
+  });
+
+  it("shows a climate's temperature, target, humidity, floor and CO2", async () => {
+    const { card } = await mount(
+      {
+        tabs: [
+          {
+            id: "a",
+            name: "A",
+            items: [
+              {
+                type: "climate",
+                at: [0.5, 0.5],
+                climate: "climate.a",
+                humidity: "sensor.h",
+                floor: "sensor.f",
+                co2: "sensor.c",
+              },
+              { type: "climate", at: [0.6, 0.5], temperature: "sensor.gone" },
+            ],
+          },
+        ],
+      },
+      {
+        "climate.a": [
+          "heat",
+          {
+            current_temperature: 21,
+            temperature: 22,
+            hvac_action: "heating",
+            friendly_name: "Room",
+          },
+        ],
+        "sensor.h": "40",
+        "sensor.f": "25",
+        "sensor.c": "1500",
+      },
+    );
+    const [a, gone] = card._climates;
+    expect(a?.v.textContent).toBe("21.0°");
+    expect(a?.tg?.textContent).toBe("22.0°");
+    expect(a?.hu?.textContent).toBe("40%");
+    expect(a?.fo?.textContent).toBe("25.0°");
+    expect(a?.co?.textContent).toBe("1500 ppm");
+    expect(a?.co?.parentElement?.classList.contains("hi")).toBe(true);
+    expect(a?.co?.parentElement?.classList.contains("vhi")).toBe(true);
+    expect(a?.t.classList.contains("heating")).toBe(true);
+    expect(a?.t.title).toMatch(/ · heating$/);
+    expect(gone?.t.classList.contains("unavailable")).toBe(true);
+    expect(gone?.t.title).not.toMatch(/heating/);
+  });
+
+  it("gives a camera's live view each new Home Assistant, and leaves one without it", async () => {
+    const { card, set } = await mount({ tabs: ONE });
+    const live = Object.assign(document.createElement("div"), { hass: fakeHass() });
+    const still = document.createElement("div");
+    card._camViews = [live, still];
+    card._ids = ["sensor.x"];
+    set({ "sensor.x": "1" });
+    expect(live.hass).toBe(card._hass);
+    expect("hass" in still).toBe(false);
+  });
+
+  it("draws the room's panel and the motion tab when they are shown", async () => {
+    const { card } = await mount({
+      tabs: [
+        {
+          id: "m",
+          name: "M",
+          items: [{ type: "motion", at: [0.5, 0.5], sensors: [{ entity: "binary_sensor.m" }] }],
+        },
+      ],
+    });
+    const motion = vi.spyOn(card, "_renderMotion");
+    const panel = vi.spyOn(card, "_renderRoomPanel").mockImplementation(() => undefined);
+    card._roomOpen = { id: "x" } as unknown as NonNullable<HouseViewCard["_roomOpen"]>;
+    card._render();
+    expect(motion).toHaveBeenCalled();
+    expect(panel).toHaveBeenCalled();
+    card._roomOpen = null;
+  });
+
+  it("colours the background as night before the day is read", async () => {
+    const { card } = await mount(
+      { tabs: ONE },
+      {},
+      { ...MANIFEST, background: { night: "#000000", day: "#ffffff" } },
+    );
+    card._day = undefined;
+    card._applyBg();
+    expect(card._card.style.backgroundColor).toBe("rgb(0, 0, 0)");
+  });
+
+  it("leaves the pictures alone while the day stays the same", async () => {
+    const { card } = await mount({ tabs: ONE });
+    card._dayimg.style.opacity = "0.3";
+    card._render();
+    expect(card._dayimg.style.opacity).toBe("0.3");
+  });
+
+  it("dims each room's own picture with the house, and goes on without rooms", async () => {
+    const attic = {
+      id: "attic",
+      outline: [
+        [0, 0],
+        [0.1, 0],
+        [0.1, 0.1],
+      ],
+    };
+    const { card } = await mountRooms({ ...CONFIG, rooms: [...CONFIG.rooms, attic] });
+    expect(card._rooms?.find((r) => r.id === "attic")?.imgs).toBeUndefined();
+    const kitchen = card._rooms?.find((r) => r.id === "kitchen");
+    const di = kitchen?.imgs?.di;
+    expect(di?.style.opacity).toBe("1");
+    card._day = 0.5;
+    card._render();
+    expect(di?.style.opacity).toBe("1");
+    card._rooms = undefined;
+    card._day = 0.5;
+    card._render();
+    expect(card._dayimg.style.opacity).toBe("1");
+  });
+
+  it("tints a neutral layer with what a colour of too few parts gives", async () => {
+    const { card } = await mount(
+      { tabs: ONE },
+      { "light.neutral": ["on", { rgb_color: [255] }] },
+      LAYERS,
+    );
+    expect(card._glows?.[0]?.parts[0]?.cm?.getAttribute("values")).toContain("NaN");
+  });
+
+  it("names a marker without an entity by nothing, and reads it as gone", async () => {
+    const { card } = await mount({ tabs: ONE });
+    const light = { type: "light", at: [0, 0] } as unknown as LightItem;
+    const b = document.createElement("button");
+    const g = document.createElement("div");
+    const e = document.createElement("button");
+    card._softGlows = [{ it: light, g }];
+    card._lights = [{ it: light, b, si: null, layer: undefined }];
+    card._ents = [
+      {
+        it: { type: "entity", at: [0, 0] } as unknown as EntityItem,
+        b: e,
+        si: null,
+        lb: document.createElement("span"),
+      },
+    ];
+    card._render();
+    expect(g.style.opacity).toBe("0");
+    expect(b.title).toBe("");
+    expect(b.classList.contains("unavailable")).toBe(true);
+    expect(e.getAttribute("aria-label")).toBe("");
+  });
+
+  it("marks only items as gone, not a room's chip", async () => {
+    const { card } = await mount({
+      tabs: [{ id: "a", name: "A", items: [{ type: "cover_room", id: "living", at: [0.5, 0.5] }] }],
+    });
+    const chip = card._els[0]?.el;
+    expect(chip?._hv).toBeUndefined();
+    card._render();
+    expect(chip?.classList.contains("gone")).toBe(false);
+  });
+});

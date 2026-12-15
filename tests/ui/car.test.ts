@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Yaml } from "../../src/core/values.ts";
 import type { HouseViewCard } from "../../src/ui/card.ts";
+import { one, oneOf } from "../../src/ui/ev/dom.ts";
 import { mount, type Mounted } from "../fixtures/card.ts";
-import type { StateSpec } from "../fixtures/hass.ts";
+import { entity, type StateSpec } from "../fixtures/hass.ts";
 
 const ON = "2026-03-01T10:00:00Z";
 
@@ -44,7 +45,12 @@ const CAR: Yaml = {
   ],
   settings: [
     { title: "Care", tab: "charging", rows: ["switch.zoe_care"] },
-    { rows: [{ entity: "switch.zoe_unlock", label: "Auto unlock", icon: "mdi:lock" }, "switch.zoe_off"] },
+    {
+      rows: [
+        { entity: "switch.zoe_unlock", label: "Auto unlock", icon: "mdi:lock" },
+        "switch.zoe_off",
+      ],
+    },
   ],
   operation: {
     entity: "sensor.zoe_op",
@@ -98,13 +104,17 @@ interface Pane {
   readonly pane: HTMLElement;
   readonly draw: () => void;
   readonly more: ReturnType<typeof vi.fn>;
-  readonly $: <E extends Element = HTMLElement>(sel: string) => E;
+  readonly $: (sel: string) => HTMLElement;
   readonly $$: (sel: string) => HTMLElement[];
   /** Gives the card new states and draws the pane again. */
   readonly set: (changed: Record<string, StateSpec>) => void;
 }
 
-async function open(car: Yaml = CAR, states: Record<string, StateSpec> = STATES, i = 0): Promise<Pane> {
+async function open(
+  car: Yaml = CAR,
+  states: Record<string, StateSpec> = STATES,
+  i = 0,
+): Promise<Pane> {
   const m = await mount({ tabs: [{ id: "a", name: "A", items: [] }], ev: { cars: [car] } }, states);
   const card = m.card;
   const more = vi.fn();
@@ -112,13 +122,9 @@ async function open(car: Yaml = CAR, states: Record<string, StateSpec> = STATES,
   vi.spyOn(card, "_ok").mockImplementation(() => undefined);
   const pane = document.createElement("div");
   document.body.append(pane);
-  const draw = card._evCarPane(pane, car, i) ?? (() => undefined);
+  const draw = card._evCarPane(pane, car, i);
   draw();
-  const $ = <E extends Element = HTMLElement>(sel: string): E => {
-    const e = pane.querySelector<E>(sel);
-    if (!e) throw new Error(`no ${sel}`);
-    return e;
-  };
+  const $ = (sel: string): HTMLElement => one(pane, sel);
   const $$ = (sel: string): HTMLElement[] => [...pane.querySelectorAll<HTMLElement>(sel)];
   return {
     m,
@@ -150,8 +156,7 @@ describe("a car's pane", () => {
   it("says the car's name, charge, range and what it is doing", async () => {
     const p = await open();
     expect(p.$(".c3name").textContent).toBe("Zoe");
-    // The first draw sets the class anew, without the lift's.
-    expect(p.$(".car7").className).toBe("car3 car7 on low");
+    expect(p.$(".car7").className).toBe("car3 car7 lifted on low");
     expect(p.$(".car7").style.getPropertyValue("--lift")).toBe("12px");
     expect(p.$(".c7sum b").textContent).toContain("15");
     expect(p.$(".c7bolt").hidden).toBe(false);
@@ -188,12 +193,14 @@ describe("a car's pane", () => {
     const again = document.createElement("div");
     document.body.append(again);
     p.card._evCarPane(again, CAR, 0);
-    expect(again.querySelector('.c7l[data-t="climate"]')?.getAttribute("aria-selected")).toBe("true");
+    expect(again.querySelector('.c7l[data-t="climate"]')?.getAttribute("aria-selected")).toBe(
+      "true",
+    );
   });
 
   it("shows the charging tab's controls, numbers and settings", async () => {
     const p = await open();
-    const stop = p.$<HTMLButtonElement>('.qs[data-k="0"]');
+    const stop = oneOf(p.pane, '.qs[data-k="0"]', HTMLButtonElement);
     expect(stop.querySelector("b")?.textContent).toBe("Stop charging");
     expect(stop.querySelector("small")?.textContent).toBe("Overrides the car");
     expect(stop.disabled).toBe(false);
@@ -222,13 +229,17 @@ describe("a car's pane", () => {
       "sensor.zoe_power": "0",
       "binary_sensor.zoe_plug": "off",
     });
-    const start = p.$<HTMLButtonElement>('.qs[data-k="0"]');
+    const start = oneOf(p.pane, '.qs[data-k="0"]', HTMLButtonElement);
     expect(start.querySelector("b")?.textContent).toBe("Start charging");
     expect(start.querySelector("small")?.textContent).toBe("Not plugged in");
     expect(start.disabled).toBe(true);
     expect(p.$(".c7bolt").hidden).toBe(true);
     expect(p.$$(".c7l")[0]?.classList.contains("c3alert")).toBe(true);
-    p.set({ "switch.zoe_charging": "unavailable", "sensor.zoe_state": "ready", "sensor.zoe_power": "0" });
+    p.set({
+      "switch.zoe_charging": "unavailable",
+      "sensor.zoe_state": "ready",
+      "sensor.zoe_power": "0",
+    });
     expect(start.querySelector("small")?.textContent).toBe("Unavailable");
   });
 
@@ -334,9 +345,9 @@ describe("a car's pane", () => {
   it("draws the doors from above, and opens what is tapped", async () => {
     const p = await open();
     tab(p, "doors");
-    const door = p.$('.pt[data-p="door_front_left"]');
+    const door = oneOf(p.pane, '.pt[data-p="door_front_left"]', Element);
     expect(door.classList.contains("open")).toBe(true);
-    expect(p.$('.pt[data-p="bonnet"]').classList.contains("none")).toBe(true);
+    expect(oneOf(p.pane, '.pt[data-p="bonnet"]', Element).classList.contains("none")).toBe(true);
     expect(p.$(".c9say").textContent).not.toBe("");
     expect(p.$(".c9say").classList.contains("c3alert")).toBe(true);
     const lock = p.$(".c9lock");
@@ -344,7 +355,9 @@ describe("a car's pane", () => {
     expect(lock.classList.contains("c3alert")).toBe(false);
     door.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     lock.click();
-    p.$('.pt[data-p="bonnet"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    oneOf(p.pane, '.pt[data-p="bonnet"]', Element).dispatchEvent(
+      new MouseEvent("click", { bubbles: true }),
+    );
     expect(p.more.mock.calls).toEqual([["binary_sensor.zoe_door_fl"], ["lock.zoe"]]);
   });
 
@@ -356,7 +369,7 @@ describe("a car's pane", () => {
       "lock.zoe": "unlocked",
     });
     tab(p, "doors");
-    expect(p.$<HTMLImageElement>(".c9stat").getAttribute("src")).toBe("/api/image/zoe?t=1&s=2026-03-01");
+    expect(p.$(".c9stat").getAttribute("src")).toBe("/api/image/zoe?t=1&s=2026-03-01");
     expect(p.$(".c9lock").classList.contains("c3alert")).toBe(true);
     p.$(".c9stat").click();
     p.set({ "binary_sensor.zoe_door_fl": "off", "lock.zoe": "unlocked" });
@@ -404,7 +417,7 @@ describe("a car's pane", () => {
     expect(calls(p)).toEqual([["homeassistant", "turn_on", { entity_id: "switch.zoe_horn" }]]);
     p.set({ "binary_sensor.zoe_online": "off" });
     expect(p.$(".c9foot").textContent).toBe("Software 1.2 · Offline");
-    p.$<HTMLDetailsElement>(".evmore").dispatchEvent(new Event("toggle"));
+    p.$(".evmore").dispatchEvent(new Event("toggle"));
   });
 
   it("says where the car is away from home, and an inspection by its date", async () => {
@@ -421,7 +434,11 @@ describe("a car's pane", () => {
   });
 
   it("goes by the odometer on the car tab when it has no place, and draws nothing unknown", async () => {
-    const car: Yaml = { battery: "sensor.zoe_battery", mileage: "sensor.zoe_odo", remaining: "sensor.zoe_remaining" };
+    const car: Yaml = {
+      battery: "sensor.zoe_battery",
+      mileage: "sensor.zoe_odo",
+      remaining: "sensor.zoe_remaining",
+    };
     const p = await open(car, {
       "sensor.zoe_battery": "unknown",
       "sensor.zoe_odo": ["12345", { unit_of_measurement: "km" }],
@@ -463,7 +480,7 @@ describe("a car's pane", () => {
 
   it("shows the car's own picture, or an icon in its place", async () => {
     const p = await open({ ...CAR, image: "/local/zoe.png" });
-    expect(p.$<HTMLImageElement>(".c7pic").getAttribute("src")).toBe("/local/zoe.png");
+    expect(p.$(".c7pic").getAttribute("src")).toBe("/local/zoe.png");
     expect(p.$(".c7pic").hidden).toBe(false);
     expect(p.$(".c3none").hidden).toBe(true);
     p.draw();
@@ -476,7 +493,9 @@ describe("a car's pane", () => {
     const p = await open();
     const bar = p.$(".c7bar");
     bar.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
-    expect(calls(p)).toEqual([["number", "set_value", { entity_id: "number.zoe_limit", value: 90 }]]);
+    expect(calls(p)).toEqual([
+      ["number", "set_value", { entity_id: "number.zoe_limit", value: 90 }],
+    ]);
     expect(p.$(".kt").textContent).toBe("80 % · sending");
     bar.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
     expect(p.m.hass.calls).toHaveLength(1);
@@ -488,15 +507,28 @@ describe("a car's pane", () => {
   });
 
   it("does not set the limit to what it already is, nor a limit it cannot set", async () => {
-    const p = await open({ ...CAR, target: "sensor.zoe_limit", operation: undefined }, {
-      ...STATES,
-      "sensor.zoe_limit": "80",
-    });
+    const p = await open(
+      { ...CAR, target: "sensor.zoe_limit", operation: undefined },
+      {
+        ...STATES,
+        "sensor.zoe_limit": "80",
+      },
+    );
     p.$(".c7bar").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
     expect(p.m.hass.calls).toEqual([]);
-    const q = await open({ ...CAR, operation: undefined }, { ...STATES, "number.zoe_limit": ["100", { max: 100 }] });
+    const q = await open(
+      { ...CAR, operation: undefined },
+      { ...STATES, "number.zoe_limit": ["100", { max: 100 }] },
+    );
     q.$(".c7bar").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
     expect(q.m.hass.calls).toEqual([]);
+  });
+
+  it("ignores the arrow keys while the charge limit is not known", async () => {
+    const p = await open(CAR, { ...STATES, "number.zoe_limit": "unavailable" });
+    p.$(".c7bar").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    expect(p.m.hass.calls).toEqual([]);
+    expect(p.$(".kt").hidden).toBe(true);
   });
 
   it("sets the charge limit by dragging its knob", async () => {
@@ -520,7 +552,9 @@ describe("a car's pane", () => {
     expect(p.$(".kt").textContent).toBe("60 %");
     bar.dispatchEvent(pe("pointerup", 120));
     expect(bar.classList.contains("drag")).toBe(false);
-    expect(calls(p)).toEqual([["number", "set_value", { entity_id: "number.zoe_limit", value: 60 }]]);
+    expect(calls(p)).toEqual([
+      ["number", "set_value", { entity_id: "number.zoe_limit", value: 60 }],
+    ]);
     bar.click();
     expect(p.more).not.toHaveBeenCalled();
     bar.dispatchEvent(pe("pointerdown", 160));
@@ -547,12 +581,145 @@ describe("a car's pane", () => {
     expect(p.$(".c7upd").textContent).toBe("Sending to car · 0:01");
   });
 
+  it("says the charge limit is on its way while the car reports it busy", async () => {
+    const p = await open();
+    p.set({ "sensor.zoe_op": ["in_progress", { request_id: "r3", operation: "limit" }] });
+    expect(p.$(".c7bar").classList.contains("opgo")).toBe(true);
+    expect(p.$(".kt").textContent).toBe("80 % · sending");
+  });
+
+  it("follows a limit reported busy that Home Assistant does not have", async () => {
+    const states = Object.fromEntries(
+      Object.entries(STATES).filter(([id]) => id !== "number.zoe_limit"),
+    );
+    const p = await open(CAR, {
+      ...states,
+      "sensor.zoe_op": ["in_progress", { request_id: "r3", operation: "limit" }],
+    });
+    expect(p.$(".kt").hidden).toBe(true);
+    expect(p.$(".c7upd").textContent).toMatch(/^Sending to car · /);
+  });
+
+  it("says nothing of how long the car has been busy when it does not say since when", async () => {
+    const p = await open();
+    const op = entity("sensor.zoe_op", "in_progress", { request_id: "r9", operation: "wake" }, "");
+    p.card.hass = { ...p.m.hass, states: { ...p.m.hass.states, "sensor.zoe_op": op } };
+    p.draw();
+    expect(p.$(".c7upd").classList.contains("opgo")).toBe(false);
+    expect(p.$(".c7upd").textContent).toMatch(/^Updated /);
+  });
+
+  it("waits between commands to a control even without an entity for the car's operations", async () => {
+    const p = await open({ ...CAR, operation: { throttle: 30 } });
+    p.$('.qs[data-k="0"]').click();
+    p.$('.qs[data-k="0"]').click();
+    expect(p.m.hass.calls).toHaveLength(1);
+    expect(p.$('.qs[data-k="0"] small').textContent).toMatch(/^Wait \d+ s, then again$/);
+  });
+
+  it("says the car could not do it when it reports a failure no command waited for", async () => {
+    const car = { ...CAR, operation: "sensor.zoe_last" };
+    const p = await open(car, { ...STATES, "sensor.zoe_last": "in_progress" });
+    p.set({ "sensor.zoe_last": "error" });
+    expect(p.$(".c7upd").textContent).toBe("The car could not do it");
+    expect(p.$$(".opbad")).toEqual([p.$(".c7upd")]);
+  });
+
+  it("follows a control that is busy while it has no place in the pane", async () => {
+    const car = {
+      ...CAR,
+      controls: [{ entity: "switch.zoe_valet", tab: "garage" }],
+      operation: { entity: "sensor.zoe_op", while_unavailable: true },
+    };
+    const p = await open(car, { ...STATES, "switch.zoe_valet": "on" });
+    p.set({ "switch.zoe_valet": "unavailable" });
+    expect(p.$(".c7upd").textContent).toMatch(/^Sending to car · /);
+    expect(p.$$(".oppend")).toEqual([]);
+  });
+
+  it("waits between two settings changes and two climate steps the car would ignore", async () => {
+    const p = await open();
+    p.$('.c9t[data-g="0"][data-r="0"]').click();
+    p.$('.c9t[data-g="0"][data-r="0"]').click();
+    expect(p.$('.c9t[data-g="0"][data-r="0"] small').textContent).toMatch(/^Wait \d+ s/);
+    tab(p, "climate");
+    p.$('.c9dial [data-d="1"]').click();
+    p.$('.c9dial [data-d="1"]').click();
+    expect(p.$(".c9dial .out").textContent).toMatch(/^Wait \d+ s/);
+    expect(calls(p)).toEqual([
+      ["homeassistant", "turn_off", { entity_id: "switch.zoe_care" }],
+      ["climate", "set_temperature", { entity_id: "climate.zoe", temperature: 21.5 }],
+    ]);
+  });
+
+  it("sends nothing to a setting that became unavailable since it was drawn", async () => {
+    const p = await open({ ...CAR, operation: undefined });
+    p.m.set({ "switch.zoe_care": "unavailable" });
+    p.$('.c9t[data-g="0"][data-r="0"]').click();
+    expect(p.m.hass.calls).toEqual([]);
+  });
+
+  it("ignores a click on what is not an element", async () => {
+    const p = await open();
+    const text = document.createTextNode("x");
+    p.pane.append(text);
+    text.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(p.more).not.toHaveBeenCalled();
+  });
+
+  it("opens nothing on a tap of the service number when the inspection is no entity", async () => {
+    const p = await open({ ...CAR, inspection: 5 });
+    tab(p, "car");
+    p.$$('.c7sec[data-t="car"] .c9s').forEach((b) => {
+      b.click();
+    });
+    expect(p.more.mock.calls).toEqual([["device_tracker.zoe"], ["sensor.zoe_odo"]]);
+  });
+
+  it("draws only the head of a car with nothing for any tab", async () => {
+    const p = await open({ name: "Bare" }, {});
+    expect(p.$(".c3name").textContent).toBe("Bare");
+    expect(p.$$(".c7l")).toEqual([]);
+  });
+
+  it("shows the climate tab without a dial when the car names no climate entity", async () => {
+    const p = await open({ ...CAR, climate: undefined, outside_temperature: undefined });
+    tab(p, "climate");
+    expect(p.$$(".c9dial")).toEqual([]);
+    expect(p.$$('.c7sec[data-t="climate"] .c9s')).toHaveLength(1);
+    const q = await open({ ...CAR, outside_temperature: undefined });
+    tab(q, "climate");
+    expect(q.$(".c9dial .out").textContent).toBe("");
+    expect(q.$(".c9dial .tv").textContent).toBe("21.0°");
+  });
+
+  it("shows a command on its way beside another the car is busy with", async () => {
+    const p = await open();
+    p.set({ "sensor.zoe_op": ["in_progress", { request_id: "r3", operation: "care" }] });
+    p.$('.qs[data-k="2"]').click();
+    expect(p.$('.qs[data-k="2"]').classList.contains("opgo")).toBe(true);
+    expect(p.$('.c9t[data-g="0"][data-r="0"]').classList.contains("opgo")).toBe(true);
+  });
+
+  it("sends nothing from a greyed-out control, even from a click on its icon", async () => {
+    const p = await open(CAR, {
+      ...STATES,
+      "sensor.zoe_state": "ready",
+      "sensor.zoe_power": "0",
+      "binary_sensor.zoe_plug": "off",
+    });
+    const b = oneOf(p.pane, '.qs[data-k="0"]', HTMLButtonElement);
+    expect(b.disabled).toBe(true);
+    b.querySelector("ha-icon")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(p.m.hass.calls).toEqual([]);
+  });
+
   it("is a pane that draws nothing before Home Assistant is there", async () => {
     const m = await mount({ tabs: [{ id: "a", name: "A", items: [] }] });
     m.card._hass = undefined;
     const pane = document.createElement("div");
     const draw = m.card._evCarPane(pane, CAR, 0);
-    draw?.();
+    draw();
     expect(pane.childElementCount).toBe(0);
   });
 });

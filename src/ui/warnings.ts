@@ -40,6 +40,13 @@ function built<E extends Element>(el: E): E | undefined {
   return el;
 }
 
+/** Opens what a warning asks for: its bins, its done switch, or what it is about. */
+function openWarning(card: HouseViewCard, w: Warning): void {
+  if (w.waste) card._wasteSheet(w.waste);
+  else if (w.done) card._doneSheet(w);
+  else card._warnOpen(w);
+}
+
 function button(className: string): HTMLButtonElement {
   const b = document.createElement("button");
   b.type = "button";
@@ -122,9 +129,7 @@ const methods: Pick<
         this._warnSheet();
         return;
       }
-      if (w.waste) this._wasteSheet(w.waste);
-      else if (w.done) this._doneSheet(w);
-      else this._warnOpen(w);
+      openWarning(this, w);
     });
     return b;
   },
@@ -324,9 +329,7 @@ const methods: Pick<
       if (act)
         b.addEventListener("click", () => {
           if (ws.length === 1) {
-            if (w.waste) this._wasteSheet(w.waste);
-            else if (w.done) this._doneSheet(w);
-            else this._warnOpen(w);
+            openWarning(this, w);
             return;
           }
           const body = this._sheet(`Here (${String(ws.length)})`);

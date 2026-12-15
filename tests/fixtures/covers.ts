@@ -20,17 +20,30 @@ export const DOOR = [
 ];
 
 /** The tab's items. */
-export const ITEMS = [
+export const ITEMS: readonly Record<string, unknown>[] = [
   { type: "cover", entity: "cover.roller", at: [0.2, 0.2], room: "living" },
-  { type: "cover", top: "cover.tdbu_top", bottom: "cover.tdbu_bottom", at: [0.3, 0.2], room: "living" },
+  {
+    type: "cover",
+    top: "cover.tdbu_top",
+    bottom: "cover.tdbu_bottom",
+    at: [0.3, 0.2],
+    room: "living",
+  },
   { type: "cover", entity: "cover.pane", kind: "window", at: [0.4, 0.2], room: "living" },
-  { type: "cover", entity: "cover.garage", kind: "garage", at: [0.5, 0.5], door: DOOR, room_door: DOOR },
+  {
+    type: "cover",
+    entity: "cover.garage",
+    kind: "garage",
+    at: [0.5, 0.5],
+    door: DOOR,
+    room_door: DOOR,
+  },
   {
     type: "cover",
     entity: "cover.sliding",
     at: [0.6, 0.2],
     open: ["cover.sliding"],
-    close: [{ entity: "cover.sliding", do: "close" }],
+    close: [{ entity: "cover.sliding", do: "stop" }, "cover.sliding"],
   },
   {
     type: "cover_room",
@@ -53,7 +66,10 @@ export const STATES: Record<string, StateSpec> = {
 };
 
 /** The card with a tab of these items, its markers, and the calls made so far. */
-export async function house(items: unknown[] = ITEMS, states: Record<string, StateSpec> = STATES) {
+export async function house(
+  items: readonly unknown[] = ITEMS,
+  states: Record<string, StateSpec> = STATES,
+) {
   const m = await mount({ tabs: [{ id: "covers", name: "Covers", items }] }, states);
   const shadow = m.card.shadowRoot;
   if (!shadow) throw new Error("no shadow root");

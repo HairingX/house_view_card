@@ -112,9 +112,10 @@ const methods: Methods & ThisType<HouseViewCard> = {
       di.className = "day";
       di.style.opacity = String(this._day ?? 0);
       box.append(ni, di);
+      const day = pk.day ?? "";
       const srcs: [HTMLImageElement, string][] = [
-        [ni, nonEmpty(pk.night) ?? pk.day ?? ""],
-        [di, pk.day ?? ""],
+        [ni, nonEmpty(pk.night) ?? day],
+        [di, day],
       ];
       r.imgs = { box, di, srcs };
       // the room's own light layers join the plan's: the same light, brightness and colour
@@ -191,9 +192,9 @@ const methods: Methods & ThisType<HouseViewCard> = {
         el.classList.remove("vis"); // its lamps are in the next room
         continue;
       }
-      if (el._plan) {
+      if (el._ra) {
         // already placed, on Simple or All again
-        if (el._ra) this._at(el, el._ra);
+        this._at(el, el._ra);
         continue;
       }
       // its point on the plan, not where a phone shows it
@@ -374,7 +375,7 @@ const methods: Methods & ThisType<HouseViewCard> = {
           },
         ],
       },
-      first.entity ?? null,
+      nonEmpty(first.entity),
       { key: () => `lights:${r.id}` },
     );
   },

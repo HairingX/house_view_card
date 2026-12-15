@@ -94,7 +94,7 @@ export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) =
   el.addEventListener("click", (e) => {
     const b = clicked(e, ".bars button");
     if (!b || b.classList.contains("on") || b.disabled) return;
-    put(b.dataset.o ?? "");
+    put(text(b.dataset.o));
     card._ok(b);
   });
   const rg = el.querySelector<HTMLInputElement>(".nfm input");
@@ -212,7 +212,7 @@ function controlRow(c: Ctx, host: HTMLElement, x: Yaml, dflt?: string): Draw {
       for (const b of g.querySelectorAll<HTMLButtonElement>("button")) {
         const sel = b.dataset.o === s?.state;
         b.classList.toggle("on", sel);
-        b.classList.toggle("quiet", quiet.includes(b.dataset.o ?? ""));
+        b.classList.toggle("quiet", quiet.includes(text(b.dataset.o)));
         b.setAttribute("aria-checked", String(sel));
         b.disabled = dis;
       }

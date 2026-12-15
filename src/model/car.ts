@@ -284,7 +284,7 @@ export interface CarOps {
   /** When each control got what was asked. */
   got?: Map<string, number>;
   /** The controls the car reports busy. */
-  busyKeys?: string[];
+  busyKeys: string[];
   /** Each request's last status. */
   req?: Map<string, string> | null;
   /** Each control's availability, as last seen. */
@@ -294,7 +294,7 @@ export interface CarOps {
 
 /** A car's commands, before any is sent. */
 export function newOps(): CarOps {
-  return { pend: [], seen: null, flash: [] };
+  return { pend: [], seen: null, flash: [], busyKeys: [] };
 }
 
 /**
@@ -338,7 +338,7 @@ export function opsBusy(
     (!!s &&
       !quiet &&
       (op.busy.includes(s.state) || opEntries(s).some((e) => op.busy.includes(e.status)))) ||
-    !!ops.busyKeys?.length
+    !!ops.busyKeys.length
   );
 }
 

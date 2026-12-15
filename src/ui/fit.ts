@@ -103,33 +103,35 @@ export class ScreenFit {
 }
 
 /**
- * The thing in sight that the view holds on to (not one stuck to the top), as the path of child
- * indices to it, sixteen levels at most.
+ * The thing in sight that the view holds on to (not one stuck to the top), as the path to it: each
+ * child's index and the child, sixteen levels at most.
  *
  * Updated in place, it is as browsers do it: the first thing in sight, looked into while it begins
  * above the top. Drawn anew, it is the first whole thing that begins in sight - a row, not a line
  * inside a row half in sight, which the new drawing may lay out otherwise.
  */
-function firstInSight(box: Element, top: number, redraw: boolean): number[] | null {
-  const walk = (el: Element, d: number): number[] | null => {
-    let across = -1;
+function firstInSight(
+  box: Element,
+  top: number,
+  redraw: boolean,
+): (readonly [number, Element])[] | null {
+  const walk = (el: Element, d: number): (readonly [number, Element])[] | null => {
+    let across: readonly [number, Element] | null = null;
     for (const [i, k] of Array.from(el.children).entries()) {
       const r = k.getBoundingClientRect();
       if (!r.height || r.bottom <= top + 0.5 || /sticky|fixed/.test(getComputedStyle(k).position))
         continue;
-      if (r.top >= top - 0.5) return [i];
+      if (r.top >= top - 0.5) return [[i, k]];
       if (!redraw) {
         // Nothing of it begins in sight (its last line, its padding): what follows it.
         const sub = d < 16 ? walk(k, d + 1) : null;
-        if (sub) return [i, ...sub];
-        if (across < 0) across = i;
-        continue;
+        if (sub) return [[i, k], ...sub];
       }
-      if (across < 0) across = i;
+      across ??= [i, k];
     }
-    if (!redraw) return d === 1 && across >= 0 ? [across] : null;
-    const next = across >= 0 ? el.children[across] : undefined;
-    const sub = next && d < 16 ? walk(next, d + 1) : null;
+    if (!redraw) return d === 1 && across ? [across] : null;
+    if (!across) return null;
+    const sub = d < 16 ? walk(across[1], d + 1) : null;
     return sub ? [across, ...sub] : null;
   };
   return walk(box, 1);
@@ -167,15 +169,9 @@ export function keepPlace(
   const top = box.getBoundingClientRect().top;
   const y0 = box.scrollTop;
   const atEnd = y0 > 0 && box.scrollHeight - box.clientHeight - y0 <= 2;
-  const path = atEnd ? null : firstInSight(box, top, redraw);
-  const chain: [Element, number][] = [];
-  if (path) {
-    let e: Element | undefined = box;
-    for (const i of path) {
-      e = e?.children[i];
-      if (e) chain.push([e, e.getBoundingClientRect().top]);
-    }
-  }
+  const found = atEnd ? null : firstInSight(box, top, redraw);
+  const path = found?.map(([i]) => i);
+  const chain = (found ?? []).map(([, e]) => [e, e.getBoundingClientRect().top] as const);
   return () => {
     const b = get();
     if (!b) return;
@@ -190,15 +186,11 @@ export function keepPlace(
     // in it), the nearest part around it.
     let e: Element | null = null;
     let y = 0;
-    if (b === box) {
-      for (let i = chain.length - 1; i >= 0 && !e; i--) {
-        const link = chain[i];
-        if (link?.[0].isConnected) [e, y] = link;
-      }
-    }
+    const link = b === box ? chain.findLast(([k]) => k.isConnected) : undefined;
+    if (link) [e, y] = link;
     if (!e && redraw) {
       e = follow(b, path);
-      y = chain[chain.length - 1]?.[1] ?? Number.NaN;
+      for (const [, t] of chain) y = t;
     }
     if (!e) return;
     const d = e.getBoundingClientRect().top - y;

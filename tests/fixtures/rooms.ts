@@ -64,7 +64,13 @@ export const REGISTRIES: Partial<Hass> = {
   },
   devices: {
     dev_fridge: { id: "dev_fridge", name: "Fridge", area_id: "kitchen", labels: [] },
-    dev_radio: { id: "dev_radio", name: "Radio", name_by_user: "Kitchen radio", area_id: "kitchen", labels: ["seasonal"] },
+    dev_radio: {
+      id: "dev_radio",
+      name: "Radio",
+      name_by_user: "Kitchen radio",
+      area_id: "kitchen",
+      labels: ["seasonal"],
+    },
   },
   entities: {
     "light.ceiling": { entity_id: "light.ceiling", area_id: "kitchen" },
@@ -130,7 +136,11 @@ export async function mountRooms(
   states: Readonly<Record<string, StateSpec>> = STATES,
   registries: Partial<Hass> = REGISTRIES,
   manifest: unknown = ROOMS_MANIFEST,
-): Promise<{ card: HouseViewCard; hass: () => ReturnType<typeof fakeHass>; give: (s: Readonly<Record<string, StateSpec>>) => void }> {
+): Promise<{
+  card: HouseViewCard;
+  hass: () => ReturnType<typeof fakeHass>;
+  give: (s: Readonly<Record<string, StateSpec>>) => void;
+}> {
   const m = await mount(config, states, manifest);
   let h = fakeHass(states, registries);
   m.card.hass = h;

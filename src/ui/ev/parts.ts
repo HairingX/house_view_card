@@ -229,7 +229,7 @@ const methods: Pick<
     ovr.hidden = !g.force;
     for (const b of all(ovr, "button[data-f]"))
       b.addEventListener("click", () => {
-        const v = F[b.dataset.f ?? ""];
+        const v = F[String(b.dataset.f)];
         this._ok(b);
         sel(g.force, v);
         setP("force", String(v));
@@ -251,7 +251,7 @@ const methods: Pick<
       const fs = eff("force", g.force);
       ovr.classList.toggle("off", down);
       for (const b of all(ovr, "button[data-f]"))
-        b.classList.toggle("cur", F[b.dataset.f ?? ""] === (fs ?? F.neutral));
+        b.classList.toggle("cur", F[String(b.dataset.f)] === (fs ?? F.neutral));
       ovr.className =
         "evovr" + (fs === F.on ? " on" : fs === F.off ? " pause" : "") + (down ? " off" : "");
       one(ovr, ".ovn").textContent =
@@ -338,10 +338,10 @@ const methods: Pick<
     // a mode the charger does not have (modes: { price: null }) or cannot be set is left out
     const can: Readonly<Record<string, boolean>> = { ready: !!g.ready_time, price: !!g.max_price };
     for (const b of all(mc, ".seg button[data-m]")) {
-      const m = b.dataset.m ?? "";
+      const m = String(b.dataset.m);
       const v = M[m];
       b.hidden = v === undefined || v === null || v === false || can[m] === false;
-      if (b instanceof HTMLButtonElement) b.disabled = v === "soon";
+      b.toggleAttribute("disabled", v === "soon");
     }
     const plan = (): ReturnType<HouseViewCard["_evPlan"]> => this._evPlan();
     // Charge to: the % this charge aims at. With ready_percent the card only shows and sets that
@@ -448,7 +448,7 @@ const methods: Pick<
     });
     for (const b of all(mc, ".seg button[data-m]"))
       b.addEventListener("click", () => {
-        const m = b.dataset.m ?? "";
+        const m = String(b.dataset.m);
         const v = M[m];
         if (!v || v === "soon") return;
         this._ok(b);
@@ -467,7 +467,8 @@ const methods: Pick<
     const pu = S.pu();
     one(mc, ".mpu").textContent = pu;
     rt.addEventListener("change", () => {
-      const [h, mi] = rt.value.split(":").map(Number);
+      // a cleared field gives "", which Number reads as midnight
+      const [h, mi] = rt.value.split(":").map((x) => parseInt(x, 10));
       if (h !== undefined && Number.isFinite(h)) {
         const min = h * 60 + (mi !== undefined && !Number.isNaN(mi) ? mi : 0);
         this._evSetMin(g.ready_time, min);
@@ -524,7 +525,7 @@ const methods: Pick<
       const awp = Number(eff("awp", g.max_price));
       if (active !== mp && Number.isFinite(awp)) mp.value = String(awp);
       one(mc, ".vp").textContent = Number.isFinite(awp)
-        ? `< ${String(awp)} ${pu.split("/")[0] ?? ""}`
+        ? `< ${String(awp)} ${String(pu.split("/")[0])}`
         : "–";
       // Charge to: where this charge takes the battery; under it the energy, and what is left
       // for cheap power
@@ -592,7 +593,7 @@ const methods: Pick<
         html`<i class="rk ${cls}" style="left:${v}%"><span>${t}</span></i>`;
       const kwh = n.kwh;
       const kw = n.kw;
-      const unitWord = pu.split("/")[0] ?? "";
+      const unitWord = String(pu.split("/")[0]);
       paint(
         one(mc, ".rinfo"),
         !Number.isFinite(n.pct) || !Number.isFinite(n.bat)
@@ -725,12 +726,13 @@ const methods: Pick<
         c.redraw();
       }
     });
-    one(set, ".evtop").addEventListener("click", (e) => {
+    const top = one(set, ".evtop");
+    top.addEventListener("click", () => {
       const topup = nonEmpty(g.cheap_topup);
       const st = this._st(topup);
       if (!st || st.state === "unavailable") return;
       this._svc("homeassistant", st.state === "on" ? "turn_off" : "turn_on", { entity_id: topup });
-      this._ok(e.currentTarget instanceof Element ? e.currentTarget : null);
+      this._ok(top);
     });
     return () => {
       const tu = this._st(nonEmpty(g.cheap_topup));

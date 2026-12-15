@@ -224,6 +224,7 @@ describe("the configuration", () => {
       room_panel: "open",
       icons: {},
       debug_taps: false,
+      device_first: [],
       show_position: false,
       hide_unavailable_label: null,
     });

@@ -203,7 +203,7 @@ const methods: Pick<
       const cur = parseFloat(String(st?.state));
       const ps = ser.map((e) => e.p).sort((a, b) => a - b);
       const q = (f: number): number =>
-        ps[Math.min(ps.length - 1, Math.floor(ps.length * f))] ?? NaN;
+        Number(ps[Math.min(ps.length - 1, Math.floor(ps.length * f))]);
       const lvl = (p: number): string =>
         !ps.length ? "" : p <= q(0.33) ? "lo" : p >= q(0.66) ? "hi" : "mid";
       el.hidden = !st || !Number.isFinite(cur);
@@ -273,7 +273,7 @@ const methods: Pick<
       const t0 = first.t;
       const t1 = last.t + HOUR;
       const pmax = Math.max(...ps) * 1.05;
-      const pmin = Math.min(0, ps[0] ?? NaN);
+      const pmin = Math.min(0, ...ps.slice(0, 1));
       const G = 30; // room on the left for the price scale
       geo = { t0, t1, ser, unit, G };
       const X = (t: number): number => G + ((t - t0) / (t1 - t0)) * (W - G);

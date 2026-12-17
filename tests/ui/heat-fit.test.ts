@@ -171,6 +171,54 @@ describe("an element kept to the screen's height", () => {
   });
 });
 
+describe("a finger dragged on an element kept to the screen's height", () => {
+  /** Sends a touch at `y` (and `x`) to `target`; true when the page was kept from scrolling. */
+  function touch(target: Element, type: string, y: number, x = 0, fingers = 1): boolean {
+    const e = new Event(type, { bubbles: true, composed: true, cancelable: true });
+    const t = { clientX: x, clientY: y };
+    Object.defineProperty(e, "touches", { value: Array.from({ length: fingers }, () => t) });
+    target.dispatchEvent(e);
+    return e.defaultPrevented;
+  }
+
+  it("never scrolls the page around it, only what can still scroll inside it that way", () => {
+    const el = div(document.body);
+    const fit = new ScreenFit(el, 200);
+    const plain = div(el);
+    touch(plain, "touchstart", 300);
+    expect(touch(plain, "touchmove", 250)).toBe(true);
+    expect(touch(plain, "touchmove", 300)).toBe(true);
+    const box = div(el, "overflow-y: auto");
+    sizes(box, 1000, 100);
+    const row = div(box);
+    box.scrollTop = 0;
+    touch(row, "touchstart", 300);
+    // down the list: it scrolls; back up past its top: the page would, so it is held
+    expect(touch(row, "touchmove", 250)).toBe(false);
+    expect(touch(row, "touchmove", 300)).toBe(true);
+    box.scrollTop = 900;
+    expect(touch(row, "touchmove", 350)).toBe(false);
+    expect(touch(row, "touchmove", 300)).toBe(true);
+    fit.destroy();
+  });
+
+  it("leaves a sideways drag, two fingers, a field and a drag with no touch alone", () => {
+    const el = div(document.body);
+    const fit = new ScreenFit(el, 200);
+    const plain = div(el);
+    touch(plain, "touchstart", 300, 0);
+    expect(touch(plain, "touchmove", 290, 50)).toBe(false);
+    expect(touch(plain, "touchmove", 200, 50, 2)).toBe(false);
+    expect(touch(plain, "touchmove", 200, 50, 0)).toBe(false);
+    touch(plain, "touchstart", 300, 0, 0);
+    const field = document.createElement("input");
+    el.appendChild(field);
+    touch(field, "touchstart", 300);
+    expect(touch(field, "touchmove", 200)).toBe(false);
+    fit.destroy();
+  });
+});
+
 describe("holding on to what a scroller shows", () => {
   it("does nothing for what does not scroll, or is not there", () => {
     expect(() => {

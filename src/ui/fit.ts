@@ -20,6 +20,17 @@ export function scrollerOf(node: Node | null | undefined): Element | null {
   return document.scrollingElement;
 }
 
+/** Whether anything on a touch's path inside `root` takes a drag of `dy` itself. */
+function takesDrag(path: readonly EventTarget[], root: Element, dy: number): boolean {
+  for (const n of path.slice(0, path.indexOf(root))) {
+    if (n instanceof HTMLInputElement || n instanceof HTMLTextAreaElement) return true;
+    if (n instanceof Element && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) {
+      if (dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Keeps an element exactly the screen's height below where it starts.
  *
@@ -56,6 +67,29 @@ export class ScreenFit {
     };
     window.addEventListener("resize", this.req);
     window.visualViewport?.addEventListener("resize", this.req);
+    // A phone's view is often a little taller than the screen (the home indicator, a toolbar), and
+    // a drag that nothing in the element can take would scroll the view and show what is below it.
+    let x = 0;
+    let y = 0;
+    el.addEventListener(
+      "touchstart",
+      (e) => {
+        const t = e.touches[0];
+        if (t) [x, y] = [t.clientX, t.clientY];
+      },
+      { passive: true },
+    );
+    el.addEventListener(
+      "touchmove",
+      (e) => {
+        const t = e.touches[0];
+        if (!t || e.touches.length > 1) return;
+        const [dx, dy] = [t.clientX - x, t.clientY - y];
+        [x, y] = [t.clientX, t.clientY];
+        if (Math.abs(dy) > Math.abs(dx) && !takesDrag(e.composedPath(), el, dy)) e.preventDefault();
+      },
+      { passive: false },
+    );
   }
 
   /** Fits the element to the screen now, and listens to the scroller it is in. */

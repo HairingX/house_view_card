@@ -214,8 +214,8 @@ describe("this session", () => {
 describe("the price block", () => {
   it("uses the block's own sensor and unit, and the cheapest window only with cars", async () => {
     const { card, c, el, redraw } = await setup(CHARGER, {}, [CAR]);
-    card._config = { ...card._config, ev: { ...card._config.ev, charger: CHARGER, cars: [CAR], prices: { entity: "sensor.price", unit: "kr" } } };
-    const prices = vi.spyOn(card, "_evPrices").mockReturnValue(null);
+    card._config = { ...card._config, ev: { title: null, picture: undefined, ...card._config.ev, charger: CHARGER, cars: [CAR], prices: { entity: "sensor.price", unit: "kr" } } };
+    const prices = vi.spyOn(card, "_evPrices").mockReturnValue(() => undefined);
     card._evPartPrices(c, el, {});
     expect(prices).toHaveBeenLastCalledWith(el, expect.any(Function), { entity: "sensor.price", unit: "kr" }, true);
     card._evPartPrices(c, el, { entity: "sensor.other", unit: "€", cheapest: false });
@@ -227,7 +227,7 @@ describe("the price block", () => {
 
   it("is left out without a price sensor, and has no cheapest window without cars", async () => {
     const { card, c, el } = await setup(CHARGER, {}, []);
-    const prices = vi.spyOn(card, "_evPrices").mockReturnValue(null);
+    const prices = vi.spyOn(card, "_evPrices").mockReturnValue(() => undefined);
     expect(card._evPartPrices(c, el, {})).toBeNull();
     expect(prices).not.toHaveBeenCalled();
     card._evPartPrices(c, el, { entity: "sensor.price" });
@@ -504,7 +504,7 @@ describe("Charge to", () => {
     expect(q(el, ".rgo").hidden).toBe(true);
     expect(text(el, ".rgv")).toBe("–");
     expect(text(el, ".rgav")).toBe("–");
-    expect(q(el, ".rinfo").textContent?.trim()).toBe("");
+    expect(q(el, ".rinfo").textContent.trim()).toBe("");
     q(el, '[data-d="1"]').click();
     expect(calls(m)).toEqual([]);
   });
@@ -1139,7 +1139,7 @@ describe("more about the charger", () => {
     draw();
     const rest = q<HTMLDetailsElement>(el, "details.rest");
     rest.open = true;
-    card._hass = { ...m.hass, states: { ...m.hass.states, "sensor.wb_zz": { ...m.hass.states["sensor.wb_zz"], state: "9", entity_id: "sensor.wb_zz", attributes: {}, last_changed: "", last_updated: "" } }, entities: card._hass?.entities };
+    card._hass = { ...m.hass, states: { ...m.hass.states, "sensor.wb_zz": { ...m.hass.states["sensor.wb_zz"], state: "9", entity_id: "sensor.wb_zz", attributes: {}, last_changed: "", last_updated: "" } }, ...(card._hass?.entities ? { entities: card._hass.entities } : {}) };
     draw();
     expect(q(el, "details.rest")).not.toBe(rest);
     expect(card._evRestOpen).toBe(true);

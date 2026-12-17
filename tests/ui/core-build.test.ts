@@ -258,12 +258,11 @@ describe("building the house", () => {
 
   it("says when its ha-card is missing, and builds without its style", async () => {
     const { card } = await mount({ tabs: ONE });
-    const find = ShadowRoot.prototype.querySelector;
     vi.spyOn(ShadowRoot.prototype, "querySelector").mockImplementation(function (
       this: ShadowRoot,
       sel: string,
     ) {
-      return sel === "ha-card" || sel === "style" ? null : find.call(this, sel);
+      return sel === "ha-card" || sel === "style" ? null : this.querySelectorAll(sel).item(0);
     });
     expect(() => {
       card._build();
@@ -413,17 +412,17 @@ describe("the position tool", () => {
     const card = m.card;
     boxAt(card._card, 0, 0, 1000, 600);
     boxAt(card._world, 0, 0, 1000, 500);
-    const q = <T extends Element>(sel: string): T => {
-      const el = card._ui.querySelector<T>(sel);
-      if (!el) throw new Error(sel);
+    const q = <T extends Element>(sel: string, type: abstract new () => T): T => {
+      const el = card._ui.querySelector(sel);
+      if (!(el instanceof type)) throw new Error(sel);
       return el;
     };
     return {
       card,
-      pick: q<HTMLButtonElement>(".ppick"),
-      pv: q<HTMLInputElement>(".pv"),
-      copy: q<HTMLButtonElement>(".pcopy"),
-      pin: q<HTMLElement>(".pospin"),
+      pick: q(".ppick", HTMLButtonElement),
+      pv: q(".pv", HTMLInputElement),
+      copy: q(".pcopy", HTMLButtonElement),
+      pin: q(".pospin", HTMLElement),
     };
   }
 
@@ -510,6 +509,7 @@ describe("the position tool", () => {
   it("copies the place, or selects it to copy by hand when there is no clipboard", async () => {
     const { card, pv, copy } = await tool();
     pv.value = "at: [1, 2]";
+    copy.disabled = false;
     const ok = vi.spyOn(card, "_ok").mockImplementation(() => undefined);
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     {
@@ -527,9 +527,9 @@ describe("the position tool", () => {
 
   it("is left without its controls when its markup lacks them", async () => {
     const { card } = await mount({ tabs: ONE });
-    vi.spyOn(Element.prototype, "querySelector").mockReturnValue(null);
+    const none = vi.spyOn(Element.prototype, "querySelector").mockReturnValue(null);
     card._posTool();
-    vi.mocked(Element.prototype.querySelector).mockRestore();
+    none.mockRestore();
     expect(card._ui.querySelector(".postool")).not.toBeNull();
   });
 });
@@ -685,7 +685,7 @@ describe("laying the house out", () => {
     expect(card._card.classList.contains("narrow")).toBe(true);
     expect(card._modes.classList.contains("collapsed")).toBe(true);
     expect(b?.style.left).toBe("20%");
-    vi.mocked(card._card.getBoundingClientRect).mockReturnValue(new DOMRect(0, 0, 1400, 900));
+    vi.spyOn(card._card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1400, 900));
     card._userFold = true;
     card._layout();
     expect(card._card.classList.contains("compact")).toBe(false);
@@ -710,7 +710,7 @@ describe("laying the house out", () => {
       [0.1, 0.1],
       [0.2, 0.2],
     ];
-    el._plan = true;
+    el._plan = ["10%", "10%"];
     card._world.append(el);
     const at = vi.spyOn(card, "_at");
     boxAt(card._card, 0, 0, 500, 800);
@@ -765,7 +765,7 @@ describe("laying the house out", () => {
     expect(crop).toHaveBeenLastCalledWith(640, 600);
     runFrames();
     expect(zone).toHaveBeenCalled();
-    vi.mocked(card._card.getBoundingClientRect).mockReturnValue(new DOMRect(0, 0, 400, 800));
+    vi.spyOn(card._card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 800));
     card._safeTop = 0;
     card._layout();
     expect(card._card.classList.contains("rbottom")).toBe(true);
@@ -794,12 +794,12 @@ describe("laying the house out", () => {
     Object.defineProperty(card._stage, "offsetWidth", { value: 700, configurable: true });
     card._layout();
     expect(card._safeTop).toBe(30);
-    expect(card._kRoom.k).toBe(1.5);
+    expect(card._kRoom?.k).toBe(1.5);
     expect(card._card.style.padding).toBe("30px 0px 0px");
-    vi.mocked(card._card.getBoundingClientRect).mockReturnValue(new DOMRect(0, 0, 1001, 600));
+    vi.spyOn(card._card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1001, 600));
     card._layout();
     expect(card._safeTop).toBe(0);
-    expect(card._kRoom.k).toBeCloseTo(Math.max(1.15, Math.sqrt(700 * 1400) / 700));
+    expect(card._kRoom?.k).toBeCloseTo(Math.max(1.15, Math.sqrt(700 * 1400) / 700));
     card._kRoom = undefined;
     card._safeTop = 10;
     card._layout();
@@ -815,7 +815,7 @@ describe("laying the house out", () => {
     card._safeKey = null;
     card._kRoom = undefined;
     card._layout();
-    expect(card._kRoom?.k).toBe(0.8);
+    expect(card._kRoom as { k: number } | undefined).toEqual(expect.objectContaining({ k: 0.8 }));
     card._roomOpen = null;
   });
 });
@@ -844,7 +844,7 @@ describe("markers in an open room", () => {
     const b = marker(305, 300);
     marker(600, 300, "tmp");
     const flat = marker(310, 300);
-    vi.mocked(flat.getBoundingClientRect).mockReturnValue(new DOMRect(310, 300, 2, 2));
+    vi.spyOn(flat, "getBoundingClientRect").mockReturnValue(new DOMRect(310, 300, 2, 2));
     a.style.translate = "1px 1px";
     card._declutter();
     expect(a.style.translate).not.toBe("");
@@ -861,7 +861,7 @@ describe("markers in an open room", () => {
     marker(10, 10);
     marker(0, 0, "flat");
     const flat = card._world.querySelector<HTMLElement>(".flat");
-    if (flat) vi.mocked(flat.getBoundingClientRect).mockReturnValue(new DOMRect(0, 0, 0, 0));
+    if (flat) vi.spyOn(flat, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 0, 0));
     const layout = vi.spyOn(card, "_layout").mockImplementation(() => undefined);
     const spread = vi.spyOn(card, "_declutter");
     card._safeZone();
@@ -926,14 +926,14 @@ describe("markers in an open room", () => {
     boxAt(lab, 0, 50, 10, 10);
     card._labFlip();
     expect(lab.className).toBe("evlab was-up");
-    vi.mocked(lab.getBoundingClientRect).mockReturnValue(new DOMRect(0, 150, 10, 10));
+    vi.spyOn(lab, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 150, 10, 10));
     card._labFlip();
     expect(lab.className).toBe("evlab up");
-    vi.mocked(lab.getBoundingClientRect).mockReturnValue(new DOMRect(0, 50, 10, 0));
+    vi.spyOn(lab, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 50, 10, 0));
     card._labFlip();
     expect(lab.className).toBe("evlab up");
     card._stage.style.transform = "scale(.5)";
-    vi.mocked(lab.getBoundingClientRect).mockReturnValue(new DOMRect(0, 50, 10, 10));
+    vi.spyOn(lab, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 50, 10, 10));
     card._labFlip();
     expect(lab.className).toBe("evlab up");
     card._roomOpen = null;

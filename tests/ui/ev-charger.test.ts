@@ -171,9 +171,9 @@ describe("the car's marker", () => {
   it("lies in the roof along the car, its colour by the battery", async () => {
     // happy-dom drops a max() of container units, so the size is read where it is set
     const sizes: string[] = [];
-    const style = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "style")?.get;
+    const original = Object.defineProperty({}, "style", Object.getOwnPropertyDescriptor(HTMLElement.prototype, "style") ?? {});
     vi.spyOn(HTMLElement.prototype, "style", "get").mockImplementation(function (this: HTMLElement) {
-      const real: unknown = style?.call(this);
+      const real: unknown = Reflect.get(original, "style", this);
       if (!(real instanceof CSSStyleDeclaration)) throw new Error("no style");
       return new Proxy(real, {
         set(o, k, v: unknown) {
@@ -182,7 +182,7 @@ describe("the car's marker", () => {
         },
         get(o, k) {
           const x: unknown = Reflect.get(o, k);
-          return typeof x === "function" ? x.bind(o) : x;
+          return typeof x === "function" ? (...a: unknown[]): unknown => Reflect.apply(x, o, a) as unknown : x;
         },
       });
     });
@@ -302,9 +302,9 @@ describe("the charging window", () => {
     expect(heroes.charger?.(c, host(card), {})).toBeNull();
     expect(blocks.prices?.(c, host(card), {})).toBeNull();
     expect(heroes.car?.(c, host(card), { car: 0 })).toBeNull();
-    const pane = vi.spyOn(card, "_evCarPane").mockReturnValue(null);
+    const pane = vi.spyOn(card, "_evCarPane").mockReturnValue(() => undefined);
     const { card: withCar } = await mountEv({ cars: [CAR] });
-    const own = vi.spyOn(withCar, "_evCarPane").mockReturnValue(null);
+    const own = vi.spyOn(withCar, "_evCarPane").mockReturnValue(() => undefined);
     withCar._evParts().blocks.car?.(ctx(withCar).c, host(withCar), {});
     expect(own).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ name: "Zoe" }), 0);
     expect(pane).not.toHaveBeenCalled();

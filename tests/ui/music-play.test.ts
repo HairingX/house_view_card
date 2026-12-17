@@ -53,7 +53,7 @@ describe("Play music on a tablet", () => {
     expect(text("#music .tile .tn")).toBe("Morning Mix");
     expect(text("#music .tile .ts")).toBe("Alex's Spotify");
     expect($("#music .tile img").getAttribute("src")).toBe("/api/media_proxy/mix.jpg?authSig=x");
-    expect(all('#music [data-act="ptab"]').map((b) => b.textContent?.trim())).toEqual([
+    expect(all('#music [data-act="ptab"]').map((b) => b.textContent.trim())).toEqual([
       "Sonos favourites",
       "Spotify",
     ]);
@@ -204,7 +204,7 @@ describe("Play music on a tablet", () => {
     await tap('#music [data-act="ptarget"][data-t="speaker"]');
     expect(text("#music .hint")).toBe("Pick a Google speaker.");
     expect(all('#music [data-act="pspk"]').map((b) => b.textContent)).toEqual(["Den speaker"]);
-    expect($('#music [data-act="ptab"][data-t="fav"]').textContent?.trim()).toBe(
+    expect($('#music [data-act="ptab"][data-t="fav"]').textContent.trim()).toBe(
       "Sonos favourites · Sonos only",
     );
     await tap(`#music [data-act="pspk"][data-e="${DEN}"]`);
@@ -241,7 +241,7 @@ describe("Play music on a tablet", () => {
     expect(page.sel).toBe(DEN);
     expect(page.pl?.target).toBe("speaker");
     await tap('#music [data-act="ptarget"][data-t="sonos"]');
-    page.pl && (page.pl.spk = null);
+    if (page.pl) page.pl.spk = null;
     await tap('#music [data-act="ptarget"][data-t="speaker"]');
     expect($(`#music [data-act="pspk"]`).getAttribute("aria-checked")).toBe("true");
   });
@@ -307,13 +307,13 @@ describe("Play music on a tablet", () => {
 
   it("offers Spotify on Sonos only to the linked account when Music Assistant can't play there", async () => {
     const { tap, all } = await openMusic({ ...MUSIC, play_through: ["sonos"] });
-    expect(all('#music [data-act="ptab"]').map((b) => b.textContent?.trim())).toEqual([
+    expect(all('#music [data-act="ptab"]').map((b) => b.textContent.trim())).toEqual([
       "Sonos favourites",
       "Spotify",
     ]);
     await tap('#music [data-act="ptab"][data-t="sp"]');
     await tap(`#music [data-act="pperson"][data-p="${SAM}"]`);
-    expect(all('#music [data-act="ptab"]').map((b) => b.textContent?.trim())).toEqual([
+    expect(all('#music [data-act="ptab"]').map((b) => b.textContent.trim())).toEqual([
       "Sonos favourites",
     ]);
   });
@@ -322,7 +322,7 @@ describe("Play music on a tablet", () => {
     const m = { ...MUSIC, play_through: ["sonos"], link_account: SAM };
     const { all } = await openMusic(m);
     const sp = all('#music [data-act="ptab"]')[1];
-    expect(sp?.textContent?.trim()).toBe("Spotify · stereo only");
+    expect(sp?.textContent.trim()).toBe("Spotify · stereo only");
     expect(sp?.getAttribute("aria-disabled")).toBe("true");
   });
 
@@ -373,7 +373,7 @@ describe("Play music on a phone", () => {
     expect($("#music").textContent).toBe("");
     await tap(`#list [data-g="${LOUNGE}"]`);
     expect($("#mlayer").hidden).toBe(false);
-    expect(all("#mlayer .srow2").map((b) => b.textContent?.trim())).toEqual([
+    expect(all("#mlayer .srow2").map((b) => b.textContent.trim())).toEqual([
       "Plays inLounge",
       "AMusic fromAlex (you)",
     ]);

@@ -30,6 +30,12 @@ const svc = (domain: string, service: string, data: unknown): unknown => ({
   data,
 });
 
+/** The value, or a failed test when there is none. */
+function need<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error("nothing there");
+  return value;
+}
+
 describe("the tiles block", () => {
   it("shows each value with its unit, label, second value and warning, and a tap opens it", async () => {
     const w = await win(
@@ -296,7 +302,7 @@ describe("the options and stepper blocks", () => {
     const [minus, plus] = [...(t?.querySelectorAll<HTMLButtonElement>(".c7st") ?? [])];
     plus?.click();
     minus?.click();
-    (t?.querySelector("b") as HTMLElement).click();
+    need(t?.querySelector<HTMLElement>("b")).click();
     expect(w.calls).toEqual([
       svc("number", "set_value", { entity_id: "number.t", value: 20.5 }),
       svc("number", "set_value", { entity_id: "number.t", value: 19.5 }),
@@ -399,14 +405,14 @@ describe("the lamps block", () => {
     expect(ts[0]?.querySelector("b")?.textContent).toBe("A");
     expect(ts[0]?.getAttribute("aria-pressed")).toBe("true");
     expect(ts[0]?.querySelector(".lmpi svg")).not.toBeNull();
-    press(ts[0] as HTMLElement);
-    press(ts[2] as HTMLElement);
-    press(ts[3] as HTMLElement);
+    press(need(ts[0]));
+    press(need(ts[2]));
+    press(need(ts[3]));
     expect(w.calls).toEqual([
       svc("homeassistant", "turn_off", { entity_id: "light.a" }),
       svc("homeassistant", "turn_on", { entity_id: "light.c" }),
     ]);
-    hold(ts[1] as HTMLElement);
+    hold(need(ts[1]));
     expect(more).toHaveBeenCalledWith("light.b");
     w.q(".lmpall").click();
     expect(w.calls.at(-1)).toEqual(
@@ -609,8 +615,8 @@ describe("the settings block", () => {
     rows[0]?.querySelector<HTMLElement>("b")?.click();
     rows[1]?.querySelector<HTMLElement>('[data-d="-1"]')?.click();
     rows[2]?.click();
-    press(rows[3] as HTMLElement);
-    hold(rows[3] as HTMLElement);
+    press(need(rows[3]));
+    hold(need(rows[3]));
     rows[4]?.click();
     expect(w.calls).toEqual([
       svc("number", "set_value", { entity_id: "number.n", value: 5.5 }),
@@ -625,7 +631,7 @@ describe("the settings block", () => {
     w.set({ "switch.s": "unavailable", "button.b": "unavailable", "number.n": "unknown" });
     vi.advanceTimersByTime(100);
     rows[2]?.click();
-    hold(rows[3] as HTMLElement);
+    hold(need(rows[3]));
     rows[0]?.querySelector<HTMLElement>('[data-d="1"]')?.click();
     w.set({ "number.n": null });
     rows[0]?.querySelector<HTMLElement>('[data-d="1"]')?.click();

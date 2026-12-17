@@ -4,6 +4,7 @@ import type { StateSpec } from "../fixtures/hass.ts";
 import { find, findAll, hold, moreInfos, tabOf, tap } from "../fixtures/markers.ts";
 import { HouseViewCard } from "../../src/ui/card.ts";
 import type { Hass } from "../../src/core/hass.ts";
+import type { MarkerEl } from "../../src/ui/types.ts";
 
 const DOOR = { type: "camera", entity: "camera.door", at: [0.5, 0.5] };
 const STATES: Record<string, StateSpec> = {
@@ -96,8 +97,13 @@ describe("a camera's tile", () => {
     const m = await mount(tabOf([DOOR]), STATES);
     const c = m.card._camTiles[0]?.c;
     if (!c) throw new Error("no camera");
-    const own = vi.fn((el: HTMLElement) => el);
-    m.card._buildCam({ ...c, at: undefined, tile: {} }, own);
+    const own = vi.fn();
+    const unplaced = { ...c, tile: {} };
+    Reflect.deleteProperty(unplaced, "at");
+    m.card._buildCam(unplaced, <E extends Element>(el: E) => {
+      own(el);
+      return el as E & MarkerEl;
+    });
     expect(own).not.toHaveBeenCalled();
     expect(m.card._camTiles).toHaveLength(1);
   });

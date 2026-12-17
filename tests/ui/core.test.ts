@@ -335,7 +335,23 @@ describe("what it watches", () => {
 
   it("draws again when the last scene a room chip shows changes", async () => {
     const { card } = await mount({ tabs: ONE });
-    card._roomItems = [{ id: "r", scenes: ["scene.a"] }];
+    card._roomItems = [
+      {
+        type: "cover_room",
+        id: "r",
+        name: "R",
+        tab: "",
+        climate: [],
+        temperature: [],
+        humidity: [],
+        floor: [],
+        co2: [],
+        sensors: [],
+        automation: [],
+        bins: [],
+        scenes: ["scene.a"],
+      },
+    ];
     card._sceneIds = undefined;
     const a = fakeHass({ "scene.a": "2026-01-01T00:00:00Z" });
     expect(card._changed(a, a)).toBe(false);

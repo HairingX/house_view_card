@@ -129,7 +129,7 @@ export class Sim {
   connected: boolean | undefined = true;
   more: Partial<Hass> = {};
   /** What the websocket answers; throw to fail. */
-  answer: (msg: HassMessage) => unknown = (msg) => defaultAnswer(this, msg);
+  answer: (msg: HassMessage) => unknown = (msg) => defaultAnswer(msg);
   hass!: Hass;
   /** Gives the page Home Assistant anew. */
   onPush: (h: Hass) => void = () => undefined;
@@ -140,20 +140,17 @@ export class Sim {
   }
 
   build(): Hass {
-    const sim = this;
     return {
       states: { ...this.states },
-      connected: this.connected,
+      ...(this.connected === undefined ? {} : { connected: this.connected }),
       user: { id: "u-alex" },
       locale: { language: "en-GB", time_format: "24" },
-      callService(domain, service, data) {
-        return sim.call(domain, service, data ?? {});
-      },
+      callService: (domain, service, data) => this.call(domain, service, data ?? {}),
       connection: {
-        sendMessagePromise(msg) {
-          sim.ws.push(msg);
+        sendMessagePromise: (msg) => {
+          this.ws.push(msg);
           try {
-            return Promise.resolve(sim.answer(msg));
+            return Promise.resolve(this.answer(msg));
           } catch (e) {
             return Promise.reject(e instanceof Error ? e : new Error(String(e)));
           }
@@ -184,7 +181,7 @@ export class Sim {
   call(domain: string, service: string, data: Readonly<Record<string, unknown>>): Promise<unknown> {
     this.calls.push({ domain, service, data });
     const f = this.fail.get(`${domain}.${service}`);
-    if (f !== undefined) return Promise.reject(f instanceof Error ? f : (f as object));
+    if (f !== undefined) return Promise.reject(rejection(f));
     if (this.act) {
       play(this, domain, service, data);
       this.push();
@@ -288,7 +285,7 @@ function play(sim: Sim, domain: string, service: string, data: Readonly<Record<s
 }
 
 /** The websocket's answers: the Sonos favourites, the Spotify library, a queue, signed paths. */
-function defaultAnswer(sim: Sim, msg: HassMessage): unknown {
+function defaultAnswer(msg: HassMessage): unknown {
   if (msg.type === "auth/sign_path") return { path: `${String(msg.path)}?authSig=x` };
   if (msg.type === "call_service")
     return {
@@ -314,8 +311,12 @@ function defaultAnswer(sim: Sim, msg: HassMessage): unknown {
     return { children: [{ title: "Morning Mix", thumbnail: "/api/media_proxy/mix.jpg" }, "junk"] };
   if (msg.media_content_id === "x-audioBroadcast")
     return { children: [{ title: "Jazz FM", media_class: "channel" }] };
-  void sim;
   return { children: spotifyItems(String(msg.media_content_id)) };
+}
+
+/** The failure as the service rejects with it: whatever the test gave, not always an Error. */
+function rejection(failure: unknown): Error {
+  return failure as Error;
 }
 
 function yaml(v: unknown): Readonly<Record<string, unknown>> {
@@ -324,7 +325,7 @@ function yaml(v: unknown): Readonly<Record<string, unknown>> {
 
 /** What a Spotify folder holds. */
 export function spotifyItems(id: string): Record<string, unknown>[] {
-  if (/playlists$/.test(id))
+  if (id.endsWith("playlists"))
     return [
       {
         title: "Road Trip",
@@ -442,6 +443,6 @@ export async function openMusic(
       $(sel).click();
       await flush();
     },
-    text: (sel) => ($(sel).textContent ?? "").replace(/\s+/g, " ").trim(),
+    text: (sel) => $(sel).textContent.replace(/\s+/g, " ").trim(),
   };
 }

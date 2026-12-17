@@ -1,14 +1,15 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { HassConnection } from "../../src/core/hass.ts";
+import { HouseViewCard } from "../../src/ui/card.ts";
 import type { HaIcon } from "../../src/ui/types.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { mount, settle } from "../fixtures/card.ts";
 
 /** Home Assistant's ha-icon: it says by `_path` whether its picture loaded. */
-class FakeIcon extends HTMLElement {
-  _path: string | undefined = undefined;
-  _legacy = false;
-  icon: string | undefined = undefined;
+class FakeIcon extends HTMLElement implements HaIcon {
+  _path?: string = undefined;
+  _legacy?: boolean = false;
+  icon?: string = undefined;
 }
 
 beforeAll(() => {
@@ -56,10 +57,10 @@ describe("an icon or a picture", () => {
     expect(b.querySelector("img")).not.toBeNull();
     const c = document.createElement("div");
     card._icon(c, "mdi:car", "red");
-    expect(c.querySelector("ha-icon")?.style.color).toBe("red");
+    expect(c.querySelector<HTMLElement>("ha-icon")?.style.color).toBe("red");
     const d = document.createElement("div");
     card._icon(d, "mdi:car");
-    expect(d.querySelector("ha-icon")?.style.color).toBe("");
+    expect(d.querySelector<HTMLElement>("ha-icon")?.style.color).toBe("");
   });
 
   it("shows an entity's picture, else its icon, else the card's, and follows it", async () => {
@@ -96,7 +97,7 @@ describe("an icon or a picture", () => {
     const { card } = await mount(TABS);
     card._picEls = undefined;
     card._fillPics();
-    const hassless = document.createElement("house-view-card") as typeof card;
+    const hassless = new HouseViewCard();
     hassless._picEls = new Set([document.createElement("span")]);
     hassless._fillPics();
     expect(hassless._picEls.size).toBe(1);
@@ -240,15 +241,15 @@ describe("an icon Home Assistant does not know", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     const root = card.shadowRoot;
     const add = (name: string, path?: string): HaIcon => {
-      const hi = document.createElement("ha-icon") as FakeIcon;
+      const hi = new FakeIcon();
       hi.setAttribute("icon", name);
-      hi._path = path;
+      if (path !== undefined) hi._path = path;
       root?.append(hi);
       return hi;
     };
     const missing = add("mdi:nothing-like-it");
     const fine = add("mdi:car", "M0");
-    const plain = document.createElement("ha-icon") as FakeIcon;
+    const plain = new FakeIcon();
     plain.icon = "no-colon";
     root?.append(plain);
     const legacy = add("hass:old");
@@ -276,7 +277,7 @@ describe("an icon Home Assistant does not know", () => {
 
   it("is told by the picture in its shadow, and only by Home Assistant's own icon", async () => {
     const { card } = await mount(TABS);
-    const hi = document.createElement("ha-icon") as FakeIcon;
+    const hi = new FakeIcon();
     hi.setAttribute("icon", "mdi:a");
     const shadow = hi.attachShadow({ mode: "open" });
     const svg = document.createElement("ha-svg-icon") as HTMLElement & { path?: string };
@@ -287,7 +288,7 @@ describe("an icon Home Assistant does not know", () => {
     card.shadowRoot?.append(other);
     card._iconCheck();
     expect(card._icSeen?.has(hi)).toBe(false);
-    const detached = document.createElement("house-view-card") as typeof card;
+    const detached = new HouseViewCard();
     detached._iconCheck();
     expect(detached._icSeen).toBeDefined();
   });

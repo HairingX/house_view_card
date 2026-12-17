@@ -52,6 +52,12 @@ function rows(card: Parameters<typeof find>[0]): Record<string, HTMLElement> {
   return out;
 }
 
+/** What the key function of a window's options gives, or null without one. */
+function keyOf(o: unknown): unknown {
+  if (typeof o !== "object" || o === null || !("key" in o) || typeof o.key !== "function") return null;
+  return Reflect.apply(o.key, o, []) as unknown;
+}
+
 describe("a device's window", () => {
   it("lists its entities under their headings, named without the device's name", async () => {
     const m = await plug();
@@ -284,7 +290,9 @@ describe("the windows a thing opens", () => {
     if (!own || !named) throw new Error("no motion");
     await m.card._openMotion(own);
     await m.card._openMotion(named);
-    await m.card._openMotion({ ...own, occupancy: undefined, sensors: [] });
+    const bare = { ...own, sensors: [] };
+    Reflect.deleteProperty(bare, "occupancy");
+    await m.card._openMotion(bare);
     expect(open).toHaveBeenCalledTimes(2);
     const [first, second] = open.mock.calls;
     expect(first?.slice(1, 4)).toEqual([
@@ -293,11 +301,7 @@ describe("the windows a thing opens", () => {
       "binary_sensor.hall",
     ]);
     const o: unknown = first?.[4];
-    expect(
-      typeof o === "object" && o !== null && "key" in o && typeof o.key === "function"
-        ? o.key()
-        : null,
-    ).toBe("motion:binary_sensor.hall");
+    expect(keyOf(o)).toBe("motion:binary_sensor.hall");
     expect(second?.slice(1, 4)).toEqual(["hall", undefined, "binary_sensor.pir"]);
   });
 
@@ -311,7 +315,7 @@ describe("the windows a thing opens", () => {
       true,
     );
     await m.card._openHistory("switch.none", {}, false);
-    const w = open.mock.calls.map((c) => c[2]);
+    const w = open.mock.calls.map((c): unknown => c[2]);
     expect(w[0]).toEqual({
       title: "Pump",
       blocks: [
@@ -342,10 +346,6 @@ describe("the windows a thing opens", () => {
     expect(w[2]).toMatchObject({ title: "switch.none" });
     expect(open.mock.calls[0]?.[1]).toBe("history:switch.pump");
     const o: unknown = open.mock.calls[0]?.[4];
-    expect(
-      typeof o === "object" && o !== null && "key" in o && typeof o.key === "function"
-        ? o.key()
-        : null,
-    ).toBe("history:switch.pump");
+    expect(keyOf(o)).toBe("history:switch.pump");
   });
 });

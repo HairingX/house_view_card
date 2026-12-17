@@ -58,9 +58,9 @@ async function open(
   };
 }
 
-const q = <E extends Element = HTMLElement>(el: ParentNode, sel: string): E => {
+const q = <E extends Element = HTMLElement>(el: ParentNode, sel: string, type?: abstract new () => E): E => {
   const e = el.querySelector<E>(sel);
-  if (!e) throw new Error(`no ${sel}`);
+  if (!e || (type && !(e instanceof type))) throw new Error(`no ${sel}`);
   return e;
 };
 

@@ -346,7 +346,7 @@ describe("a stage that morphs", () => {
   it("ends where it is going, and calls back when it is done", async () => {
     const { card } = await mountRooms();
     vi.useFakeTimers();
-    const f = { a: 2, b: 0, c: 0, d: 2, e: 10, f: 20 };
+    const f = { a: 2, b: 0, c: 0, d: 2, tx: 10, ty: 20 };
     const done = vi.fn();
     card._morph(null, f, done);
     expect(card._stage.style.transform).toContain("matrix(2");
@@ -573,7 +573,11 @@ describe("markers spread in a room", () => {
         ? DOMRect.fromRect({ width: 1000, height: 1000 })
         : DOMRect.fromRect({ width: 100, height: 40 });
     });
-    a._hv = { ...a._hv, room_at: undefined } as MarkerEl["_hv"];
+    if (a._hv) {
+      const bare = { ...a._hv };
+      Reflect.deleteProperty(bare, "room_at");
+      a._hv = bare;
+    }
     card._spreadRoom();
     expect(a.style.top).not.toBe("50%");
   });
@@ -768,7 +772,11 @@ describe("markers spread in a room, more", () => {
     const { card } = await mountRooms(twoLamps([0.5, 0.5], at));
     card._openRoom(room(card, "kitchen"), true);
     const b = marker(card, "light.b");
-    b._hv = { ...b._hv, room_at: undefined } as MarkerEl["_hv"];
+    if (b._hv) {
+      const bare = { ...b._hv };
+      Reflect.deleteProperty(bare, "room_at");
+      b._hv = bare;
+    }
     tall(card);
     card._spreadRoom();
     expect(marker(card, "light.a").style.left).toBe("50%");

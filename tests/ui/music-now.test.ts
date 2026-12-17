@@ -213,7 +213,7 @@ describe("Now playing on a tablet", () => {
     await tap('#np [data-act="np"].npi');
     await tap('#sheet [data-act="queue"]');
     expect(text("#sheet small")).toBe("Kitchen + Lounge · 5 songs");
-    expect(all("#sheet .qrow").map((r) => r.textContent?.replace(/\s+/g, " ").trim())).toEqual([
+    expect(all("#sheet .qrow").map((r) => r.textContent.replace(/\s+/g, " ").trim())).toEqual([
       "TwoB · now playing",
       "3Three",
       "4Song",

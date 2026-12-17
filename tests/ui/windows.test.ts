@@ -403,7 +403,8 @@ describe("what the parts of a window use", () => {
   it("cannot work without Home Assistant", () => {
     const c = kit(new HouseViewCard());
     expect(() => c.h()).toThrow("house-view-card: a window without Home Assistant");
-    expect(c.redraw()).toBeUndefined();
+    const result = (f: () => unknown): unknown => f();
+    expect(result(c.redraw)).toBeUndefined();
   });
 
   it("words numbers and times as the user's profile says", () => {
@@ -459,7 +460,7 @@ describe("what the parts of a window use", () => {
   it("warns once of a condition it does not support, and asks the screen of a media query", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const card = new HouseViewCard();
-    card._hass = fakeHass({}, { user: { id: "u1", name: "Ann", is_admin: false } });
+    card._hass = fakeHass({}, { user: { id: "u1", name: "Ann" } });
     const c = kit(card);
     expect(c.holds([{ condition: "weird" }], true)).toBe(false);
     expect(c.holds([{ condition: "weird" }], true)).toBe(false);
@@ -472,16 +473,15 @@ describe("what the parts of a window use", () => {
   it("asks Home Assistant about a template, and draws again when its answer changes", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     let answer: ((m: unknown) => void) | undefined;
-    const subscribeMessage = vi.fn((cb: (m: unknown) => void, msg: unknown) => {
+    const subscribeMessage = vi.fn<(cb: (m: unknown) => void, msg: unknown) => Promise<() => undefined>>((cb) => {
       answer = cb;
-      void msg;
       return Promise.resolve(() => undefined);
     });
     const card = new HouseViewCard();
     card._hass = fakeHass(
       {},
       {
-        user: { id: "u1", name: "Ann", is_admin: false },
+        user: { id: "u1", name: "Ann" },
         connection: { subscribeMessage, sendMessagePromise: () => Promise.resolve(null) },
       },
     );

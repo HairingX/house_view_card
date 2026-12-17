@@ -37,9 +37,13 @@ export function key(el: EventTarget, k: string): void {
 }
 
 /** The element of the card's shadow root the selector finds; the test fails without one. */
-export function find<E extends Element = HTMLElement>(card: HouseViewCard, selector: string): E {
+export function find<E extends Element = HTMLElement>(
+  card: HouseViewCard,
+  selector: string,
+  type?: abstract new () => E,
+): E {
   const el = card.shadowRoot?.querySelector<E>(selector);
-  if (!el) throw new Error(`no ${selector}`);
+  if (!el || (type && !(el instanceof type))) throw new Error(`no ${selector}`);
   return el;
 }
 

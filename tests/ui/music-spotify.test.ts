@@ -6,10 +6,8 @@ import {
   HALL,
   KITCHEN,
   KITCHEN_MA,
-  LOUNGE,
   MUSIC,
   RECEIVER,
-  SAM,
   SP_ALEX,
   SP_SAM,
   flush,
@@ -34,6 +32,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
+
+/** The person of the music model at this place. */
+function person(o: Opened, i: number): NonNullable<Opened["page"]["md"]>["people"][number] {
+  const p = o.page.md?.people[i];
+  if (!p) throw new Error(`no person ${String(i)}`);
+  return p;
+}
+
+/** A rejection as Home Assistant gives it: not always an Error. */
+function asError(reason: unknown): Error {
+  return reason as Error;
+}
 
 /** Opens Alex' Spotify folder in Play music. */
 async function folder(o: Opened, c = "current_user_playlists"): Promise<void> {
@@ -89,8 +99,8 @@ describe("Spotify in Play music", () => {
     });
     await folder(o);
     expect(o.sim.ws.at(-1)?.media_content_id).toBe("spotify://entry1/current_user_playlists");
-    expect(o.page._spEntry({ ...o.page.md!.people[1]! })).toBe("entry2");
-    expect(o.page._spEntry({ ...o.page.md!.people[1]!, spotify: null })).toBeNull();
+    expect(o.page._spEntry({ ...person(o, 1) })).toBe("entry2");
+    expect(o.page._spEntry({ ...person(o, 1), spotify: null })).toBeNull();
   });
 
   it("says while it gets a folder, when it can't, and tries again", async () => {
@@ -100,7 +110,7 @@ describe("Spotify in Play music", () => {
     o.sim.answer = () => new Promise(() => undefined);
     await folder(o);
     expect(o.text("#music .hint")).toBe("Getting Playlists…");
-    o.sim.answer = () => Promise.reject({ code: "not_supported" });
+    o.sim.answer = () => Promise.reject(asError({ code: "not_supported" }));
     await o.tap('#music [data-act="spback"]');
     await o.tap('#music [data-act="spcat"][data-c="current_user_saved_albums"]');
     expect(o.text("#music .hint")).toBe("Couldn't get Albums from Spotify: not_supported");
@@ -446,7 +456,7 @@ describe("the ⋯ menu of Spotify music", () => {
   it("does nothing when what it adds to is gone", async () => {
     const o = await openMusic(sonos, kitchenPlays());
     await folder(o);
-    const p = o.page.md!.people[0]!;
+    const p = person(o, 0);
     await o.page._spQueue(p, null, "add");
     await o.page._spQueue(p, { key: "x", title: "X", uris: [], type: "track" }, "add", null);
     expect(o.sim.calls).toEqual([]);
@@ -548,9 +558,7 @@ describe("Spotify on the stereo", () => {
     const o = await stereo();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     o.sim.fail.set("media_player.select_source", new Error("no device"));
-    const states = o.sim.states;
     o.sim.set(RECEIVER, "on", { source: "Spotify" });
-    void states;
     o.sim.push();
     await flush();
     await o.tap('#music [data-act="stcont"]');
@@ -574,7 +582,7 @@ describe("Spotify on the stereo", () => {
     states[RECEIVER] = ["on", { ...states[RECEIVER]?.[1], source: "Spotify" }];
     const o = await stereo(states);
     o.sim.act = false;
-    const p = o.page.md!.people[0]!;
+    const p = person(o, 0);
     o.page.stTry = { phase: "starting", t0: Date.now(), run: () => Promise.resolve() };
     o.page.render(true);
     expect(o.text('#list [data-g="stereo"] .gt')).toBe("Starting music…");
@@ -599,6 +607,5 @@ describe("Spotify on the stereo", () => {
     expect(o.text("#scrim .dsub")).toBe("in Receiver");
     await o.tap('#scrim [data-r="add"]');
     expect(o.sim.of("media_player.play_media")[0]?.entity_id).toBe(SP_ALEX);
-    expect(SAM && SP_SAM && LOUNGE).toBeTruthy();
   });
 });

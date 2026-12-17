@@ -158,7 +158,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   let mode: Yaml | null = null;
   for (const g of fl.querySelectorAll<SVGElement>("[data-k]"))
     g.addEventListener("click", () => {
-      const k0 = g.dataset.k ?? "";
+      const k0 = String(g.dataset.k);
       const f = /^fan(\d)$/.exec(k0);
       const k = f
         ? either(either(fans[Number(f[1])]?.rpm, x.direction), x.fan)
@@ -269,7 +269,6 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     if (mi.getAttribute("icon") !== ico) mi.setAttribute("icon", ico);
     const v = (e: unknown, p: unknown): string => c.val(e, p).join(" ").trim();
     const lim = (l: unknown, p: unknown, u: string): string => {
-      if (l == null) return "";
       if (!(typeof l === "string" && c.st(l))) return text(l);
       const [n, lu] = c.val(l, p);
       return lu && lu !== u ? `${n} ${lu}` : n;
@@ -520,9 +519,7 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
             ? B.pause
             : o === C.stop
               ? B.stop
-              : o === "resume"
-                ? either(B.resume, B.start)
-                : null;
+              : either(B.resume, B.start);
       if (id) card._svc("button", "press", { entity_id: id });
     } else card._svc(cdom, "select_option", { entity_id: x.command, option: o });
   };
@@ -759,11 +756,10 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   const mk = (icon: string, id: unknown): HTMLElement => {
     const e = document.createElement("span");
     paint(e, html`<ha-icon icon=${icon}></ha-icon><b></b>`);
-    if (id)
-      e.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        card._moreInfo(text(id));
-      });
+    e.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      card._moreInfo(text(id));
+    });
     sub.appendChild(e);
     return e;
   };

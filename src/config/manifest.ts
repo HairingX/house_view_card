@@ -7,11 +7,18 @@
 
 import { isYaml, list, nonEmpty, num, point, str, type Point, type Yaml } from "../core/values.ts";
 
+/**
+ * One picture of a light's layer: its file, or its file cut to the part its light reaches and the
+ * box it was cut from, `[x0, y0, x1, y1]` in pixels of the whole picture, x1 and y1 left out.
+ */
+export type LayerImage =
+  string | { readonly src: string; readonly box?: readonly [number, number, number, number] };
+
 /** A light's layer in the house pack: the light rendered on its own, laid over the house. */
 export interface ManifestLight {
   readonly entity: string;
   /** One picture, or several. */
-  readonly image: string | readonly string[];
+  readonly image: string | readonly LayerImage[];
   /** Whether it takes the light's colour. */
   readonly neutral?: boolean | undefined;
   readonly gain?: number | undefined;
@@ -91,9 +98,22 @@ function rows(value: unknown): number[][] | undefined {
   return Array.isArray(value) ? (value as readonly unknown[]).map(numbers) : undefined;
 }
 
-function images(value: unknown): string | readonly string[] {
+function layerImage(value: unknown): LayerImage | null {
   if (typeof value === "string") return value;
-  return list(value).filter((v): v is string => typeof v === "string");
+  if (!isYaml(value) || typeof value.src !== "string") return null;
+  const b = value.box;
+  if (Array.isArray(b) && b.length === 4 && b.every((n) => typeof n === "number")) {
+    const [x0, y0, x1, y1] = b as [number, number, number, number];
+    return { src: value.src, box: [x0, y0, x1, y1] };
+  }
+  return { src: value.src };
+}
+
+function images(value: unknown): string | readonly LayerImage[] {
+  if (typeof value === "string") return value;
+  return list(value)
+    .map(layerImage)
+    .filter((v): v is LayerImage => v !== null);
 }
 
 function light(l: Yaml): ManifestLight {

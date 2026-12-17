@@ -470,6 +470,46 @@ describe("what a room shows", () => {
     expect(marker(card, "light.ceiling").style.left).toBe("10%");
   });
 
+  it("puts a room's light layer cut to its light where it was cut from in the room's picture", async () => {
+    const { card } = await mountRooms(undefined, undefined, undefined, {
+      ...ROOMS_MANIFEST,
+      rooms: [
+        {
+          ...KITCHEN_PACK,
+          lights: [
+            { entity: "light.ceiling", image: [{ src: "k-cut.png", box: [80, 60, 480, 360] }] },
+          ],
+        },
+      ],
+    });
+    const [img, src] = room(card, "kitchen").imgs?.srcs[2] ?? [];
+    expect(src).toBe("k-cut.png");
+    expect([img?.style.left, img?.style.top, img?.style.width, img?.style.height]).toEqual([
+      "10%",
+      "10%",
+      "50%",
+      "50%",
+    ]);
+  });
+
+  it("draws a room's cut light layer over the whole room when the pack gives no size", async () => {
+    const { card } = await mountRooms(undefined, undefined, undefined, {
+      ...ROOMS_MANIFEST,
+      rooms: [
+        {
+          ...KITCHEN_PACK,
+          size: undefined,
+          lights: [
+            { entity: "light.ceiling", image: [{ src: "k-cut.png", box: [80, 60, 480, 360] }] },
+          ],
+        },
+      ],
+    });
+    const [img, src] = room(card, "kitchen").imgs?.srcs[2] ?? [];
+    expect(src).toBe("k-cut.png");
+    expect(img?.style.left).toBe("");
+  });
+
   it("uses where a light's layer puts its lamps in the room", async () => {
     const { card } = await mountRooms(undefined, undefined, undefined, {
       ...ROOMS_MANIFEST,

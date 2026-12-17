@@ -85,7 +85,10 @@ describe("building the house", () => {
       "_buildEv",
     ] as const;
     const spies = Object.fromEntries(
-      names.map((n) => [n, vi.spyOn(HouseViewCard.prototype, n).mockImplementation(() => undefined)]),
+      names.map((n) => [
+        n,
+        vi.spyOn(HouseViewCard.prototype, n).mockImplementation(() => undefined),
+      ]),
     );
     vi.spyOn(HouseViewCard.prototype, "_startCams").mockImplementation(() => undefined);
     const at = [0.5, 0.5];
@@ -194,6 +197,29 @@ describe("building the house", () => {
     ]);
   });
 
+  it("puts a light layer cut to its light where it was cut from in the whole picture", async () => {
+    const { card } = await mount(
+      { tabs: ONE },
+      {},
+      {
+        ...MANIFEST,
+        lights: [
+          { entity: "light.a", image: ["full.png", { src: "cut.png", box: [100, 60, 300, 180] }] },
+        ],
+      },
+    );
+    const [full, cut] = card._glows?.[0]?.parts.map((p) => p.img) ?? [];
+    expect(full?.getAttribute("src")).toContain("full.png");
+    expect(full?.style.left).toBe("");
+    expect(cut?.getAttribute("src")).toContain("cut.png");
+    expect([cut?.style.left, cut?.style.top, cut?.style.width, cut?.style.height]).toEqual([
+      "10%",
+      "10%",
+      "20%",
+      "20%",
+    ]);
+  });
+
   it("dims the day picture for the night when the pack has no night picture", async () => {
     const { card } = await mount(
       { tabs: ONE, ui: { fit: false, height: "300px" } },
@@ -247,7 +273,11 @@ describe("building the house", () => {
   it("draws the motion tab every half minute while it is shown", async () => {
     const { card } = await mount({
       tabs: [
-        { id: "m", name: "M", items: [{ type: "motion", at: [0.5, 0.5], sensors: [{ entity: "binary_sensor.m" }] }] },
+        {
+          id: "m",
+          name: "M",
+          items: [{ type: "motion", at: [0.5, 0.5], sensors: [{ entity: "binary_sensor.m" }] }],
+        },
         { id: "b", name: "B", items: [] },
       ],
     });
@@ -322,7 +352,9 @@ describe("building the house", () => {
 describe("taps on the card", () => {
   it("presses what is tappable while a finger is on it", async () => {
     const { card } = await mount({
-      tabs: [{ id: "a", name: "A", items: [{ type: "entity", entity: "sensor.a", at: [0.5, 0.5] }] }],
+      tabs: [
+        { id: "a", name: "A", items: [{ type: "entity", entity: "sensor.a", at: [0.5, 0.5] }] },
+      ],
     });
     const b = card._ents[0]?.b;
     const idle = vi.spyOn(card, "_armIdle");
@@ -342,7 +374,12 @@ describe("taps on the card", () => {
   it("swallows the click a tap leaves behind, near and soon after it", async () => {
     const { card } = await mount({ tabs: ONE });
     const click = (x: number): boolean => {
-      const e = new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, clientX: x });
+      const e = new MouseEvent("click", {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientX: x,
+      });
       card._stage.dispatchEvent(e);
       return e.defaultPrevented;
     };
@@ -935,7 +972,9 @@ describe("the part of the picture shown", () => {
   it("counts a camera with no place of its own as nowhere", async () => {
     const { card } = await mount({ tabs: ONE });
     withConfig(card, {
-      tabs: [{ id: "a", name: "A", items: [{ type: "camera", entity: "camera.a" } as unknown as Item] }],
+      tabs: [
+        { id: "a", name: "A", items: [{ type: "camera", entity: "camera.a" } as unknown as Item] },
+      ],
     });
     card._setupCrop();
     expect(card._crop).toBeDefined();
@@ -943,7 +982,9 @@ describe("the part of the picture shown", () => {
 
   it("moves the picture only when the part shown changes, adaptive unless asked not to be", async () => {
     const { card } = await mount({
-      tabs: [{ id: "a", name: "A", items: [{ type: "entity", entity: "sensor.a", at: [0.5, 0.5] }] }],
+      tabs: [
+        { id: "a", name: "A", items: [{ type: "entity", entity: "sensor.a", at: [0.5, 0.5] }] },
+      ],
       background: { manifest: "/local/m.json", crop: { adaptive: false } },
     });
     const left = card._world.style.left;
@@ -976,7 +1017,9 @@ describe("tabs and idle", () => {
   };
 
   it("starts the cameras on their tab and stops them on leaving it", async () => {
-    const start = vi.spyOn(HouseViewCard.prototype, "_startCams").mockImplementation(() => undefined);
+    const start = vi
+      .spyOn(HouseViewCard.prototype, "_startCams")
+      .mockImplementation(() => undefined);
     const stop = vi.spyOn(HouseViewCard.prototype, "_stopCams").mockImplementation(() => undefined);
     const { card } = await mount(CAMS);
     const pin = document.createElement("i");
@@ -988,7 +1031,9 @@ describe("tabs and idle", () => {
     expect(pin.classList.contains("vis")).toBe(false);
     expect(card._card.dataset.mode).toBe("cams");
     expect(card._stage.dataset.tab).toBe("cams");
-    expect(card._modeBtns.find(([n]) => n === "cams")?.[1].getAttribute("aria-pressed")).toBe("true");
+    expect(card._modeBtns.find(([n]) => n === "cams")?.[1].getAttribute("aria-pressed")).toBe(
+      "true",
+    );
     card._setMode("cams");
     expect(start).toHaveBeenCalledTimes(1);
     const motion = vi.spyOn(card, "_renderMotion");

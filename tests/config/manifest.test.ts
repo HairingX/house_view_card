@@ -124,6 +124,33 @@ describe("the house pack's manifest", () => {
     });
   });
 
+  it("reads a layer cut to its light as its file and its box, and a box that is no box as none", () => {
+    const m = readManifest(
+      {
+        day: "day.jpg",
+        lights: [
+          {
+            entity: "light.a",
+            image: [
+              "full.png",
+              { src: "cut.png", box: [10, 20, 110, 220] },
+              { src: "nobox.png", box: [1, 2, 3] },
+              { src: "text.png", box: [1, 2, 3, "4"] },
+              { box: [1, 2, 3, 4] },
+            ],
+          },
+        ],
+      },
+      "m.json",
+    );
+    expect(m.lights[0]?.image).toEqual([
+      "full.png",
+      { src: "cut.png", box: [10, 20, 110, 220] },
+      { src: "nobox.png" },
+      { src: "text.png" },
+    ]);
+  });
+
   it("takes image for day, and leaves out what is not given or not of its kind", () => {
     const m = readManifest(
       { image: "plan.png", width: 0, projection: { ux: 1, uy: 0, vx: "x", vy: 0 }, version: {} },

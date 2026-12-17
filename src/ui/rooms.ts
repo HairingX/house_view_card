@@ -11,6 +11,7 @@ import type { RoomPack } from "../config/manifest.ts";
 import * as model from "../model/rooms.ts";
 import { HouseViewCard } from "./card.ts";
 import { SVGNS } from "./glyphs.ts";
+import { layerAt } from "./layers.ts";
 import type { Room } from "./types.ts";
 
 /** The numbers of a crop, when the value is a list of numbers. */
@@ -127,7 +128,7 @@ const methods: Methods & ThisType<HouseViewCard> = {
           img.className = "layer";
           img.alt = "";
           box.appendChild(img);
-          srcs.push([img, image]);
+          srcs.push([img, layerAt(img, image, pk.size)]);
           g.parts.push({ img, fid: g.parts[0]?.fid ?? null, cm: null });
         }
       }

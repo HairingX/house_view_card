@@ -6,7 +6,7 @@
  */
 
 import { html, svg } from "lit";
-import { either, isYaml, list, nonEmpty, num, point, yaml, type Point } from "../core/values.ts";
+import { either, isYaml, nonEmpty, num, point, yaml, type Point } from "../core/values.ts";
 import type { Item, LightItem } from "../config/card.ts";
 import { box, cropBounds, cropWindow } from "../model/crop.ts";
 import { hexRgb } from "../model/day.ts";
@@ -14,6 +14,7 @@ import { declutter, type Spot } from "../model/declutter.ts";
 import { HouseViewCard } from "./card.ts";
 import { ScreenFit } from "./fit.ts";
 import { add, paint } from "./lit.ts";
+import { layerAt } from "./layers.ts";
 import { cardStyles } from "./styles.ts";
 import { TapLog } from "./tap-log.ts";
 import type { MarkerEl, Own } from "./types.ts";
@@ -146,10 +147,10 @@ const methods: Pick<
     // 1. Light: the rendered layers from the manifest, always on, whatever the tab.
     const items = cfg.tabs.flatMap((t) => t.items);
     this._glows = m.lights.map((l, i) => {
-      const parts = list(l.image).map((image, j) => {
+      const parts = (typeof l.image === "string" ? [l.image] : l.image).map((image, j) => {
         const img = document.createElement("img");
         img.className = "layer";
-        img.src = this._img(String(image));
+        img.src = this._img(layerAt(img, image, [m.width, m.height]));
         img.alt = "";
         img.decoding = "async";
         if (l.neutral)

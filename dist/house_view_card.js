@@ -16,7 +16,7 @@
 //   music:        the Music page (its own HA sub-view: page: music on the card) and the Music link beside the tab bar - music.js
 //   controls:     type: history - the heating history (heat map, rooms, a room's course) - heat.js
 //   windows:      { <name>: { title, hero, status, blocks } } - windows put together in the YAML, opened by tap: window - windows.js
-const CARD_VERSION = '3.0.80';
+const CARD_VERSION = '3.0.81';
 // what a motion sensor's sensors can be: the name each is shown by when it has none of its own, and whether it sees movement (it
 // makes the marker pulse) or only that someone is there
 const MOTION_TYPES = { pir: { label: 'PIR', moves: true }, mmwave: { label: 'mmWave', moves: false }, motion: { label: 'Motion', moves: true }, presence: { label: 'Presence', moves: false } };
@@ -238,6 +238,14 @@ class HouseViewCard extends HTMLElement {
     return this._sceneIds.some((id) => a.states[id] !== b.states[id]);
   }
   _img(name) { return `${this._base}${name}?v=${this._m.version || 1}`; }
+  // a light layer in the manifest: its file, or { src, box } - the picture cut to the part its light reaches, box [x0, y0, x1, y1]
+  // in the pixels of the whole picture (size [width, height]) - placed where it was cut from; returns its file
+  _layerAt(img, image, size) {
+    if (typeof image === 'string') return image;
+    const [x0, y0, x1, y1] = image.box, [w, h] = size;
+    Object.assign(img.style, { left: x0 / w * 100 + '%', top: y0 / h * 100 + '%', width: (x1 - x0) / w * 100 + '%', height: (y1 - y0) / h * 100 + '%' });
+    return image.src;
+  }
   // screen angle (radians, 0 = right, clockwise) of a world direction [east, north]: 3D projection from Blender, or north: <degrees> for a flat plan
   _screenAngle(v) {
     const m = this._m;
@@ -933,7 +941,7 @@ class HouseViewCard extends HTMLElement {
     const items = cfg.tabs.flatMap((t) => t.items);
     this._glows = m.lights.map((l, i) => {
       const parts = [].concat(l.image).map((image, j) => {
-        const img = document.createElement('img'); img.className = 'layer'; img.src = this._img(image); img.alt = ''; img.decoding = 'async';
+        const img = document.createElement('img'); img.className = 'layer'; img.src = this._img(this._layerAt(img, image, [m.width, m.height])); img.alt = ''; img.decoding = 'async';
         if (l.neutral) defs.insertAdjacentHTML('beforeend', `<filter id="t${i}_${j}" color-interpolation-filters="sRGB"><feColorMatrix id="cm${i}_${j}" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>`);
         world.appendChild(img);
         return { img, fid: l.neutral ? `t${i}_${j}` : null, cm: l.neutral ? root.getElementById(`cm${i}_${j}`) : null };
@@ -2388,7 +2396,7 @@ class HouseViewCard extends HTMLElement {
       box.append(ni, di); r.imgs = { box, di, srcs: [[ni, pk.night || pk.day], [di, pk.day]] };
       for (const rl of pk.lights || []) { // the room's own light layers join the plan's: same light, same brightness and colour
         const g = this._glows.find((x) => x.l.entity === rl.entity); if (!g) continue;
-        for (const image of [].concat(rl.image)) { const img = document.createElement('img'); img.className = 'layer'; img.alt = ''; box.appendChild(img); r.imgs.srcs.push([img, image]); g.parts.push({ img, fid: g.parts[0]?.fid || null, cm: null }); }
+        for (const image of [].concat(rl.image)) { const img = document.createElement('img'); img.className = 'layer'; img.alt = ''; box.appendChild(img); r.imgs.srcs.push([img, this._layerAt(img, image, pk.size)]); g.parts.push({ img, fid: g.parts[0]?.fid || null, cm: null }); }
       }
       this._world.appendChild(box);
     }

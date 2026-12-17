@@ -65,7 +65,7 @@ const methods: Pick<HouseViewCard, "_buildMusicLink" | "_renderMusicLink"> &
     const names = ppl.map((p) => p.name);
     const who =
       names.length > 1
-        ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1] ?? ""}`
+        ? `${names.slice(0, -1).join(", ")} and ${names.slice(-1).join("")}`
         : names.join("");
     a.setAttribute(
       "aria-label",

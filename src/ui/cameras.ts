@@ -236,9 +236,11 @@ const methods: Pick<
     this._camClose();
     const f = document.createElement("div");
     f.className = "camfull";
+    const v = document.createElement("div");
+    v.className = "v";
     paint(
       f,
-      html`<div class="v"></div><span class="n">${nonEmpty(c.name) ?? c.entity}</span><button class="x" type="button" aria-label="Close">×</button>`,
+      html`${v}<span class="n">${nonEmpty(c.name) ?? c.entity}</span><button class="x" type="button" aria-label="Close">×</button>`,
     );
     f.addEventListener("click", () => {
       this._camClose();
@@ -250,8 +252,7 @@ const methods: Pick<
       full === c.entity
         ? this._camAspect(c)
         : (aspect ?? this._camR?.get(full) ?? this._camAspect(c));
-    const v = f.querySelector<HTMLElement>(".v");
-    if (v) void this._camView(full, v, r);
+    void this._camView(full, v, r);
     this._ui.appendChild(f);
     this._camFull = f;
     this._camFullR = r;

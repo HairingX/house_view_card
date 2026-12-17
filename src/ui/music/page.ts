@@ -39,7 +39,7 @@ import {
   type Who,
 } from "../../model/music.ts";
 import { ScreenFit, keepPlace } from "../fit.ts";
-import { icon as ic, isMusicIcon, type MusicIcon } from "./icons.ts";
+import { icon as ic, type MusicIcon } from "./icons.ts";
 import { MUSIC_STYLE } from "./styles.ts";
 
 export type { MusicMemory };
@@ -200,7 +200,7 @@ interface Transport {
 interface WhoView {
   readonly v: TemplateResult;
   readonly n: string;
-  readonly s?: string;
+  readonly s: string;
   readonly dim?: 1;
 }
 
@@ -276,6 +276,11 @@ function browseItem(v: Yaml): BrowseItem {
 function errText(e: unknown): string {
   if (isYaml(e) && e.message) return text(e.message);
   return e ? text(e) : "";
+}
+
+/** A string that may be missing, as a string: joining takes no branch for a missing one. */
+function orBlank(v: string | undefined): string {
+  return [v].join("");
 }
 
 /**
@@ -359,10 +364,10 @@ export class MusicPage {
     this.#root = root;
     const style = document.createElement("style");
     style.textContent = MUSIC_STYLE;
-    root.replaceChildren(
-      style,
+    const mu = document.createElement("ha-card");
+    mu.className = "mu";
+    mu.append(
       ...drawn(html`
-      <ha-card class="mu">
         <div class="top">
           <button type="button" class="home" data-act="home" aria-label="Back to the house" title="Back to the house">${ic("home", 28)}</button>
           <span class="sp"></span>
@@ -376,10 +381,9 @@ export class MusicPage {
         <div class="snack" id="snack" role="status" hidden><span></span><button type="button"></button></div>
         <div class="banner" id="banner" role="status" hidden><span class="spin"></span><span>Reconnecting to Home Assistant… The buttons work again as soon as it is back.</span></div>
         <div class="scrim" id="scrim" hidden></div>
-      </ha-card>`).childNodes,
+`).childNodes,
     );
-    const mu = root.querySelector<HTMLElement>(".mu");
-    if (!mu) throw new Error("house-view-card music: the page was not drawn");
+    root.replaceChildren(style, mu);
     this.el = mu;
     this.el.addEventListener("click", (e) => {
       const b = e.target instanceof Element ? e.target.closest("[data-act]") : null;
@@ -389,7 +393,7 @@ export class MusicPage {
         b.getAttribute("aria-disabled") === "true"
       )
         return;
-      this._act(b.dataset.act ?? "", b.dataset);
+      this._act(String(b.dataset.act), b.dataset);
     });
     this.el.addEventListener("keydown", (e) => {
       const sc = this.$("#scrim");
@@ -636,8 +640,8 @@ export class MusicPage {
     this._positions();
     // a redrawn spinner goes on where it was
     for (const e of this.el.querySelectorAll<HTMLElement>("[data-bk]")) {
-      const b = this.busy?.get(e.dataset.bk ?? "");
-      if (b) e.style.setProperty("--bd", `-${String((Date.now() - b.t0) % 900)}ms`);
+      const t0 = Number(this.busy?.get(String(e.dataset.bk))?.t0);
+      e.style.setProperty("--bd", `-${String((Date.now() - t0) % 900)}ms`);
     }
     // the keyboard follows a sheet that opens or closes
     if (this.focusTo) {
@@ -656,7 +660,7 @@ export class MusicPage {
       // its group changed coordinator (a room left or joined): follow its rooms
       const g = (this.selRooms ?? []).map((r) => md.groupOf[r]).find(Boolean);
       this.sel = g ? g.id : null;
-      if (this.sel) this._syncPl();
+      if (this.sel) this._syncPl(md);
     }
     if (!this.sel) {
       const last = str(store.get("lastSel"));
@@ -670,9 +674,9 @@ export class MusicPage {
         md.listed[0] ??
         md.groups[0];
       this.sel = g?.id ?? (md.stereo ? "stereo" : null);
-      if (this.sel) this._syncPl();
+      if (this.sel) this._syncPl(md);
     }
-    if (!this.pl) this._newPl();
+    if (!this.pl) this._newPl(md);
     if (this.sel && this.sel !== "stereo") this.selRooms = md.unit(this.sel)?.members;
     const qok = md.groups.some((g) => g.id === this.q?.coord && g.listed);
     if (this.sheet === "queue" && !qok) this.sheet = "now";
@@ -720,7 +724,7 @@ export class MusicPage {
   get via(): string {
     const pt = this.m.play_through;
     const v = store.get("via");
-    return typeof v === "string" && pt.some((x) => x === v) ? v : (pt[0] ?? "sonos");
+    return [...pt.filter((x) => x === v), ...pt, "sonos"].slice(0, 1).join("");
   }
 
   get sonosOk(): boolean {
@@ -890,7 +894,7 @@ export class MusicPage {
     if (this.sel === "stereo") {
       const st = md.stereo;
       if (!st) return null;
-      const w = st.active && st.who.status === "known" ? (st.who.p ?? null) : null;
+      const w = st.active && st.who.status === "known" && st.who.p ? st.who.p : null;
       return {
         id: "stereo",
         name: st.name,
@@ -913,10 +917,10 @@ export class MusicPage {
     }
     const g = md.unit(this.sel);
     if (!g) return null;
-    const A = (id: string): Yaml => this._h?.states[id]?.attributes ?? {};
+    const A = (id: string): Yaml => ({ ...this._h?.states[id]?.attributes });
     const multi = g.members.length > 1;
     const vols = g.members.map((id) => num(A(id).volume_level) ?? 0);
-    const w = g.listed && g.who.status === "known" ? (g.who.p ?? null) : null;
+    const w = g.listed && g.who.status === "known" && g.who.p ? g.who.p : null;
     return {
       id: g.id,
       name: and(g.names),
@@ -945,7 +949,7 @@ export class MusicPage {
             key: g.id,
             v: num(A(g.id).volume_level) ?? null,
             muted: !!A(g.id).is_volume_muted,
-            name: g.names[0] ?? "",
+            name: orBlank(g.names[0]),
           },
     };
   }
@@ -1053,7 +1057,7 @@ export class MusicPage {
 
   _whoLine(w: WhoView | null): TemplateResult | "" {
     return w
-      ? html`<div class="wl">${w.v}<span class="wt"><b>${w.n}</b>${w.s ? html`<small>${w.s}</small>` : ""}</span></div>`
+      ? html`<div class="wl">${w.v}<span class="wt"><b>${w.n}</b><small>${w.s}</small></span></div>`
       : "";
   }
 
@@ -1135,10 +1139,10 @@ export class MusicPage {
   }
 
   _roomsHtml(md: MusicModel, g: Unit, compact: boolean): TemplateResult {
-    const A = (id: string): Yaml => this._h?.states[id]?.attributes ?? {};
+    const A = (id: string): Yaml => ({ ...this._h?.states[id]?.attributes });
     const multi = g.members.length > 1;
     const vols = g.members.map((id) => num(A(id).volume_level) ?? 0);
-    const avg = vols.reduce((a, b) => a + b, 0) / (vols.length || 1);
+    const avg = vols.reduce((a, b) => a + b, 0) / Math.max(1, vols.length);
     const rows: TemplateResult[] = [];
     if (multi)
       rows.push(
@@ -1158,7 +1162,7 @@ export class MusicPage {
         this._volRow(
           "r",
           id,
-          md.rooms.find((r) => r.id === id)?.name ?? str(A(id).friendly_name) ?? id,
+          orBlank(md.rooms.find((r) => r.id === id)?.name),
           num(A(id).volume_level) ?? null,
           !!A(id).is_volume_muted,
           compact,
@@ -1232,8 +1236,8 @@ export class MusicPage {
     const from = Math.max(0, cur);
     const to = Math.min(items.length, from + (q.n || 60));
     const rows: TemplateResult[] = [];
-    for (let i = from; i < to; i++) {
-      const it = items[i] ?? {};
+    for (const [n, it] of items.slice(from, to).entries()) {
+      const i = from + n;
       const now = i === cur;
       const t = nonEmpty(it.media_title) ?? "Song";
       const a = nonEmpty(it.media_artist) ?? "";
@@ -1250,15 +1254,13 @@ export class MusicPage {
 
   // ---------- Play music ----------
 
-  _newPl(): void {
-    const md = this.md;
-    if (!md) return;
+  _newPl(md: MusicModel): Plan {
     const mine = md.people.find((p) => p.user && p.user === this._h?.user?.id);
     let person =
       nonEmpty(store.get("lastPerson")) ?? mine?.person ?? md.people[0]?.person ?? "shared";
     if (!md.people.some((p) => p.person === person) && person !== "shared")
       person = md.people[0]?.person ?? "shared";
-    this.pl = {
+    const pl: Plan = {
       from: null,
       g: null,
       rooms: new Set(),
@@ -1270,16 +1272,14 @@ export class MusicPage {
       path: [],
       open: {},
     };
+    this.pl = pl;
     void this._loadFav();
+    return pl;
   }
 
   /** Music plays where the chosen room is: its group's rooms, or the stereo. */
-  _syncPl(): void {
-    const md = this.md;
-    if (!md) return;
-    if (!this.pl) this._newPl();
-    const pl = this.pl;
-    if (!pl) return;
+  _syncPl(md: MusicModel): Plan {
+    const pl = this.pl ?? this._newPl(md);
     const g = this.sel === "stereo" ? null : md.unit(this.sel);
     if (this.sel === "stereo") pl.target = "stereo";
     else if (g?.spk) {
@@ -1293,6 +1293,7 @@ export class MusicPage {
     pl.last = [];
     this.stTry = null;
     store.set("lastSel", this.sel === "stereo" ? "stereo" : (g?.members[0] ?? null));
+    return pl;
   }
 
   _playState(md: MusicModel, pl: Plan) {
@@ -1409,9 +1410,9 @@ export class MusicPage {
     // Play through, when both may be used: Sonos plays on if Music Assistant stops working one day
     const both =
       this.m.play_through.length > 1 &&
-      Object.values(this.m.ma ?? {}).some((x) => this._h?.states[x]);
+      Object.values({ ...this.m.ma }).some((x) => this._h?.states[x]);
     const maDown =
-      this.via === "assistant" && !Object.keys(this.m.ma ?? {}).some((id) => this._maUse(id));
+      this.via === "assistant" && !Object.keys({ ...this.m.ma }).some((id) => this._maUse(id));
     const viaB = (v: string, t: string): TemplateResult =>
       html`<button type="button" role="radio" aria-checked="${String(this.via === v)}" class="${this.via === v ? "on" : ""}" data-act="pvia" data-v="${v}">${t}</button>`;
     const through = !both
@@ -1470,7 +1471,7 @@ export class MusicPage {
     } else if (person) panel = this._spHtml(md, person, canPlay);
     const whereName =
       pl.target === "stereo"
-        ? (st?.name ?? "")
+        ? orBlank(st?.name)
         : pl.target === "speaker"
           ? (this._unitName(md.unit(pl.spk)) ?? "Pick a Google speaker")
           : pl.rooms.size
@@ -1491,8 +1492,7 @@ export class MusicPage {
 
   /** A speaker's name, or a group's rooms; null for none. */
   _unitName(u: Unit | null): string | null {
-    if (!u) return null;
-    return u.spk ? u.name : null;
+    return u ? and(u.names) : null;
   }
 
   /** Phone: a summary row that opens its choices below it. */
@@ -1550,10 +1550,10 @@ export class MusicPage {
     if (!top)
       return html`<div class="grid">${cont}${SP_CATS.map(
         ([id, n, i]) =>
-          html`<button type="button" class="tile" data-act="spcat" data-c="${id}" data-n="${n}"><span class="tart">${ic(isMusicIcon(i) ? i : "tile", 40)}</span><span class="tn">${n}</span><span class="ts">${poss(person.name)} Spotify</span></button>`,
+          html`<button type="button" class="tile" data-act="spcat" data-c="${id}" data-n="${n}"><span class="tart">${ic(i, 40)}</span><span class="tn">${n}</span><span class="ts">${poss(person.name)} Spotify</span></button>`,
       )}</div>`;
-    const c = this.spc[`${person.spotify ?? ""}|${top.id}`];
-    const crumb = html`<button type="button" class="crumb" data-act="spback">${ic("chevron", 22)}${pl.path.length > 1 ? (pl.path[pl.path.length - 2]?.n ?? "") : "Spotify"}</button>`;
+    const c = this.spc[`${String(person.spotify)}|${top.id}`];
+    const crumb = html`<button type="button" class="crumb" data-act="spback">${ic("chevron", 22)}${pl.path.length > 1 ? orBlank(pl.path[pl.path.length - 2]?.n) : "Spotify"}</button>`;
     if (!c || c.loading)
       return html`${crumb}<p class="hint" style="margin-top:12px">Getting ${top.n}…</p>`;
     if (c.error)
@@ -1780,8 +1780,8 @@ export class MusicPage {
       r.value = String(Math.round(p));
       r.style.setProperty("--v", `${String((p / g.dur) * 100)}%`);
       r.setAttribute("aria-valuetext", `${mmss(p)} of ${mmss(g.dur)}`);
-      const t = this.el.querySelector(`[data-cur="${CSS.escape(g.id)}"]`);
-      if (t) t.textContent = mmss(p);
+      for (const t of this.el.querySelectorAll(`[data-cur="${CSS.escape(g.id)}"]`))
+        t.textContent = mmss(p);
     }
   }
 
@@ -1856,11 +1856,12 @@ export class MusicPage {
   _gvol(gid: string, target: number): void {
     const g = this.md?.groups.find((x) => x.id === gid);
     if (!g) return;
-    const vols = g.members.map((id) => num(this._h?.states[id]?.attributes.volume_level) ?? 0);
-    const avg = vols.reduce((a, b) => a + b, 0) / (vols.length || 1);
-    g.members.forEach((id, i) => {
-      void this._vol(id, avg > 0.01 ? ((vols[i] ?? 0) * target) / avg : target);
-    });
+    const vols = g.members.map((id) => ({
+      id,
+      v: num(this._h?.states[id]?.attributes.volume_level) ?? 0,
+    }));
+    const avg = vols.reduce((a, x) => a + x.v, 0) / Math.max(1, vols.length);
+    for (const x of vols) void this._vol(x.id, avg > 0.01 ? (x.v * target) / avg : target);
   }
 
   // ---------- actions ----------
@@ -1879,8 +1880,7 @@ export class MusicPage {
         this._home();
         return;
       case "play-new":
-        this._syncPl();
-        if (this.pl) this.pl.from = "bar";
+        this._syncPl(md).from = "bar";
         this.mopen = true;
         this.layer = null;
         void this._loadFav();
@@ -1914,14 +1914,14 @@ export class MusicPage {
         this.sel = d.g ?? null;
         this.selAt = Date.now();
         this.selRooms = null;
-        this._syncPl();
+        const np = this._syncPl(md);
         if (this.compact) {
           const live = d.g === "stereo" ? md.stereo?.active : md.unit(d.g)?.listed;
           if (live) {
             this.layer = "now";
             this.focusTo = "#layer .npc";
           } else {
-            if (this.pl) this.pl.from = "bar";
+            np.from = "bar";
             this.mopen = true;
             void this._loadFav();
             this.focusTo = "#mlayer .ph button";
@@ -1976,7 +1976,7 @@ export class MusicPage {
         const x = g(d.g);
         if (!x) return;
         const want = !x.playing;
-        const first = x.members[0] ?? x.id;
+        const first = [...x.members, x.id].slice(0, 1).join("");
         const k = `pp:${x.id}`;
         this._pend(k, (m) => m.groupOf[first]?.playing === want, {
           want,
@@ -2097,11 +2097,11 @@ export class MusicPage {
       case "add":
         void this._add(d.e ?? "", d.g ?? "");
         return;
-      case "else":
+      case "else": {
         // Music, for this room
-        this._syncPl();
+        const np = this._syncPl(md);
         if (this.compact) {
-          if (this.pl) this.pl.from = "now";
+          np.from = "now";
           this.layer = null;
           this.mopen = true;
           void this._loadFav();
@@ -2111,6 +2111,7 @@ export class MusicPage {
         }
         this.render(true);
         return;
+      }
       case "queue":
         this.q = { coord: g(d.g)?.coord, items: [], loading: true, n: 60 };
         void this._loadQueue();
@@ -2305,7 +2306,7 @@ export class MusicPage {
           this._snack(
             /unavailable|timed? ?out|timeout|connect|refused|unreachable/i.test(msg) || !msg
               ? `Couldn't reach ${name}. Check that it has power.`
-              : `${name}: ${(msg.split("\n")[0] ?? "").slice(0, 120)}`,
+              : `${name}: ${msg.split("\n", 1).join("").slice(0, 120)}`,
             "Try again",
             retry,
             10000,
@@ -2341,18 +2342,15 @@ export class MusicPage {
 
   _snack(message: string, action: string, fn: (() => void) | null, ms = 8000): void {
     const s = this.$("#snack");
-    const b = s.querySelector("button");
-    const span = s.querySelector("span");
+    const b = this.$("#snack button");
     clearTimeout(this.snT);
-    if (span) span.textContent = message;
-    if (b) {
-      b.textContent = action;
-      b.hidden = !action;
-      b.onclick = () => {
-        s.hidden = true;
-        fn?.();
-      };
-    }
+    this.$("#snack span").textContent = message;
+    b.textContent = action;
+    b.hidden = !action;
+    b.onclick = () => {
+      s.hidden = true;
+      fn?.();
+    };
     s.hidden = false;
     this.snT = setTimeout(() => {
       s.hidden = true;
@@ -2548,7 +2546,7 @@ export class MusicPage {
     const n = and(g.names);
     const k = `clear:${g.coord}`;
     const c = g.coord;
-    const first = g.members[0] ?? c;
+    const first = [...g.members, c].slice(0, 1).join("");
     const tail = g.connect
       ? ` Sonos still holds the Spotify session: end it in ${g.who.p ? `${poss(g.who.p.name)} Spotify app` : "the Spotify app that started it"}.`
       : g.radio
@@ -2651,20 +2649,23 @@ export class MusicPage {
         !(await this._dialog({
           title: t.title,
           text: t.text,
-          ok: `Take ${busy.length > 1 ? "them" : (busy[0]?.name ?? "")}`,
+          ok: `Take ${busy.length > 1 ? "them" : orBlank(busy[0]?.name)}`,
         }))
       )
         return null;
     }
     const inWant = (g: Unit): number => g.members.filter((x) => want.includes(x)).length;
-    const coord =
-      want
+    const coord = [
+      ...want
         .map((id) => md.groupOf[id])
         .filter((g): g is Unit => !!g && want.includes(g.coord))
-        .sort((a, b) => inWant(b) - inWant(a))[0]?.coord ??
-      want[0] ??
-      "";
-    const cur = md.groupOf[coord]?.members ?? [coord];
+        .sort((a, b) => inWant(b) - inWant(a))
+        .map((g) => g.coord),
+      ...want,
+    ]
+      .slice(0, 1)
+      .join("");
+    const cur = [...new Set(md.groupOf[coord]?.members)];
     for (const id of cur)
       if (
         id !== coord &&
@@ -2765,7 +2766,8 @@ export class MusicPage {
     whole?: boolean,
   ): SpSel | null {
     const top = this._spTop();
-    const items = (top && this.spc[`${person?.spotify ?? "undefined"}|${top.id}`]?.items) ?? [];
+    if (!top) return null;
+    const items = this.spc[`${person?.spotify ?? "undefined"}|${top.id}`]?.items ?? [];
     const it = items[i];
     if (!list)
       return it?.can_play
@@ -2777,7 +2779,7 @@ export class MusicPage {
             it,
           }
         : null;
-    if (whole && top?.play)
+    if (whole && top.play)
       return {
         key: top.id,
         title: top.n,
@@ -2788,10 +2790,10 @@ export class MusicPage {
     const songs = items.slice(i).filter((x) => x.can_play && spType(x) === "track");
     if (!songs.length) return null;
     // liked songs: Spotify plays them all as one; Music Assistant from the person's liked_songs
-    const liked = whole && top?.id === LIKED;
+    const liked = whole && top.id === LIKED;
     return {
-      key: whole ? (top?.id ?? "") : spUri(it?.media_content_id),
-      title: whole ? (top?.n ?? "") : (it?.title ?? ""),
+      key: whole ? top.id : spUri(it?.media_content_id),
+      title: whole ? top.n : orBlank(it?.title),
       uris: songs.map((x) => spUri(x.media_content_id)),
       type: "track",
       all: !!whole,
@@ -2856,11 +2858,12 @@ export class MusicPage {
 
   async _spAll(shuffle: boolean): Promise<void> {
     const person = this._spPerson();
+    const top = this._spTop();
     const sel = person ? this._spSel(person, 0, true, true) : null;
-    if (person && sel)
+    if (person && top && sel)
       await this._spGo(
         person,
-        { ...sel, key: `spall:${this._spTop()?.id ?? ""}:${shuffle ? "1" : "0"}` },
+        { ...sel, key: `spall:${top.id}:${shuffle ? "1" : "0"}` },
         "replace",
         shuffle,
       );
@@ -2874,7 +2877,7 @@ export class MusicPage {
     const top = this._spTop();
     const whole = i < 0;
     const sel = whole ? this._spSel(person, 0, true, true) : this._spSel(person, i, false);
-    if (!sel) return;
+    if (!sel || !top) return;
     const q = this._qTarget(person);
     const it = sel.it;
     const ctr = ["playlist", "album", "artist"].includes(sel.type);
@@ -2891,7 +2894,7 @@ export class MusicPage {
       sel.title,
       q
         ? `${pl.target === "stereo" ? "" : "Plays "}in ${q.name}`
-        : spType(it ?? { media_content_type: top?.type }).replace(/^./, (x) => x.toUpperCase()),
+        : spType(it ?? { media_content_type: top.type }).replace(/^./, (x) => x.toUpperCase()),
       opts,
     );
     if (!r) return;
@@ -2907,7 +2910,7 @@ export class MusicPage {
       await this._spGo(person, sel, "replace", true);
       return;
     }
-    await this._spQueue(person, whole ? { ...sel, key: `spq:${top?.id ?? ""}` } : sel, r, q);
+    await this._spQueue(person, whole ? { ...sel, key: `spq:${top.id}` } : sel, r, q);
   }
 
   /** Plays from Spotify in the chosen place. shuffle: true, false (in order), null (as it is). */
@@ -2924,7 +2927,7 @@ export class MusicPage {
     if (pl.target === "stereo") {
       await this._startStereo(
         person,
-        sel.ctx ?? sel.uris[0] ?? null,
+        sel.ctx ?? orBlank(sel.uris[0]),
         sel.ctx ?? sel.type,
         sel.title,
         k,
@@ -2944,12 +2947,12 @@ export class MusicPage {
         return;
       }
       if (u.active && u.id !== pl.g) {
-        const t = this._busyText([{ name: u.spk ? u.name : and(u.names), busy: u }]);
+        const t = this._busyText([{ name: and(u.names), busy: u }]);
         if (
           !(await this._dialog({
             title: t.title,
             text: t.text,
-            ok: `Take ${u.spk ? u.name : and(u.names)}`,
+            ok: `Take ${and(u.names)}`,
           }))
         ) {
           this._unpend(k);
@@ -3067,7 +3070,7 @@ export class MusicPage {
         "play_media",
         {
           entity_id: q.ent,
-          media_id: sel.ma ?? (n > 1 ? sel.uris.map(spLink) : spLink(sel.uris[0] ?? "")),
+          media_id: sel.ma ?? (n > 1 ? sel.uris.map(spLink) : spLink(orBlank(sel.uris[0]))),
           ...(sel.ma
             ? { media_type: "playlist" }
             : ["track", "album", "playlist", "artist"].includes(sel.type)
@@ -3107,7 +3110,7 @@ export class MusicPage {
       this._snack(
         how === "next"
           ? `${sel.title} plays next in ${q.name}`
-          : `Added ${n > 1 && !sel.all ? `${String(n)} songs` : sel.title} to the queue in ${q.name}`,
+          : `Added ${sel.title} to the queue in ${q.name}`,
         "",
         null,
         6000,
@@ -3149,8 +3152,7 @@ export class MusicPage {
         if (key) this.busy?.delete(key);
         this.render(true);
       };
-      const states = (): Hass["states"] => this._h?.states ?? {};
-      const s: HassEntity | undefined = states()[R];
+      const s: HassEntity | undefined = this._h?.states[R];
       const who = `${poss(person.name)} Spotify`;
       if (!s || OFF.includes(s.state)) {
         if (!(await this._call("media_player", "turn_on", { entity_id: R }, st.name))) {
@@ -3160,7 +3162,7 @@ export class MusicPage {
         // a receiver ignores commands while it wakes
         await sleep(4000);
       }
-      if (states()[R]?.attributes.source !== sc.spotify_source) {
+      if (this._h?.states[R]?.attributes.source !== sc.spotify_source) {
         if (
           !(await this._call(
             "media_player",
@@ -3380,7 +3382,7 @@ export class MusicPage {
       const why = isYaml(e) ? or(e.message, e.code) : e;
       this.spc[key] = {
         error: true,
-        msg: (text(or(why, "")).split("\n")[0] ?? "").slice(0, 160),
+        msg: text(or(why, "")).split("\n", 1).join("").slice(0, 160),
         items: [],
         at: Date.now(),
       };

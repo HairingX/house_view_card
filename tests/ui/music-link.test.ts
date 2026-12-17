@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount, settle } from "../fixtures/card.ts";
-import { ALEX, KITCHEN, LOUNGE, PORCH, SAM, SP_ALEX, house, room, song } from "../fixtures/music.ts";
+import {
+  ALEX,
+  KITCHEN,
+  LOUNGE,
+  PORCH,
+  SAM,
+  SP_ALEX,
+  house,
+  room,
+  song,
+} from "../fixtures/music.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -43,7 +53,9 @@ describe("the Music link", () => {
       }),
     );
     const a = card.shadowRoot?.querySelector<HTMLButtonElement>(".mlink");
-    expect(a?.getAttribute("aria-label")).toBe("Music, 2 playing: Alex and Sam. Opens the Music page");
+    expect(a?.getAttribute("aria-label")).toBe(
+      "Music, 2 playing: Alex and Sam. Opens the Music page",
+    );
     expect(a?.querySelector(".mcnt")?.textContent).toBe("2");
     expect(a?.querySelector(".mav")?.textContent).toBe("A");
     expect(a?.querySelector(".mav img")?.getAttribute("src")).toBe("/sam.png");

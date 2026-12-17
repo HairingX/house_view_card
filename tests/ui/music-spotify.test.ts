@@ -68,7 +68,11 @@ describe("Spotify in Play music", () => {
     expect(o.text('#music [data-act="spback"]')).toBe("Spotify");
     await o.tap('#music .tile[data-i="1"]');
     expect(o.text('#music [data-act="spback"]')).toBe("Playlists");
-    expect(o.all("#music .tile .tn").map((e) => e.textContent)).toEqual(["Song A", "Song B", "An album"]);
+    expect(o.all("#music .tile .tn").map((e) => e.textContent)).toEqual([
+      "Song A",
+      "Song B",
+      "An album",
+    ]);
     await o.tap('#music [data-act="spback"]');
     await o.tap('#music [data-act="spback"]');
     expect(o.all("#music .tile .tn")).toHaveLength(5);
@@ -92,7 +96,11 @@ describe("Spotify in Play music", () => {
     const o = await openMusic(MUSIC, house(), {
       before: (sim) => {
         sim.more = {
-          entities: { [SP_ALEX]: { device_id: "d1" }, [SP_SAM]: { device_id: "d2" }, [KITCHEN]: {} },
+          entities: {
+            [SP_ALEX]: { device_id: "d1" },
+            [SP_SAM]: { device_id: "d2" },
+            [KITCHEN]: {},
+          },
           devices: { d1: { primary_config_entry: "entry1" }, d2: { config_entries: ["entry2"] } },
         };
       },
@@ -146,7 +154,10 @@ describe("Spotify in Play music", () => {
   });
 
   it("plays a song and the songs after it, and all of a list in order or shuffled", async () => {
-    const m = { ...MUSIC, people: [{ person: ALEX, spotify: SP_ALEX, liked_songs: "library://liked" }] };
+    const m = {
+      ...MUSIC,
+      people: [{ person: ALEX, spotify: SP_ALEX, liked_songs: "library://liked" }],
+    };
     const o = await openMusic(m);
     await folder(o, "current_user_saved_tracks");
     await o.tap('#music .tile[data-i="0"]');
@@ -171,7 +182,9 @@ describe("Spotify in Play music", () => {
     });
     o.sim.calls = [];
     await o.tap('#music [data-act="spall"][data-s="0"]');
-    expect(o.sim.of("media_player.shuffle_set")).toEqual([{ entity_id: KITCHEN_MA, shuffle: false }]);
+    expect(o.sim.of("media_player.shuffle_set")).toEqual([
+      { entity_id: KITCHEN_MA, shuffle: false },
+    ]);
   });
 
   it("plays Spotify links on Sonos itself, the first replacing the queue and the rest after it", async () => {
@@ -211,7 +224,11 @@ describe("Spotify in Play music", () => {
     o.$("#snack button").click();
     await flush();
     expect(o.sim.of("media_player.play_media")).toEqual([
-      { entity_id: KITCHEN, media_content_id: "https://open.spotify.com/playlist/road", media_content_type: "music" },
+      {
+        entity_id: KITCHEN,
+        media_content_id: "https://open.spotify.com/playlist/road",
+        media_content_type: "music",
+      },
     ]);
     o.sim.fail.set("media_player.play_media", new Error("Unavailable"));
     o.sim.fail.set("music_assistant.play_media", new Error("Music Assistant error"));
@@ -297,7 +314,10 @@ describe("Spotify in Play music", () => {
 function kitchenPlays(more: Readonly<Record<string, unknown>> = {}): Record<string, StateEntry> {
   return {
     ...house(),
-    [KITCHEN]: ["playing", { ...room("Kitchen")[1], ...song("Fast Car"), group_members: [KITCHEN], ...more }],
+    [KITCHEN]: [
+      "playing",
+      { ...room("Kitchen")[1], ...song("Fast Car"), group_members: [KITCHEN], ...more },
+    ],
   };
 }
 
@@ -327,7 +347,10 @@ describe("the ⋯ menu of Spotify music", () => {
     expect(o.text("#snack span")).toBe("Road Trip plays next in Kitchen");
     await o.tap('#music [data-act="spmore"][data-i="0"]');
     await o.tap('#scrim [data-r="shuffle"]');
-    expect(o.sim.of("media_player.shuffle_set").at(-1)).toEqual({ entity_id: KITCHEN, shuffle: true });
+    expect(o.sim.of("media_player.shuffle_set").at(-1)).toEqual({
+      entity_id: KITCHEN,
+      shuffle: true,
+    });
     await o.tap('#music [data-act="spmore"][data-i="0"]');
     await o.tap('#scrim [data-r="play"]');
     expect(o.sim.of("media_player.play_media").at(-1)?.enqueue).toBeUndefined();
@@ -361,7 +384,11 @@ describe("the ⋯ menu of Spotify music", () => {
     const o = await openMusic(sonos, kitchenPlays());
     await folder(o, "current_user_recently_played");
     await o.tap('#music [data-act="spmore"][data-i="1"]');
-    expect(o.all("#scrim .mopt").map((b) => b.textContent)).toEqual(["Play", "Play next", "Add to queue"]);
+    expect(o.all("#scrim .mopt").map((b) => b.textContent)).toEqual([
+      "Play",
+      "Play next",
+      "Add to queue",
+    ]);
     await o.tap('#scrim [data-r="add"]');
     expect(o.text("#snack span")).toBe("Added Song B to the queue in Kitchen");
   });
@@ -387,7 +414,10 @@ describe("the ⋯ menu of Spotify music", () => {
   it("adds a list of songs to Music Assistant's queue, and liked songs from the person's library", async () => {
     const states = house();
     states[KITCHEN_MA] = ["playing", { app_id: "music_assistant", media_title: "Assistant song" }];
-    const m = { ...MUSIC, people: [{ person: ALEX, spotify: SP_ALEX, liked_songs: "library://liked" }] };
+    const m = {
+      ...MUSIC,
+      people: [{ person: ALEX, spotify: SP_ALEX, liked_songs: "library://liked" }],
+    };
     const o = await openMusic(m, states);
     await folder(o, "current_user_top_tracks");
     await o.tap('#music [data-act="spmore"][data-i="-1"]');
@@ -415,7 +445,10 @@ describe("the ⋯ menu of Spotify music", () => {
       media_content_id: "x-sonos-vli:abc",
       media_playlist: undefined,
     });
-    states[SP_ALEX] = ["playing", { friendly_name: "Spotify Alex", source: "Kitchen", media_playlist: "Mine" }];
+    states[SP_ALEX] = [
+      "playing",
+      { friendly_name: "Spotify Alex", source: "Kitchen", media_playlist: "Mine" },
+    ];
     const o = await openMusic(MUSIC, states);
     expect(o.text("#list .grow.sel .gc")).toBe("Mine");
     await o.tap(`#music [data-act="proom"][data-e="${KITCHEN}"]`);
@@ -433,7 +466,11 @@ describe("the ⋯ menu of Spotify music", () => {
       },
     ]);
     await o.tap('#music [data-act="spmore"][data-i="2"]');
-    expect(o.all("#scrim .mopt").map((b) => b.textContent)).toEqual(["Play", "Shuffle", "Show songs"]);
+    expect(o.all("#scrim .mopt").map((b) => b.textContent)).toEqual([
+      "Play",
+      "Shuffle",
+      "Show songs",
+    ]);
     expect(o.text("#scrim .dsub")).toBe("Plays in Kitchen");
   });
 
@@ -446,7 +483,11 @@ describe("the ⋯ menu of Spotify music", () => {
       const o = await openMusic(MUSIC, kitchenPlays(more));
       await folder(o);
       await o.tap('#music [data-act="spmore"][data-i="0"]');
-      expect(o.all("#scrim .mopt").map((b) => b.textContent)).toEqual(["Play", "Shuffle", "Show songs"]);
+      expect(o.all("#scrim .mopt").map((b) => b.textContent)).toEqual([
+        "Play",
+        "Shuffle",
+        "Show songs",
+      ]);
       expect(o.text("#scrim .dsub")).toBe("Playlist");
       await o.tap('#scrim [data-r=""]');
       document.body.replaceChildren();
@@ -462,7 +503,11 @@ describe("the ⋯ menu of Spotify music", () => {
     expect(o.sim.calls).toEqual([]);
     o.sim.fail.set("media_player.play_media", new Error("no"));
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    await o.page._spQueue(p, { key: "x", title: "X", uris: ["spotify:track:x"], type: "track" }, "add");
+    await o.page._spQueue(
+      p,
+      { key: "x", title: "X", uris: ["spotify:track:x"], type: "track" },
+      "add",
+    );
     expect(o.text("#snack span")).toBe("X: no");
     expect(o.page._qTarget(undefined)).toBeNull();
   });
@@ -509,8 +554,14 @@ describe("Spotify on the stereo", () => {
     await o.tap('#music [data-act="spall"][data-s="1"]');
     await vi.advanceTimersByTimeAsync(1000);
     await flush();
-    expect(o.sim.calls.map((c) => c.service)).toEqual(["select_source", "shuffle_set", "play_media"]);
-    expect(o.sim.of("media_player.play_media")[0]?.media_content_id).toBe("current_user_saved_tracks");
+    expect(o.sim.calls.map((c) => c.service)).toEqual([
+      "select_source",
+      "shuffle_set",
+      "play_media",
+    ]);
+    expect(o.sim.of("media_player.play_media")[0]?.media_content_id).toBe(
+      "current_user_saved_tracks",
+    );
   });
 
   it("continues what the person played last", async () => {
@@ -538,7 +589,9 @@ describe("Spotify on the stereo", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     o.sim.fail.set("media_player.turn_on", new Error("unreachable"));
     await o.tap('#music [data-act="stcont"]');
-    expect(o.text("#music .state")).toBe("The stereo didn't startCheck that it has power.Try again");
+    expect(o.text("#music .state")).toBe(
+      "The stereo didn't startCheck that it has power.Try again",
+    );
     o.sim.fail.clear();
     o.sim.fail.set("media_player.select_source", new Error("bad source"));
     await o.tap('#music [data-act="stretry"]');
@@ -562,7 +615,9 @@ describe("Spotify on the stereo", () => {
     o.sim.push();
     await flush();
     await o.tap('#music [data-act="stcont"]');
-    expect(o.sim.of("media_player.select_source")).toEqual([{ entity_id: SP_ALEX, source: "Receiver Living" }]);
+    expect(o.sim.of("media_player.select_source")).toEqual([
+      { entity_id: SP_ALEX, source: "Receiver Living" },
+    ]);
     expect(o.text("#music .state")).toContain("The stereo didn't start");
   });
 
@@ -599,7 +654,12 @@ describe("Spotify on the stereo", () => {
     states[RECEIVER] = ["on", { ...states[RECEIVER]?.[1], source: "Spotify" }];
     states[SP_ALEX] = [
       "playing",
-      { friendly_name: "Spotify Alex", source: "Receiver Living", source_list: ["Receiver Living"], media_title: "X" },
+      {
+        friendly_name: "Spotify Alex",
+        source: "Receiver Living",
+        source_list: ["Receiver Living"],
+        media_title: "X",
+      },
     ];
     const o = await stereo(states);
     await o.tap('#music [data-act="spcat"][data-c="current_user_top_tracks"]');

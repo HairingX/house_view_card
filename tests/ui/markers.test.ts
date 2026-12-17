@@ -64,7 +64,13 @@ describe("a light on the house", () => {
     const m = await mount(
       tabOf([{ type: "light", entity: "light.lamp", at: AT }]),
       { "light.lamp": "on" },
-      { ...MANIFEST, lights: [{ entity: "light.other", image: "o.png" }, { entity: "light.lamp", image: "l.png" }] },
+      {
+        ...MANIFEST,
+        lights: [
+          { entity: "light.other", image: "o.png" },
+          { entity: "light.lamp", image: "l.png" },
+        ],
+      },
     );
     expect(m.card._lights[0]?.layer?.image).toBe("l.png");
   });
@@ -205,7 +211,11 @@ describe("a thing that must stay on (tap turn-on)", () => {
   ];
 
   async function setup(state: string) {
-    const m = await mount(tabOf(items), { "switch.a": state, "switch.b": state, "switch.c": state });
+    const m = await mount(tabOf(items), {
+      "switch.a": state,
+      "switch.b": state,
+      "switch.c": state,
+    });
     const win = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
     const history = vi.spyOn(m.card, "_openHistory").mockResolvedValue();
     const device = vi.spyOn(m.card, "_openDevice").mockReturnValue();

@@ -55,7 +55,12 @@ function busy(): Record<string, StateEntry> {
     [RECEIVER]: ["on", { ...h[RECEIVER]?.[1], source: "Spotify" }],
     [SP_SAM]: [
       "playing",
-      { friendly_name: "Spotify Sam", source: "Receiver Living", media_title: "Slow Song", media_artist: "Singer" },
+      {
+        friendly_name: "Spotify Sam",
+        source: "Receiver Living",
+        media_title: "Slow Song",
+        media_artist: "Singer",
+      },
     ],
   };
 }

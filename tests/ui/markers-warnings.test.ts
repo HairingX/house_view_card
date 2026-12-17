@@ -36,7 +36,10 @@ async function house(
   states: Record<string, StateSpec> = STATES,
   more: Record<string, unknown> = {},
 ) {
-  const m = await mount({ ...tabOf(ITEMS), warnings: { rules }, ui: { warnings: ui }, ...more }, states);
+  const m = await mount(
+    { ...tabOf(ITEMS), warnings: { rules }, ui: { warnings: ui }, ...more },
+    states,
+  );
   return m;
 }
 
@@ -119,7 +122,10 @@ describe("the warnings at the side", () => {
 
   it("colour the markers they are about: red for critical, yellow for the rest", async () => {
     const m = await mount(
-      { ...tabOf([...ITEMS, { type: "cover_room", id: "living", at: [0.9, 0.1] }]), warnings: [PUMP, TANK] },
+      {
+        ...tabOf([...ITEMS, { type: "cover_room", id: "living", at: [0.9, 0.1] }]),
+        warnings: [PUMP, TANK],
+      },
       STATES,
     );
     const [pump, tank, calm] = findAll(m.card, "button.ent");
@@ -140,9 +146,13 @@ describe("the warnings at the side", () => {
   });
 
   it("are drawn when a rule's time has come", async () => {
-    const m = await house([{ ...TANK, entity: "switch.pump", below: undefined, for: 5 }], {}, {
-      "switch.pump": "on",
-    });
+    const m = await house(
+      [{ ...TANK, entity: "switch.pump", below: undefined, for: 5 }],
+      {},
+      {
+        "switch.pump": "on",
+      },
+    );
     vi.useFakeTimers({ now: Date.parse("2026-01-01T00:02:00Z") });
     wide(m.card);
     expect(findAll(m.card, ".warn .txt")).toHaveLength(0);
@@ -195,7 +205,10 @@ describe("a warning tapped", () => {
     const m = await mount(
       {
         ...tabOf([...ITEMS, { type: "waste", at: [0.9, 0.9], bins: ["sensor.bin"] }]),
-        warnings: [{ ...HEATER, at: undefined }, { ...TANK, at: undefined }],
+        warnings: [
+          { ...HEATER, at: undefined },
+          { ...TANK, at: undefined },
+        ],
       },
       { ...STATES, "sensor.bin": "1" },
     );
@@ -289,7 +302,11 @@ describe("the done switch of a warning", () => {
     b.click();
     expect(ok).toHaveBeenCalledWith(b);
     expect(m.hass.calls).toEqual([
-      { domain: "input_boolean", service: "turn_on", data: { entity_id: "input_boolean.heater_done" } },
+      {
+        domain: "input_boolean",
+        service: "turn_on",
+        data: { entity_id: "input_boolean.heater_done" },
+      },
     ]);
     vi.advanceTimersByTime(699);
     expect(findAll(m.card, ".sheet")).toHaveLength(1);
@@ -384,7 +401,10 @@ describe("a room's warnings", () => {
     const first = find(card, ".rpanel .rwarn .warnall button");
     card._renderRoomWarn0();
     expect(find(card, ".rpanel .rwarn .warnall button")).toBe(first);
-    give({ "switch.fridge": "on", "sensor.fridge_temp": ["4", { friendly_name: "Fridge temperature" }] });
+    give({
+      "switch.fridge": "on",
+      "sensor.fridge_temp": ["4", { friendly_name: "Fridge temperature" }],
+    });
     card._renderRoomWarn([
       ...card._warnList,
       { rank: 1, crit: true, icon: "mdi:alert", text: "Fridge warm", id: "sensor.fridge_temp" },

@@ -15,7 +15,13 @@ async function setup(
   charger: Readonly<Record<string, unknown>>,
   states: Readonly<Record<string, StateSpec>> = {},
   cars: readonly Readonly<Record<string, unknown>>[] = [CAR],
-): Promise<{ m: Mounted; card: Mounted["card"]; c: ReturnType<typeof ctx>["c"]; redraw: ReturnType<typeof ctx>["redraw"]; el: HTMLElement }> {
+): Promise<{
+  m: Mounted;
+  card: Mounted["card"];
+  c: ReturnType<typeof ctx>["c"];
+  redraw: ReturnType<typeof ctx>["redraw"];
+  el: HTMLElement;
+}> {
   const m = await mountEv({ charger, cars }, states);
   const { c, redraw } = ctx(m.card);
   return { m, card: m.card, c, redraw, el: host(m.card) };
@@ -149,7 +155,10 @@ describe("the charger's hero", () => {
   });
 
   it("has no Force and Pause without a force entity", async () => {
-    const { card, c, el } = await setup({ status: "sensor.wb_status" }, { "sensor.wb_status": "idle" });
+    const { card, c, el } = await setup(
+      { status: "sensor.wb_status" },
+      { "sensor.wb_status": "idle" },
+    );
     run(card._evPartCharger(c, el));
     expect(q(el, ".evovr").hidden).toBe(true);
     expect(text(el, ".why")).toBe("");
@@ -187,7 +196,11 @@ describe("this session", () => {
       ],
     ]);
     expect(q(el, ".evsess").hidden).toBe(false);
-    m.set({ "sensor.wb_status": "charging", "sensor.wb_start": "soon", "sensor.wb_start_cost": "x" });
+    m.set({
+      "sensor.wb_status": "charging",
+      "sensor.wb_start": "soon",
+      "sensor.wb_start_cost": "x",
+    });
     draw();
     expect(el.querySelectorAll(".evt b")[1]?.textContent).toBe("–");
     expect(el.querySelectorAll(".evt b")[2]?.textContent).toBe("–");
@@ -197,7 +210,10 @@ describe("this session", () => {
   });
 
   it("shows no start without a start entity", async () => {
-    const { card, c, el } = await setup({ status: "sensor.wb_status" }, { "sensor.wb_status": "charging" });
+    const { card, c, el } = await setup(
+      { status: "sensor.wb_status" },
+      { "sensor.wb_status": "charging" },
+    );
     run(card._evPartSession(c, el));
     expect([...el.querySelectorAll(".evt b")].map((b) => b.textContent)).toEqual(["–", "–", "–"]);
   });
@@ -214,12 +230,32 @@ describe("this session", () => {
 describe("the price block", () => {
   it("uses the block's own sensor and unit, and the cheapest window only with cars", async () => {
     const { card, c, el, redraw } = await setup(CHARGER, {}, [CAR]);
-    card._config = { ...card._config, ev: { title: null, picture: undefined, ...card._config.ev, charger: CHARGER, cars: [CAR], prices: { entity: "sensor.price", unit: "kr" } } };
+    card._config = {
+      ...card._config,
+      ev: {
+        title: null,
+        picture: undefined,
+        ...card._config.ev,
+        charger: CHARGER,
+        cars: [CAR],
+        prices: { entity: "sensor.price", unit: "kr" },
+      },
+    };
     const prices = vi.spyOn(card, "_evPrices").mockReturnValue(() => undefined);
     card._evPartPrices(c, el, {});
-    expect(prices).toHaveBeenLastCalledWith(el, expect.any(Function), { entity: "sensor.price", unit: "kr" }, true);
+    expect(prices).toHaveBeenLastCalledWith(
+      el,
+      expect.any(Function),
+      { entity: "sensor.price", unit: "kr" },
+      true,
+    );
     card._evPartPrices(c, el, { entity: "sensor.other", unit: "€", cheapest: false });
-    expect(prices).toHaveBeenLastCalledWith(el, expect.any(Function), { entity: "sensor.other", unit: "€" }, false);
+    expect(prices).toHaveBeenLastCalledWith(
+      el,
+      expect.any(Function),
+      { entity: "sensor.other", unit: "€" },
+      false,
+    );
     const again = prices.mock.lastCall?.[1];
     again?.();
     expect(redraw).toHaveBeenCalledTimes(1);
@@ -231,7 +267,12 @@ describe("the price block", () => {
     expect(card._evPartPrices(c, el, {})).toBeNull();
     expect(prices).not.toHaveBeenCalled();
     card._evPartPrices(c, el, { entity: "sensor.price" });
-    expect(prices).toHaveBeenLastCalledWith(el, expect.any(Function), { entity: "sensor.price" }, false);
+    expect(prices).toHaveBeenLastCalledWith(
+      el,
+      expect.any(Function),
+      { entity: "sensor.price" },
+      false,
+    );
   });
 
   it("draws nothing without ev: and no block sensor", async () => {
@@ -293,7 +334,9 @@ describe("the charge mode", () => {
       MODE_STATES,
     );
     run(card._evPartMode(c, el));
-    expect([...el.querySelectorAll<HTMLButtonElement>(".seg button")].filter((b) => !b.hidden)).toEqual([]);
+    expect(
+      [...el.querySelectorAll<HTMLButtonElement>(".seg button")].filter((b) => !b.hidden),
+    ).toEqual([]);
     expect(q(el, ".card").classList.contains("none")).toBe(true);
   });
 
@@ -319,7 +362,9 @@ describe("the charge mode", () => {
     expect(q(el, ".evmc").classList.contains("over")).toBe(false);
     // Force already ended: only the mode
     q(el, '[data-m="price"]').click();
-    expect(calls(m).slice(3)).toEqual([["select", "select_option", { entity_id: "select.wb_mode", option: "4" }]]);
+    expect(calls(m).slice(3)).toEqual([
+      ["select", "select_option", { entity_id: "select.wb_mode", option: "4" }],
+    ]);
     // a mode it does not have, or one to come, does nothing
     q(el, '[data-m="auto"]').click();
     expect(calls(m)).toHaveLength(4);
@@ -348,11 +393,15 @@ describe("the charge mode", () => {
     const { m, card, c, el } = await setup({ ...MODE, ready_energy_write: false }, MODE_STATES);
     run(card._evPartMode(c, el));
     q(el, '[data-m="ready"]').click();
-    expect(calls(m)).toEqual([["select", "select_option", { entity_id: "select.wb_mode", option: "5" }]]);
+    expect(calls(m)).toEqual([
+      ["select", "select_option", { entity_id: "select.wb_mode", option: "5" }],
+    ]);
     const full = await setup(MODE, { ...MODE_STATES, "sensor.zoe_battery": "90" });
     run(full.card._evPartMode(full.c, full.el));
     q(full.el, '[data-m="ready"]').click();
-    expect(calls(full.m)).toEqual([["select", "select_option", { entity_id: "select.wb_mode", option: "5" }]]);
+    expect(calls(full.m)).toEqual([
+      ["select", "select_option", { entity_id: "select.wb_mode", option: "5" }],
+    ]);
   });
 
   it("charges Ready by to the override, else to the daily target", async () => {
@@ -362,11 +411,22 @@ describe("the charge mode", () => {
     );
     run(ov.card._evPartMode(ov.c, ov.el));
     q(ov.el, '[data-m="ready"]').click();
-    expect(calls(ov.m)[0]).toEqual(["number", "set_value", { entity_id: "number.wb_energy", value: 10 }]);
-    const daily = await setup({ ...MODE, ready_target: "number.wb_daily" }, { ...MODE_STATES, "number.wb_daily": "70" });
+    expect(calls(ov.m)[0]).toEqual([
+      "number",
+      "set_value",
+      { entity_id: "number.wb_energy", value: 10 },
+    ]);
+    const daily = await setup(
+      { ...MODE, ready_target: "number.wb_daily" },
+      { ...MODE_STATES, "number.wb_daily": "70" },
+    );
     run(daily.card._evPartMode(daily.c, daily.el));
     q(daily.el, '[data-m="ready"]').click();
-    expect(calls(daily.m)[0]).toEqual(["number", "set_value", { entity_id: "number.wb_energy", value: 15 }]);
+    expect(calls(daily.m)[0]).toEqual([
+      "number",
+      "set_value",
+      { entity_id: "number.wb_energy", value: 15 },
+    ]);
   });
 
   it("shows the ready time and the price limit, and sets them", async () => {
@@ -381,7 +441,11 @@ describe("the charge mode", () => {
     expect(text(el, ".mpu")).toBe("kr/kWh");
     rt.value = "06:15";
     rt.dispatchEvent(new Event("change"));
-    expect(calls(m)[0]).toEqual(["time", "set_value", { entity_id: "time.wb_ready", time: "06:15:00" }]);
+    expect(calls(m)[0]).toEqual([
+      "time",
+      "set_value",
+      { entity_id: "time.wb_ready", time: "06:15:00" },
+    ]);
     expect(redraw).toHaveBeenCalled();
     draw();
     // the charger has not said it yet: the time chosen stays
@@ -414,7 +478,11 @@ describe("the charge mode", () => {
     const rt = q<HTMLInputElement>(el, ".rt");
     vi.spyOn(rt, "value", "get").mockReturnValue("6");
     rt.dispatchEvent(new Event("change"));
-    expect(calls(m)[0]).toEqual(["time", "set_value", { entity_id: "time.wb_ready", time: "06:00:00" }]);
+    expect(calls(m)[0]).toEqual([
+      "time",
+      "set_value",
+      { entity_id: "time.wb_ready", time: "06:00:00" },
+    ]);
   });
 
   it("keeps what is being typed", async () => {
@@ -452,7 +520,9 @@ describe("the charge mode", () => {
 
   it("points its notch at the mode chosen", async () => {
     const { card, c, el } = await setup(MODE, MODE_STATES);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
       return this.dataset.m ? new DOMRect(100, 0, 60, 30) : new DOMRect(20, 40, 300, 50);
     });
     run(card._evPartMode(c, el));
@@ -460,7 +530,10 @@ describe("the charge mode", () => {
   });
 
   it("dims while the charger cannot be reached", async () => {
-    const { card, c, el } = await setup(MODE, { ...MODE_STATES, "sensor.wb_status": "unavailable" });
+    const { card, c, el } = await setup(MODE, {
+      ...MODE_STATES,
+      "sensor.wb_status": "unavailable",
+    });
     run(card._evPartMode(c, el));
     expect(q(el, ".evmc").classList.contains("off")).toBe(true);
   });
@@ -478,7 +551,9 @@ describe("Charge to", () => {
     expect(q(el, ".rgo2").hidden).toBe(false);
     expect(q(el, ".rclr").hidden).toBe(true);
     q(el, '[data-d="1"]').click();
-    expect(calls(m)).toEqual([["number", "set_value", { entity_id: "number.wb_energy", value: 12.5 }]]);
+    expect(calls(m)).toEqual([
+      ["number", "set_value", { entity_id: "number.wb_energy", value: 12.5 }],
+    ]);
     expect(redraw).toHaveBeenCalledTimes(1);
     draw();
     // before the charger has the energy, the bar shows it
@@ -489,7 +564,10 @@ describe("Charge to", () => {
   });
 
   it("never steps below the battery, and does nothing off a step", async () => {
-    const { m, card, c, el } = await setup(MODE, { ...MODE_STATES, "number.wb_energy": ["0", { unit_of_measurement: "kWh" }] });
+    const { m, card, c, el } = await setup(MODE, {
+      ...MODE_STATES,
+      "number.wb_energy": ["0", { unit_of_measurement: "kWh" }],
+    });
     run(card._evPartMode(c, el));
     expect(text(el, ".rgv")).toBe("40 %");
     expect(q<HTMLButtonElement>(el, '[data-d="-1"]').disabled).toBe(true);
@@ -549,13 +627,22 @@ describe("Charge to", () => {
     });
     run(card._evPartMode(c, el));
     expect(text(el, ".rgv")).toBe("90 %");
-    expect(text(el, ".rsum")).toBe(`25.0 kWh · ${card._dur((25 / 11) * 60)} · the car stops at its limit`);
-    expect([...el.querySelectorAll(".rk span")].map((x) => x.textContent)).toEqual(["40 %", "80 %"]);
+    expect(text(el, ".rsum")).toBe(
+      `25.0 kWh · ${card._dur((25 / 11) * 60)} · the car stops at its limit`,
+    );
+    expect([...el.querySelectorAll(".rk span")].map((x) => x.textContent)).toEqual([
+      "40 %",
+      "80 %",
+    ]);
     expect(q<HTMLButtonElement>(el, '[data-d="1"]').disabled).toBe(false);
   });
 });
 
-const OV = { ...MODE, ready_override: "number.wb_ov", ready_override_until: ["timer.wb_a", "timer.wb_b"] };
+const OV = {
+  ...MODE,
+  ready_override: "number.wb_ov",
+  ready_override_until: ["timer.wb_a", "timer.wb_b"],
+};
 
 describe("Charge to, overridden", () => {
   it("sets an override to what it aims at now, and goes back to automatic", async () => {
@@ -638,7 +725,10 @@ describe("Charge to, overridden", () => {
     clock(now);
     const at = (d: number, h: number): string => new Date(2026, 0, 10 + d, h, 0).toISOString();
     const hm = (d: number, h: number): string =>
-      new Date(2026, 0, 10 + d, h, 0).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      new Date(2026, 0, 10 + d, h, 0).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
     const states = (a: string, b: string): Readonly<Record<string, StateSpec>> => ({
       ...MODE_STATES,
       "number.wb_ov": "70",
@@ -662,7 +752,9 @@ describe("Charge to, overridden", () => {
     run(card._evPartMode(c, el));
     expect(text(el, ".rgs")).toBe("");
     q(el, '[data-d="1"]').click();
-    expect(calls(m)).toEqual([["number", "set_value", { entity_id: "number.wb_energy", value: 12.5 }]]);
+    expect(calls(m)).toEqual([
+      ["number", "set_value", { entity_id: "number.wb_energy", value: 12.5 }],
+    ]);
   });
 });
 
@@ -688,7 +780,11 @@ describe("Charge to's bar", () => {
   it("has no room for cheap power when topping up is off, or nothing to add", async () => {
     const { card, c, el } = await setup(
       { ...MODE, cheap_topup: "switch.wb_topup" },
-      { ...MODE_STATES, "switch.wb_topup": "off", "number.wb_energy": ["0.01", { unit_of_measurement: "kWh" }] },
+      {
+        ...MODE_STATES,
+        "switch.wb_topup": "off",
+        "number.wb_energy": ["0.01", { unit_of_measurement: "kWh" }],
+      },
     );
     run(card._evPartMode(c, el));
     expect(el.querySelector(".rc")).toBeNull();
@@ -704,7 +800,10 @@ describe("Charge to's bar", () => {
       "number.wb_energy": ["30", { unit_of_measurement: "kWh" }],
     });
     run(card._evPartMode(c, el));
-    expect([...el.querySelectorAll(".rk span")].map((x) => x.textContent)).toEqual(["40 %", "100 %"]);
+    expect([...el.querySelectorAll(".rk span")].map((x) => x.textContent)).toEqual([
+      "40 %",
+      "100 %",
+    ]);
     expect(text(el, ".rsum")).not.toContain("stops");
   });
 
@@ -725,7 +824,9 @@ describe("Charge to's bar", () => {
     expect(calls(m)).toEqual([]);
     m.set({ "number.zoe_target": "70" });
     draw();
-    expect(calls(m)).toEqual([["number", "set_value", { entity_id: "number.wb_energy", value: 15 }]]);
+    expect(calls(m)).toEqual([
+      ["number", "set_value", { entity_id: "number.wb_energy", value: 15 }],
+    ]);
   });
 
   it("leaves the charger's energy alone in another mode", async () => {
@@ -774,7 +875,13 @@ describe("the charging cost", () => {
     run(card._evPartCost(c, el));
     const d = q<HTMLDetailsElement>(el, ".evcost");
     expect(d.open).toBe(false);
-    expect([...el.querySelectorAll(".evt")].map((b) => [b.querySelector("small")?.textContent, b.querySelector("b")?.textContent, b.querySelector("span")?.textContent])).toEqual([
+    expect(
+      [...el.querySelectorAll(".evt")].map((b) => [
+        b.querySelector("small")?.textContent,
+        b.querySelector("b")?.textContent,
+        b.querySelector("span")?.textContent,
+      ]),
+    ).toEqual([
       ["This month", "132 DKK", "120 kWh · 1.1 DKK/kWh"],
       ["Total", "900 DKK", ""],
     ]);
@@ -787,7 +894,10 @@ describe("the charging cost", () => {
   });
 
   it("leaves out a price it does not have", async () => {
-    const { card, c, el } = await setup({ ...CHARGER, costs: COSTS }, { ...COST_STATES, "sensor.p_month": "" });
+    const { card, c, el } = await setup(
+      { ...CHARGER, costs: COSTS },
+      { ...COST_STATES, "sensor.p_month": "" },
+    );
     run(card._evPartCost(c, el));
     expect(el.querySelector(".evt span")?.textContent).toBe("120 kWh");
   });
@@ -813,7 +923,9 @@ describe("the charging cost", () => {
     });
     draw();
     const label = new Date(2025, 0, 1).toLocaleDateString([], { month: "short", year: "numeric" });
-    expect(el.querySelector(".evt span")?.textContent).toBe(`120 kWh · 1.1 DKK/kWh\n${label}: 1.45 DKK/kWh`);
+    expect(el.querySelector(".evt span")?.textContent).toBe(
+      `120 kWh · 1.1 DKK/kWh\n${label}: 1.45 DKK/kWh`,
+    );
     // asked once
     const d = q<HTMLDetailsElement>(el, ".evcost");
     d.dispatchEvent(new Event("toggle"));
@@ -823,7 +935,10 @@ describe("the charging cost", () => {
 
   it("takes the mean when the statistics have no state", async () => {
     const { m, card, c, el, redraw } = await setup({ ...CHARGER, costs: COSTS }, COST_STATES);
-    card._hass = { ...m.hass, callWS: vi.fn().mockResolvedValue({ "sensor.p_month": [{ mean: 0.9 }] }) };
+    card._hass = {
+      ...m.hass,
+      callWS: vi.fn().mockResolvedValue({ "sensor.p_month": [{ mean: 0.9 }] }),
+    };
     const draw = run(card._evPartCost(c, el));
     const d = q<HTMLDetailsElement>(el, ".evcost");
     d.open = true;
@@ -832,7 +947,9 @@ describe("the charging cost", () => {
       expect(redraw).toHaveBeenCalled();
     });
     draw();
-    expect(el.querySelector(".evt span")?.textContent).toContain(": 0.90 /kWh".replace(" /", " DKK/"));
+    expect(el.querySelector(".evt span")?.textContent).toContain(
+      ": 0.90 /kWh".replace(" /", " DKK/"),
+    );
   });
 
   it("shows nothing to compare with when the statistics have none, or fail", async () => {
@@ -1029,7 +1146,10 @@ const MORE = [
       ],
     },
   },
-  { title: "Empty phases", phases: { cols: ["L1"], rows: [{ label: "x", entities: ["sensor.none"] }] } },
+  {
+    title: "Empty phases",
+    phases: { cols: ["L1"], rows: [{ label: "x", entities: ["sensor.none"] }] },
+  },
   { title: "Empty", rows: ["sensor.none"] },
 ];
 
@@ -1058,9 +1178,9 @@ function words(span: Element | null): string {
 }
 
 describe("more about the charger", () => {
-  async function more(states: Readonly<Record<string, StateSpec>> = MORE_STATES): Promise<
-    Awaited<ReturnType<typeof setup>> & { draw: Redraw; det: HTMLDetailsElement }
-  > {
+  async function more(
+    states: Readonly<Record<string, StateSpec>> = MORE_STATES,
+  ): Promise<Awaited<ReturnType<typeof setup>> & { draw: Redraw; det: HTMLDetailsElement }> {
     const s = await setup({ status: "sensor.wb_status", more: MORE }, states);
     s.card._hass = {
       ...s.m.hass,
@@ -1091,8 +1211,14 @@ describe("more about the charger", () => {
     det.open = true;
     draw();
     expect([...el.querySelectorAll("h5")].map((h) => h.textContent)).toEqual(["Cable", "Phases"]);
-    const rows = [...el.querySelectorAll(".grp")[0]?.querySelectorAll(".r") ?? []];
-    expect(rows.map((r) => [r.className, words(r.querySelector("span")), r.querySelector("b")?.textContent])).toEqual([
+    const rows = [...(el.querySelectorAll(".grp")[0]?.querySelectorAll(".r") ?? [])];
+    expect(
+      rows.map((r) => [
+        r.className,
+        words(r.querySelector("span")),
+        r.querySelector("b")?.textContent,
+      ]),
+    ).toEqual([
       ["r", "Limit · Cable", "32 A"],
       ["r", "Limit · Max", "16 A"],
       ["r", "Limit · Mode", "eco"],
@@ -1101,10 +1227,14 @@ describe("more about the charger", () => {
       ["r w", "Cable", card._evVal("binary_sensor.wb_cable", "cable")],
       ["r w", "Lid", card._evVal("binary_sensor.wb_lid", "open")],
     ]);
-    expect(rows[4]?.querySelector(".sn")?.textContent).toBe(card._sinceText(card._st("lock.wb_cable")));
+    expect(rows[4]?.querySelector(".sn")?.textContent).toBe(
+      card._sinceText(card._st("lock.wb_cable")),
+    );
     expect(rows[3]?.querySelector(".sn")).toBeNull();
     const table = q(el, "table.evph");
-    expect([...table.querySelectorAll("tr")].map((r) => [...r.children].map((x) => x.textContent))).toEqual([
+    expect(
+      [...table.querySelectorAll("tr")].map((r) => [...r.children].map((x) => x.textContent)),
+    ).toEqual([
       ["", "L1", "L2"],
       ["Current", "16", "15"],
       ["Voltage", "230", ""],
@@ -1139,7 +1269,21 @@ describe("more about the charger", () => {
     draw();
     const rest = q<HTMLDetailsElement>(el, "details.rest");
     rest.open = true;
-    card._hass = { ...m.hass, states: { ...m.hass.states, "sensor.wb_zz": { ...m.hass.states["sensor.wb_zz"], state: "9", entity_id: "sensor.wb_zz", attributes: {}, last_changed: "", last_updated: "" } }, ...(card._hass?.entities ? { entities: card._hass.entities } : {}) };
+    card._hass = {
+      ...m.hass,
+      states: {
+        ...m.hass.states,
+        "sensor.wb_zz": {
+          ...m.hass.states["sensor.wb_zz"],
+          state: "9",
+          entity_id: "sensor.wb_zz",
+          attributes: {},
+          last_changed: "",
+          last_updated: "",
+        },
+      },
+      ...(card._hass?.entities ? { entities: card._hass.entities } : {}),
+    };
     draw();
     expect(q(el, "details.rest")).not.toBe(rest);
     expect(card._evRestOpen).toBe(true);

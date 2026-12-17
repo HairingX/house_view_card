@@ -29,7 +29,10 @@ describe("a window that is not in the YAML", () => {
 
 describe("a window", () => {
   it("is titled by its title, else by its name, with its style added once", async () => {
-    const { card, q } = await open({ w: { title: "Washer", picture: "mdi:washing-machine" }, v: {} });
+    const { card, q } = await open({
+      w: { title: "Washer", picture: "mdi:washing-machine" },
+      v: {},
+    });
     expect(q("h3 > span").textContent).toBe("Washer");
     expect(q("h3 > span").classList.contains("wtt")).toBe(true);
     expect(q(".wtpic ha-icon").getAttribute("icon")).toBe("mdi:washing-machine");
@@ -111,11 +114,7 @@ describe("a window", () => {
     });
     const d = all("details.c9adv") as HTMLDetailsElement[];
     expect(d.map((e) => e.open)).toEqual([false, true, false]);
-    expect(d.map((e) => e.querySelector(".crl")?.textContent)).toEqual([
-      "Closed",
-      "Open",
-      "Never",
-    ]);
+    expect(d.map((e) => e.querySelector(".crl")?.textContent)).toEqual(["Closed", "Open", "Never"]);
     expect(d[2]?.parentElement?.closest(".c9adv")).toBeNull();
     expect(d[2]?.parentElement?.parentElement?.classList.contains("c9adv")).toBe(false);
     expect(d[1]?.querySelector(".cri")?.getAttribute("icon")).toBe("mdi:x");
@@ -190,7 +189,11 @@ describe("a window's status line", () => {
       action: "Start",
       tap: "switch.go",
     },
-    { conditions: [{ entity: "input_boolean.door", state: "on" }], text: "Door", value: "sensor.door" },
+    {
+      conditions: [{ entity: "input_boolean.door", state: "on" }],
+      text: "Door",
+      value: "sensor.door",
+    },
   ];
   const states = {
     "binary_sensor.alarm": "off",
@@ -473,7 +476,9 @@ describe("what the parts of a window use", () => {
   it("asks Home Assistant about a template, and draws again when its answer changes", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     let answer: ((m: unknown) => void) | undefined;
-    const subscribeMessage = vi.fn<(cb: (m: unknown) => void, msg: unknown) => Promise<() => undefined>>((cb) => {
+    const subscribeMessage = vi.fn<
+      (cb: (m: unknown) => void, msg: unknown) => Promise<() => undefined>
+    >((cb) => {
       answer = cb;
       return Promise.resolve(() => undefined);
     });
@@ -508,7 +513,9 @@ describe("what the parts of a window use", () => {
     const failing = vi.fn(() => Promise.reject(new Error("refused")));
     card._hass = fakeHass(
       {},
-      { connection: { subscribeMessage: failing, sendMessagePromise: () => Promise.resolve(null) } },
+      {
+        connection: { subscribeMessage: failing, sendMessagePromise: () => Promise.resolve(null) },
+      },
     );
     expect(c.holds([{ condition: "template", template: "{{ y }}" }], true)).toBe(false);
     await settle();
@@ -573,9 +580,7 @@ describe("what the parts of a window use", () => {
     expect(tint).toHaveBeenCalledTimes(2);
     expect(root.querySelector("[data-tint]")?.getAttribute("data-tint")).toBe("/local/t.svg");
     expect(root.querySelector('[data-pe="person.a"] img')?.getAttribute("src")).toBe("/a.png");
-    expect(root.querySelector('[data-pe="sensor.b"] ha-icon')?.getAttribute("icon")).toBe(
-      "mdi:b",
-    );
+    expect(root.querySelector('[data-pe="sensor.b"] ha-icon')?.getAttribute("icon")).toBe("mdi:b");
     expect(root.querySelector('[data-pe="sensor.c"] ha-icon')?.getAttribute("icon")).toBe(
       card._ic("no_icon"),
     );

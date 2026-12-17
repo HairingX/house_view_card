@@ -69,7 +69,13 @@ describe("a camera's tile", () => {
     const m = await mount(
       tabOf([
         { ...DOOR, name: "Front door", tile: { width: 30, aspect: "4:3" } },
-        { type: "camera", entity: "camera.yard", at: [0.1, 0.1], tile: { at: [0.2, 0.3] }, show_name: false },
+        {
+          type: "camera",
+          entity: "camera.yard",
+          at: [0.1, 0.1],
+          tile: { at: [0.2, 0.3] },
+          show_name: false,
+        },
       ]),
       STATES,
     );
@@ -178,7 +184,12 @@ describe("a camera's tile", () => {
   it("is left alone on another tab", async () => {
     pictures(null);
     const m = await mount(
-      { tabs: [{ id: "home", name: "Home", items: [] }, { id: "cams", name: "Cams", items: [DOOR] }] },
+      {
+        tabs: [
+          { id: "home", name: "Home", items: [] },
+          { id: "cams", name: "Cams", items: [DOOR] },
+        ],
+      },
       STATES,
     );
     m.card._startCams();
@@ -248,7 +259,10 @@ describe("a camera tapped", () => {
 
   it("keeps a format the YAML fixes, and the full camera's when it is closed before", async () => {
     pictures([4, 3]);
-    const fixed = await mount(tabOf([{ ...DOOR, full: "camera.yard", tile: { aspect: 2 } }]), STATES);
+    const fixed = await mount(
+      tabOf([{ ...DOOR, full: "camera.yard", tile: { aspect: 2 } }]),
+      STATES,
+    );
     tap(find(fixed.card, ".cam"));
     await settle();
     expect(fixed.card._camFullR).toBe(2);
@@ -300,7 +314,14 @@ describe("a camera's format", () => {
     const m = await mount(
       {
         tabs: [
-          { id: "home", name: "Home", items: [{ ...DOOR, entity: "camera.off" }, { ...DOOR, tile: { aspect: 1 } }] },
+          {
+            id: "home",
+            name: "Home",
+            items: [
+              { ...DOOR, entity: "camera.off" },
+              { ...DOOR, tile: { aspect: 1 } },
+            ],
+          },
           { id: "cams", name: "Cams", items: [{ ...DOOR, entity: "camera.yard" }] },
         ],
       },

@@ -77,8 +77,3 @@ export type MusicIcon = keyof typeof PATHS;
 export function icon(name: MusicIcon, size = 24): TemplateResult {
   return html`<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false"><path fill="currentColor" d="${PATHS[name]}"/></svg>`;
 }
-
-/** Whether the name is one of the Music page's icons. */
-export function isMusicIcon(name: string): name is MusicIcon {
-  return Object.hasOwn(PATHS, name);
-}

@@ -358,7 +358,13 @@ describe("the switches and group blocks", () => {
           ],
         },
       ],
-      { "switch.a": "on", "input_boolean.b": "off", "switch.c": "on", "switch.d": "on", "input_boolean.lock": "on" },
+      {
+        "switch.a": "on",
+        "input_boolean.b": "off",
+        "switch.c": "on",
+        "switch.d": "on",
+        "input_boolean.lock": "on",
+      },
     );
     vi.spyOn(w.card, "_sinceText").mockReturnValue("since 1 h");
     w.set({ "switch.a": ["on", { friendly_name: "A" }] });
@@ -370,7 +376,12 @@ describe("the switches and group blocks", () => {
       "switch.d",
     ]);
     expect(rows[0]?.querySelector(".sn")?.textContent).toBe("since 1 h");
-    expect(rows.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "true", "true"]);
+    expect(rows.map((r) => r.getAttribute("aria-checked"))).toEqual([
+      "true",
+      "false",
+      "true",
+      "true",
+    ]);
     expect(rows.map((r) => r.classList.contains("dis"))).toEqual([false, false, true, false]);
     expect(w.q(".wgrp .wbh").textContent).toBe("Program");
     for (const r of rows) r.click();
@@ -436,7 +447,9 @@ describe("the lamps block", () => {
     const { card } = await mountRooms(
       {
         ...CONFIG,
-        windows: { w: { blocks: [{ type: "lamps", room: "kitchen", entities: ["light.ceiling"] }] } },
+        windows: {
+          w: { blocks: [{ type: "lamps", room: "kitchen", entities: ["light.ceiling"] }] },
+        },
       },
       STATES,
       REGISTRIES,
@@ -446,8 +459,7 @@ describe("the lamps block", () => {
     await settle();
     const root = card.shadowRoot;
     const si = root?.querySelector(".lmpi ha-state-icon") as
-      | (HTMLElement & { stateObj?: unknown; hass?: unknown })
-      | null;
+      (HTMLElement & { stateObj?: unknown; hass?: unknown }) | null;
     expect(si?.stateObj).toBe(card._hass?.states["light.ceiling"]);
     expect(si?.hass).toBe(card._hass);
     const go = root?.querySelector<HTMLElement>(".lmpgo");
@@ -517,9 +529,12 @@ describe("the buttons block", () => {
 
 describe("the list block", () => {
   it("shows each entity's name and value, and a tap opens it", async () => {
-    const w = await win([{ type: "list", entities: [{ entity: "sensor.a", label: "A", icon: "mdi:a" }] }], {
-      "sensor.a": "on",
-    });
+    const w = await win(
+      [{ type: "list", entities: [{ entity: "sensor.a", label: "A", icon: "mdi:a" }] }],
+      {
+        "sensor.a": "on",
+      },
+    );
     vi.spyOn(w.card, "_fmtState").mockReturnValue("On");
     w.set({ "sensor.a": "on " });
     expect(w.q(".wlist .crl").textContent).toBe("A");
@@ -596,7 +611,11 @@ describe("the settings block", () => {
     expect(rows[5]?.querySelector(".crv")?.textContent).toMatch(/ago|\w/);
     const free = [...(rows[1]?.querySelectorAll<HTMLButtonElement>(".c7st") ?? [])];
     expect(free.map((b) => b.disabled)).toEqual([false, false]);
-    w.set({ "number.n": ["10", { min: 0, max: 10 }], "button.b": "unavailable", "switch.s": "unavailable" });
+    w.set({
+      "number.n": ["10", { min: 0, max: 10 }],
+      "button.b": "unavailable",
+      "switch.s": "unavailable",
+    });
     const n = [...(rows[0]?.querySelectorAll<HTMLButtonElement>(".c7st") ?? [])];
     expect(n.map((b) => b.disabled)).toEqual([false, true]);
     expect(rows[3]?.querySelector(".crv")?.textContent).toBe("Unavailable");

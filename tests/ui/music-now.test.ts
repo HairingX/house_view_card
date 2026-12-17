@@ -103,7 +103,11 @@ describe("Now playing on a tablet", () => {
     await tap(`#sheet [data-act="vup"][data-e="${LOUNGE}"]`);
     await tap(`#sheet [data-act="vdn"][data-e="${KITCHEN}"]`);
     await tap(`#sheet [data-act="mute"][data-e="${KITCHEN}"]`);
-    expect(sim.of("media_player.volume_set").map((d) => [d.entity_id, Number(d.volume_level).toFixed(2)])).toEqual([
+    expect(
+      sim
+        .of("media_player.volume_set")
+        .map((d) => [d.entity_id, Number(d.volume_level).toFixed(2)]),
+    ).toEqual([
       [LOUNGE, "0.52"],
       [KITCHEN, "0.28"],
     ]);
@@ -112,7 +116,9 @@ describe("Now playing on a tablet", () => {
     ]);
     sim.calls = [];
     await tap(`#sheet [data-act="gvup"]`);
-    const v = sim.of("media_player.volume_set").map((d) => Math.round(Number(d.volume_level) * 1000));
+    const v = sim
+      .of("media_player.volume_set")
+      .map((d) => Math.round(Number(d.volume_level) * 1000));
     expect(v).toEqual([294, 546]);
     sim.calls = [];
     await tap(`#sheet [data-act="gvdn"]`);
@@ -138,7 +144,10 @@ describe("Now playing on a tablet", () => {
 
   it("adds a room to the group; one in use asks first", async () => {
     const states = group();
-    states[PORCH] = ["playing", { ...room("Porch")[1], ...song("Other", "5"), group_members: [PORCH] }];
+    states[PORCH] = [
+      "playing",
+      { ...room("Porch")[1], ...song("Other", "5"), group_members: [PORCH] },
+    ];
     const { sim, tap, $, text } = await openMusic(MUSIC, states);
     await tap('#np [data-act="np"].npi');
     expect($(`#sheet [data-act="add"][data-e="${PORCH}"]`).getAttribute("aria-label")).toBe(
@@ -251,7 +260,11 @@ describe("Now playing on a tablet", () => {
     const ok = sim.answer;
     sim.answer = (m) =>
       m.type === "call_service"
-        ? { response: { [KITCHEN]: Array.from({ length: 70 }, (_, i) => ({ media_title: `S${String(i)}` })) } }
+        ? {
+            response: {
+              [KITCHEN]: Array.from({ length: 70 }, (_, i) => ({ media_title: `S${String(i)}` })),
+            },
+          }
         : ok(m);
     await tap('#np [data-act="np"].npi');
     await tap('#sheet [data-act="queue"]');
@@ -342,7 +355,10 @@ describe("Now playing on a tablet", () => {
 
   it("controls a speaker with its own volume, without a sleep timer or a queue", async () => {
     const states = house();
-    states[DEN] = ["playing", { friendly_name: "Den speaker", volume_level: 0.2, media_title: "Talk" }];
+    states[DEN] = [
+      "playing",
+      { friendly_name: "Den speaker", volume_level: 0.2, media_title: "Talk" },
+    ];
     states[DEN_MA] = [
       "playing",
       { app_id: "music_assistant", media_title: "Talk", media_duration: 100, media_position: 5 },
@@ -423,7 +439,10 @@ describe("Now playing on a tablet", () => {
 
   it("plays and pauses the stereo itself on the radio", async () => {
     const states = house();
-    states[RECEIVER] = ["playing", { ...states[RECEIVER]?.[1], source: "NET RADIO", media_title: "Radio One" }];
+    states[RECEIVER] = [
+      "playing",
+      { ...states[RECEIVER]?.[1], source: "NET RADIO", media_title: "Radio One" },
+    ];
     const { sim, tap, all, text } = await openMusic(MUSIC, states);
     await tap('#np [data-act="np"].npi');
     expect(all("#sheet .tr button")).toHaveLength(1);
@@ -434,7 +453,9 @@ describe("Now playing on a tablet", () => {
     await tap('#sheet [data-act="pp"]');
     expect(sim.of("media_player.media_play")).toEqual([{ entity_id: RECEIVER }]);
     await tap(`#sheet [data-act="mute"][data-e="${RECEIVER}"]`);
-    expect(sim.of("media_player.volume_mute")).toEqual([{ entity_id: RECEIVER, is_volume_muted: true }]);
+    expect(sim.of("media_player.volume_mute")).toEqual([
+      { entity_id: RECEIVER, is_volume_muted: true },
+    ]);
     expect(SP_ALEX).toBeTruthy();
   });
 

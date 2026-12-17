@@ -62,7 +62,9 @@ describe("Play music on a tablet", () => {
   it("plays a favourite in the chosen room, and shows it playing there", async () => {
     const { sim, tap, text } = await openMusic();
     await tap('#music [data-act="pfav"]');
-    expect(sim.of("media_player.select_source")).toEqual([{ entity_id: KITCHEN, source: "Morning Mix" }]);
+    expect(sim.of("media_player.select_source")).toEqual([
+      { entity_id: KITCHEN, source: "Morning Mix" },
+    ]);
     expect(text("#snack span")).toBe("Starting Morning Mix in Kitchen…");
     expect(text("#music .tile .ts")).toBe("Playing in Kitchen");
     expect(text("#list .grow.sel .gc")).toBe("Morning Mix");
@@ -176,8 +178,18 @@ describe("Play music on a tablet", () => {
 
   it("asks before it takes rooms someone else uses", async () => {
     const states = house();
-    states[LOUNGE] = ["playing", { ...room("Lounge")[1], ...song("Theirs", "5"), group_members: [LOUNGE] }];
-    states[PORCH] = ["playing", { ...room("Porch")[1], ...song("Radio X", "9", { media_content_id: "x-rincon-mp3radio:x" }), group_members: [PORCH] }];
+    states[LOUNGE] = [
+      "playing",
+      { ...room("Lounge")[1], ...song("Theirs", "5"), group_members: [LOUNGE] },
+    ];
+    states[PORCH] = [
+      "playing",
+      {
+        ...room("Porch")[1],
+        ...song("Radio X", "9", { media_content_id: "x-rincon-mp3radio:x" }),
+        group_members: [PORCH],
+      },
+    ];
     const { sim, tap, text, page } = await openMusic(MUSIC, states);
     await tap(`#list [data-g="${KITCHEN}"]`);
     expect(page.sel).toBe(KITCHEN);
@@ -268,7 +280,9 @@ describe("Play music on a tablet", () => {
     const { tap, text, sim } = await openMusic(MUSIC, states);
     expect(text('#music [data-t="stereo"] small')).toBe("· TV is using it");
     await tap('#music [data-act="ptarget"][data-t="stereo"]');
-    expect(text("#music .hint")).toBe("The TV is using the stereo. Its sound stops while music plays.");
+    expect(text("#music .hint")).toBe(
+      "The TV is using the stereo. Its sound stops while music plays.",
+    );
     sim.set(RECEIVER, "playing", { source: "Spotify" });
     sim.push();
     await flush();
@@ -302,7 +316,9 @@ describe("Play music on a tablet", () => {
     sim.set(DEN_MA, "unavailable");
     sim.push();
     await flush();
-    expect(text("#music .hint")).toBe("Music Assistant isn't answering. Spotify plays through Sonos meanwhile.");
+    expect(text("#music .hint")).toBe(
+      "Music Assistant isn't answering. Spotify plays through Sonos meanwhile.",
+    );
   });
 
   it("offers Spotify on Sonos only to the linked account when Music Assistant can't play there", async () => {
@@ -344,7 +360,8 @@ describe("Play music on a tablet", () => {
     const ok = sim.answer;
     sim.answer = (m) => {
       if (m.type === "auth/sign_path") throw new Error("no");
-      if (m.media_content_type === "favorites") return { children: [{ title: "Morning Mix", thumbnail: "/x.jpg", can_expand: false }] };
+      if (m.media_content_type === "favorites")
+        return { children: [{ title: "Morning Mix", thumbnail: "/x.jpg", can_expand: false }] };
       return ok(m);
     };
     await page._loadFav();
@@ -420,7 +437,10 @@ describe("Play music on a phone", () => {
     const gm = { group_members: [KITCHEN, LOUNGE] };
     const states = {
       ...house(),
-      [KITCHEN]: ["playing", { ...room("Kitchen")[1], ...song("Fast Car"), ...gm, is_volume_muted: true }] as const,
+      [KITCHEN]: [
+        "playing",
+        { ...room("Kitchen")[1], ...song("Fast Car"), ...gm, is_volume_muted: true },
+      ] as const,
       [LOUNGE]: ["playing", { ...room("Lounge")[1], ...gm, is_volume_muted: true }] as const,
     };
     const { tap, all, text, sim, $ } = await openMusic(MUSIC, states, { width: 400, height: 800 });
@@ -465,7 +485,10 @@ describe("Play music on a phone", () => {
 
   it("shows the stereo's Now playing as a phone shows it", async () => {
     const states = house();
-    states[RECEIVER] = ["playing", { ...states[RECEIVER]?.[1], source: "NET RADIO", media_title: "Radio One" }];
+    states[RECEIVER] = [
+      "playing",
+      { ...states[RECEIVER]?.[1], source: "NET RADIO", media_title: "Radio One" },
+    ];
     const { tap, $, all } = await openMusic(MUSIC, states, { width: 400, height: 800 });
     await tap('#np [data-act="np"].npi');
     expect($("#layer h1").textContent).toBe("Receiver");

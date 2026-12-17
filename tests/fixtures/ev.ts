@@ -67,7 +67,11 @@ export function host(card: HouseViewCard): HTMLElement {
 }
 
 /** The element the selector finds, or a failed test. */
-export function q<T extends Element = HTMLElement>(root: ParentNode, selector: string, type?: abstract new () => T): T {
+export function q<T extends Element = HTMLElement>(
+  root: ParentNode,
+  selector: string,
+  type?: abstract new () => T,
+): T {
   const el = root.querySelector<T>(selector);
   if (!el || (type && !(el instanceof type))) throw new Error(`no ${selector}`);
   return el;

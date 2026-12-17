@@ -36,7 +36,12 @@ export const FAVOURITES = ["Morning Mix", "Jazz FM", "Sam Hits", "Line-in"];
 /** `music:` for the house. */
 export const MUSIC: Record<string, unknown> = {
   back: "house",
-  rooms: [{ entity: KITCHEN, assistant: KITCHEN_MA }, LOUNGE, PORCH, { entity: STUDY, name: "Study" }],
+  rooms: [
+    { entity: KITCHEN, assistant: KITCHEN_MA },
+    LOUNGE,
+    PORCH,
+    { entity: STUDY, name: "Study" },
+  ],
   speakers: [{ entity: DEN, assistant: DEN_MA }, HALL],
   stereo: { entity: RECEIVER },
   people: [
@@ -105,7 +110,10 @@ export function house(): Record<string, StateEntry> {
     ],
     [ALEX]: ["home", { friendly_name: "Alex", user_id: "u-alex" }],
     [SAM]: ["home", { friendly_name: "Sam", user_id: "u-sam", entity_picture: "/sam.png" }],
-    [SP_ALEX]: ["idle", { friendly_name: "Spotify Alex", source_list: ["Phone", "Receiver Living"] }],
+    [SP_ALEX]: [
+      "idle",
+      { friendly_name: "Spotify Alex", source_list: ["Phone", "Receiver Living"] },
+    ],
     [SP_SAM]: ["idle", { friendly_name: "Spotify Sam", source_list: ["Phone"] }],
   };
 }
@@ -200,7 +208,12 @@ function ids(v: unknown): string[] {
 }
 
 /** What the players do when they are asked. */
-function play(sim: Sim, domain: string, service: string, data: Readonly<Record<string, unknown>>): void {
+function play(
+  sim: Sim,
+  domain: string,
+  service: string,
+  data: Readonly<Record<string, unknown>>,
+): void {
   const A = (id: string): Readonly<Record<string, unknown>> => sim.states[id]?.attributes ?? {};
   const st = (id: string): string => sim.states[id]?.state ?? "";
   for (const id of ids(data.entity_id)) {
@@ -302,8 +315,18 @@ function defaultAnswer(msg: HassMessage): unknown {
   if (msg.media_content_type === "favorites")
     return {
       children: [
-        { title: "Playlists", can_expand: true, media_content_id: "FV:2", media_content_type: "favorites_folder" },
-        { title: "Radio", can_expand: true, media_content_id: "x-audioBroadcast", media_content_type: "favorites_folder" },
+        {
+          title: "Playlists",
+          can_expand: true,
+          media_content_id: "FV:2",
+          media_content_type: "favorites_folder",
+        },
+        {
+          title: "Radio",
+          can_expand: true,
+          media_content_id: "x-audioBroadcast",
+          media_content_type: "favorites_folder",
+        },
         { title: "Sam Hits", can_expand: false, thumbnail: "https://example.com/sam.jpg" },
       ],
     };
@@ -344,9 +367,25 @@ export function spotifyItems(id: string): Record<string, unknown>[] {
       },
     ];
   return [
-    { title: "Song A", media_content_id: "spotify:track:a", media_content_type: "spotify://track", can_play: true },
-    { title: "Song B", media_content_id: "spotify:track:b", media_content_type: "spotify://track", can_play: true },
-    { title: "An album", media_content_id: "spotify:album:c", media_content_type: "spotify://album", can_play: true, can_expand: true },
+    {
+      title: "Song A",
+      media_content_id: "spotify:track:a",
+      media_content_type: "spotify://track",
+      can_play: true,
+    },
+    {
+      title: "Song B",
+      media_content_id: "spotify:track:b",
+      media_content_type: "spotify://track",
+      can_play: true,
+    },
+    {
+      title: "An album",
+      media_content_id: "spotify:album:c",
+      media_content_type: "spotify://album",
+      can_play: true,
+      can_expand: true,
+    },
   ];
 }
 
@@ -384,7 +423,12 @@ export function screen(width: number, height: number): void {
 export async function openMusic(
   music: Readonly<Record<string, unknown>> = MUSIC,
   states: Readonly<Record<string, StateEntry>> = house(),
-  { width = 1280, height = 800, idle = 300, before }: {
+  {
+    width = 1280,
+    height = 800,
+    idle = 300,
+    before,
+  }: {
     width?: number;
     height?: number;
     idle?: number;
@@ -392,9 +436,16 @@ export async function openMusic(
   } = {},
 ): Promise<Opened> {
   screen(width, height);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    () => ({ x: 0, y: 0, top: 0, left: 0, right: size.width, bottom: size.height, ...size, toJSON: () => ({}) }),
-  );
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({
+    x: 0,
+    y: 0,
+    top: 0,
+    left: 0,
+    right: size.width,
+    bottom: size.height,
+    ...size,
+    toJSON: () => ({}),
+  }));
   vi.stubGlobal(
     "ResizeObserver",
     class {

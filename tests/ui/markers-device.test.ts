@@ -54,7 +54,8 @@ function rows(card: Parameters<typeof find>[0]): Record<string, HTMLElement> {
 
 /** What the key function of a window's options gives, or null without one. */
 function keyOf(o: unknown): unknown {
-  if (typeof o !== "object" || o === null || !("key" in o) || typeof o.key !== "function") return null;
+  if (typeof o !== "object" || o === null || !("key" in o) || typeof o.key !== "function")
+    return null;
   return Reflect.apply(o.key, o, []) as unknown;
 }
 

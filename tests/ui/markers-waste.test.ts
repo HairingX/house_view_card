@@ -120,7 +120,11 @@ describe("the bins' window", () => {
     const ok = vi.spyOn(m.card, "_ok");
     for (const b of findAll(m.card, ".bins .tg")) b.click();
     expect(m.hass.calls).toEqual([
-      { domain: "input_boolean", service: "turn_on", data: { entity_id: "input_boolean.paper_out" } },
+      {
+        domain: "input_boolean",
+        service: "turn_on",
+        data: { entity_id: "input_boolean.paper_out" },
+      },
       {
         domain: "input_datetime",
         service: "set_datetime",

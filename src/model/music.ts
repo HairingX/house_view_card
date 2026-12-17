@@ -168,13 +168,13 @@ const RADIO = /^(x-sonosapi-(stream|radio|hls)|x-rincon-mp3radio|aac:|hls-radio|
 export const OFF = ["off", "standby", "unavailable", "unknown"];
 
 /** The Spotify library's folders offered: id, name, icon. */
-export const SP_CATS: readonly (readonly [string, string, string])[] = [
+export const SP_CATS = [
   ["current_user_playlists", "Playlists", "tile"],
   ["current_user_saved_tracks", "Liked songs", "heart"],
   ["current_user_recently_played", "Recently played", "history"],
   ["current_user_saved_albums", "Albums", "album"],
   ["current_user_top_tracks", "Top tracks", "star"],
-];
+] as const;
 
 /** The Spotify folder of liked songs. */
 export const LIKED = "current_user_saved_tracks";

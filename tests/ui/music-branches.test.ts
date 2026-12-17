@@ -248,8 +248,6 @@ describe("a page that has no Home Assistant yet", () => {
     const page = new MusicPage(host, { music: o.page.cfg });
     page._act("pp", { g: KITCHEN });
     page._stopAll();
-    page._newPl();
-    page._syncPl();
     page._positions();
     page._tick();
     page._started(KITCHEN, "x");

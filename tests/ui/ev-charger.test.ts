@@ -67,7 +67,10 @@ describe("the charger's marker", () => {
   it("says what a finished session gave", async () => {
     const { card } = await mountEv(
       { charger: { status: "sensor.wb_status", session_energy: "sensor.wb_session" }, cars: [] },
-      { "sensor.wb_status": "complete", "sensor.wb_session": ["12.5", { unit_of_measurement: "kWh" }] },
+      {
+        "sensor.wb_status": "complete",
+        "sensor.wb_session": ["12.5", { unit_of_measurement: "kWh" }],
+      },
       [{ type: "ev", show: "charger", at }],
     );
     const m = card._evs[0];
@@ -89,7 +92,10 @@ describe("the charger's marker", () => {
   it("shows the next day's prices as tiny bars while idle, when asked", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 0, 10, 12, 0));
-    const hour = (h: number, p: number) => ({ hour: new Date(2026, 0, 10, h).toISOString(), price: p });
+    const hour = (h: number, p: number) => ({
+      hour: new Date(2026, 0, 10, h).toISOString(),
+      price: p,
+    });
     const today = [12, 13, 14, 15, 16, 17, 18, 19].map((h, i) => hour(h, 1 + i / 10));
     const { card, set } = await mountEv(
       { charger: { status: "sensor.wb_status" }, cars: [], prices: { entity: "sensor.price" } },
@@ -109,7 +115,9 @@ describe("the charger's marker", () => {
     card._drawEvs();
     expect(q(lab, ".evspk")).toBe(spark);
     // other prices: drawn anew
-    set({ "sensor.price": ["1.2", { raw_today: today.map((x, i) => ({ ...x, price: 3 - i / 5 })) }] });
+    set({
+      "sensor.price": ["1.2", { raw_today: today.map((x, i) => ({ ...x, price: 3 - i / 5 })) }],
+    });
     expect(q(lab, ".evspk")).not.toBe(spark);
     expect(lab.querySelectorAll(".evspk")).toHaveLength(1);
     // no words while idle for idle: none
@@ -158,7 +166,11 @@ describe("the car's marker", () => {
     set({ "sensor.zoe_battery": "64", "binary_sensor.zoe_plugged": "on" });
     expect(m?.t.classList.contains("done")).toBe(true);
     expect(m?.ph?.textContent).toBe("212 km");
-    set({ "sensor.zoe_battery": "64", "binary_sensor.zoe_plugged": "off", "sensor.zoe_range": "x" });
+    set({
+      "sensor.zoe_battery": "64",
+      "binary_sensor.zoe_plugged": "off",
+      "sensor.zoe_range": "x",
+    });
     expect(m?.ph?.textContent).toBe("");
     set({ "sensor.zoe_battery": "unavailable" });
     expect(m?.v.textContent).toBe("–");
@@ -171,8 +183,14 @@ describe("the car's marker", () => {
   it("lies in the roof along the car, its colour by the battery", async () => {
     // happy-dom drops a max() of container units, so the size is read where it is set
     const sizes: string[] = [];
-    const original = Object.defineProperty({}, "style", Object.getOwnPropertyDescriptor(HTMLElement.prototype, "style") ?? {});
-    vi.spyOn(HTMLElement.prototype, "style", "get").mockImplementation(function (this: HTMLElement) {
+    const original = Object.defineProperty(
+      {},
+      "style",
+      Object.getOwnPropertyDescriptor(HTMLElement.prototype, "style") ?? {},
+    );
+    vi.spyOn(HTMLElement.prototype, "style", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
       const real: unknown = Reflect.get(original, "style", this);
       if (!(real instanceof CSSStyleDeclaration)) throw new Error("no style");
       return new Proxy(real, {
@@ -182,19 +200,31 @@ describe("the car's marker", () => {
         },
         get(o, k) {
           const x: unknown = Reflect.get(o, k);
-          return typeof x === "function" ? (...a: unknown[]): unknown => Reflect.apply(x, o, a) as unknown : x;
+          return typeof x === "function"
+            ? (...a: unknown[]): unknown => Reflect.apply(x, o, a) as unknown
+            : x;
         },
       });
     });
-    const { card, set } = await mountEv({ charger: CHARGER, cars: [CAR, { battery: "sensor.b2" }] }, {}, [
-      { type: "ev", show: "car", car: 0, style: "roof", at, heading: 180, size: 2 },
-      { type: "ev", show: "car", car: 1, style: "roof", at, size: 0 },
-      { type: "ev", show: "car", car: 5, style: "roof", at },
-    ]);
+    const { card, set } = await mountEv(
+      { charger: CHARGER, cars: [CAR, { battery: "sensor.b2" }] },
+      {},
+      [
+        { type: "ev", show: "car", car: 0, style: "roof", at, heading: 180, size: 2 },
+        { type: "ev", show: "car", car: 1, style: "roof", at, size: 0 },
+        { type: "ev", show: "car", car: 5, style: "roof", at },
+      ],
+    );
     const [a, b, gone] = card._evs;
     // heading 180 points left on the plan: turned round, so the text reads left to right
-    expect(a?.t.style.transform).toMatch(/^matrix\(1\.0000, 0\.0000, -?0\.0000, 0\.6000, 0, 0\) translate/);
-    expect(sizes.slice(0, 3)).toEqual(["max(9px, 200.000cqw)", "max(9px, 55.000cqw)", "max(9px, 55.000cqw)"]);
+    expect(a?.t.style.transform).toMatch(
+      /^matrix\(1\.0000, 0\.0000, -?0\.0000, 0\.6000, 0, 0\) translate/,
+    );
+    expect(sizes.slice(0, 3)).toEqual([
+      "max(9px, 200.000cqw)",
+      "max(9px, 55.000cqw)",
+      "max(9px, 55.000cqw)",
+    ]);
     expect(a?.t.className).toMatch(/\bna\b/);
     expect(a?.t.title).toBe("Zoe · –");
     expect(b?.t.title).toBe(" · –");
@@ -222,11 +252,24 @@ describe("the car's marker", () => {
   it("follows the house pack's projection", async () => {
     const { mount } = await import("../fixtures/card.ts");
     const { card } = await mount(
-      { tabs: [{ id: "a", items: [{ type: "ev", show: "car", car: 0, style: "roof", at, heading: 90 }] }], ev: { cars: [CAR] } },
+      {
+        tabs: [
+          { id: "a", items: [{ type: "ev", show: "car", car: 0, style: "roof", at, heading: 90 }] },
+        ],
+        ev: { cars: [CAR] },
+      },
       {},
-      { day: "d.jpg", width: 1000, height: 1000, lights: [], projection: { ux: 0, uy: 1, vx: 1, vy: 0 } },
+      {
+        day: "d.jpg",
+        width: 1000,
+        height: 1000,
+        lights: [],
+        projection: { ux: 0, uy: 1, vx: 1, vy: 0 },
+      },
     );
-    expect(card._evs[0]?.t.style.transform).toMatch(/^matrix\(1\.0000, 0\.0000, -?0\.0000, 1\.0000, 0, 0\)/);
+    expect(card._evs[0]?.t.style.transform).toMatch(
+      /^matrix\(1\.0000, 0\.0000, -?0\.0000, 1\.0000, 0, 0\)/,
+    );
   });
 
   it("is a charger marker unless it shows a car, whatever its style", async () => {
@@ -241,7 +284,9 @@ describe("the car's marker", () => {
 
   it("draws nothing without ev:", async () => {
     const { mount } = await import("../fixtures/card.ts");
-    const { card } = await mount({ tabs: [{ id: "a", items: [{ type: "ev", show: "car", car: 0, at }] }] });
+    const { card } = await mount({
+      tabs: [{ id: "a", items: [{ type: "ev", show: "car", car: 0, at }] }],
+    });
     expect(card._evs[0]?.v.textContent).toBe("–");
     expect(card._evWindow()).toEqual({});
     expect(card._evCar(0)).toBeUndefined();
@@ -255,7 +300,10 @@ describe("the car's marker", () => {
 
 describe("the charging window", () => {
   it("opens on the tab asked for, its address under ev:", async () => {
-    const { card } = await mountEv({ charger: CHARGER, cars: [CAR] }, { "sensor.zoe_battery": "40" });
+    const { card } = await mountEv(
+      { charger: CHARGER, cars: [CAR] },
+      { "sensor.zoe_battery": "40" },
+    );
     await card._evSheet(0);
     expect(card._sheetKey).toBe("ev:0");
     expect(card._sheetEl?.querySelector(".box")?.classList.contains("evx")).toBe(true);
@@ -306,12 +354,20 @@ describe("the charging window", () => {
     const { card: withCar } = await mountEv({ cars: [CAR] });
     const own = vi.spyOn(withCar, "_evCarPane").mockReturnValue(() => undefined);
     withCar._evParts().blocks.car?.(ctx(withCar).c, host(withCar), {});
-    expect(own).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ name: "Zoe" }), 0);
+    expect(own).toHaveBeenCalledWith(
+      expect.any(HTMLElement),
+      expect.objectContaining({ name: "Zoe" }),
+      0,
+    );
     expect(pane).not.toHaveBeenCalled();
   });
 
   it("builds every charger part from its block", async () => {
-    const { card } = await mountEv({ charger: CHARGER, cars: [CAR], prices: { entity: "sensor.price" } });
+    const { card } = await mountEv({
+      charger: CHARGER,
+      cars: [CAR],
+      prices: { entity: "sensor.price" },
+    });
     const names = [
       "_evPartCharger",
       "_evPartSession",
@@ -325,7 +381,14 @@ describe("the charging window", () => {
     const { heroes, blocks } = card._evParts();
     const { c } = ctx(card);
     heroes.charger?.(c, host(card), {});
-    for (const b of ["charger_session", "prices", "charge_mode", "charging_cost", "charger_settings", "charger_more"])
+    for (const b of [
+      "charger_session",
+      "prices",
+      "charge_mode",
+      "charging_cost",
+      "charger_settings",
+      "charger_more",
+    ])
       blocks[b]?.(c, host(card), {});
     for (const s of spies) expect(s).toHaveBeenCalledTimes(1);
   });
@@ -347,7 +410,11 @@ describe("a tile", () => {
     b.click();
     expect(info).toHaveBeenCalledWith("sensor.e");
     set("", undefined, "");
-    expect([q(b, "b").textContent, q(b, "span").textContent, b.className]).toEqual(["–", "", "evt"]);
+    expect([q(b, "b").textContent, q(b, "span").textContent, b.className]).toEqual([
+      "–",
+      "",
+      "evt",
+    ]);
     set(undefined, "x", "hot");
     expect(b.className).toBe("evt hot");
     card._evTile(box, "Plain");
@@ -360,7 +427,10 @@ describe("a tile", () => {
 
 describe("what the card reads of the charger and the cars", () => {
   it("writes the ready time and the energy to their entities, and nothing without one", async () => {
-    const { card, hass } = await mountEv({ charger: CHARGER, cars: [CAR] }, { "time.wb_ready": "07:30:00" });
+    const { card, hass } = await mountEv(
+      { charger: CHARGER, cars: [CAR] },
+      { "time.wb_ready": "07:30:00" },
+    );
     expect(card._evMin("time.wb_ready")).toBe(450);
     card._evSetMin("time.wb_ready", 480);
     card._evSetMin(undefined, 480);
@@ -405,7 +475,12 @@ describe("what the card reads of the charger and the cars", () => {
 
   it("reads numbers in the profile's language", async () => {
     const { card } = await mountEv({ cars: [] });
-    card._hass = { ...card._hass, states: {}, locale: { language: "da" }, callService: () => undefined };
+    card._hass = {
+      ...card._hass,
+      states: {},
+      locale: { language: "da" },
+      callService: () => undefined,
+    };
     const { langOf, statesOf } = await import("../../src/ui/ev/charger.ts");
     expect(langOf(card)).toBe("da");
     card._hass = undefined;

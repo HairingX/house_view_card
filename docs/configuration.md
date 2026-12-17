@@ -239,11 +239,12 @@ An item's `type` follows from the entity's domain: `light`, `cover`, `camera` or
 - **`tap: window`** with **`window: <name>`** opens a window put together in the YAML (see _windows_ below).
 - **`tap: device`** opens a window with every value of the entity's device, without leaving the dashboard. The window is grouped: Controls (switches and lights switch with a tap, e.g. a tablet's screen), Commands (buttons, pressed with a tap; restart, reboot, reset and the like only with a hold), Status, and the device's settings and diagnostics folded away. Within a group the order goes by the kind of entity, never by its name. What you use most can be put first: `ui.device_first` lists entities that every device window shows at its top, in the order written, even a setting that would be folded away; the rest follow in their groups.
 
-  ````yaml
+  ```yaml
   ui:
     device_first: [switch.hall_tablet_screen, number.hall_tablet_brightness]
-  ``` Anything else opens its details with a tap, and a hold opens them for every row except those risky commands.
-  ````
+  ```
+
+  Anything else opens its details with a tap, and a hold opens them for every row except those risky commands.
 
 - **Tap:** toggles lights, switches, fans, covers and the like. It plays or pauses a media player, locks or unlocks a lock, activates a scene or script and presses a button. Anything else opens details. `tap: more-info` always opens details. A hold always opens details. `tap: none` only shows it: no tap and no hold, for what must never be turned off from the card (a fridge's plug) - with a critical warning for its off state, its marker turns red and pulses. `tap: turn-on`: it can be turned back on, never off (if the automation that should turn it on fails). Off, a tap turns it on; on, a tap or a hold shows its values - its `window:` when it has one, else its device's values where only what it reports opens its details (history, statistics) and nothing can be switched, set or run. HA's own dialog of it, which could turn it off, never opens.
 - **`history:`** (entities, each also `{ entity, label }`; or `{ entities, hours, periods }`) - a plug's power, say: a hold shows them over `hours:` (default 24; 1 for what changes by the minute, 168 for a week), shaded while the marker's entity was on, under its on/off and above all its device's values; `periods:` (hours, e.g. `[1, 24, 168]`) puts a choice of periods over the chart. So does a tap with `tap: device`, and a tap on a `tap: turn-on` one while it is on - there without its on/off, the times it was off shaded in red and listed (when, how long), and all its values only shown. Without it a hold opens HA's dialog.

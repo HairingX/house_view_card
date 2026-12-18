@@ -1,0 +1,140 @@
+/**
+ * The options a house pack may hold, and the keys in a configuration that are none of them.
+ *
+ * @packageDocumentation
+ */
+
+import { isYaml, type Yaml } from "../core/values.ts";
+
+/** What a value may hold: anything, a map of known keys, a list, or a map of free keys. */
+export type Shape = AnyShape | KeysShape | ListShape | MapShape;
+
+/** A value not looked into: a scalar, an entity, a template, or a map the card passes on. */
+export interface AnyShape {
+  readonly any: true;
+}
+
+/** A map of known keys; with `by`, which further keys it takes depends on one of its values. */
+export interface KeysShape {
+  readonly keys: Readonly<Record<string, Shape>>;
+  readonly by?: {
+    readonly key: string;
+    readonly shapes: Readonly<Record<string, KeysShape>>;
+  };
+  /** Old names of keys, and the name each has now. */
+  readonly renamed?: Readonly<Record<string, string>>;
+}
+
+/** A list of values of one shape; a single value stands for a list of one. */
+export interface ListShape {
+  readonly list: Shape;
+}
+
+/** A map whose keys are names the configuration chooses, each value of one shape. */
+export interface MapShape {
+  readonly map: Shape;
+}
+
+/** A key the card does not know. */
+export interface ConfigIssue {
+  /** Where the map holding it is, such as `tabs[0].items[3]`. */
+  readonly path: string;
+  readonly key: string;
+  /** The key meant, when one is near enough or the key was renamed. */
+  readonly hint?: string;
+  /** Whether the hint is the new name of a renamed key. */
+  readonly renamed?: boolean;
+}
+
+/** Anything. */
+export const ANY: AnyShape = { any: true };
+
+/** The number of letters added, removed, changed or swapped with the next to make one word the other. */
+export function distance(a: string, b: string): number {
+  // Indexes always lie inside the rows, so Number() only narrows the type.
+  let before: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const swap =
+        i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]
+          ? Number(before[j - 2]) + 1
+          : Infinity;
+      row[j] = Math.min(
+        Number(prev[j]) + 1,
+        Number(row[j - 1]) + 1,
+        Number(prev[j - 1]) + (a[i - 1] === b[j - 1] ? 0 : 1),
+        swap,
+      );
+    }
+    before = prev;
+    prev = row;
+  }
+  return Number(prev[b.length]);
+}
+
+/** The known key nearest to one not known: one change in a short word, two in a longer one. */
+export function nearest(key: string, known: readonly string[]): string | undefined {
+  const most = key.length > 5 ? 2 : 1;
+  let best: string | undefined;
+  let bestD = most + 1;
+  for (const k of known) {
+    const d = distance(key, k);
+    if (d < bestD) {
+      best = k;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+/** The keys a map of this shape may hold, with the given value of its `by` key. */
+function keysOf(shape: KeysShape, value: Yaml): Readonly<Record<string, Shape>> {
+  if (!shape.by) return shape.keys;
+  const kind = value[shape.by.key];
+  const one = typeof kind === "string" ? shape.by.shapes[kind] : undefined;
+  // A kind not named, or not known, may be any of them: only a key none of them has is reported.
+  const all = one ? [one] : Object.values(shape.by.shapes);
+  return Object.assign({}, shape.keys, ...all.map((s) => s.keys)) as Record<string, Shape>;
+}
+
+/** Every key in a value that its shape does not have, but those starting with `x-` or `_`. */
+export function unknownKeys(value: unknown, shape: Shape, path = ""): ConfigIssue[] {
+  if ("any" in shape) return [];
+  if ("list" in shape) {
+    if (!Array.isArray(value)) return unknownKeys(value, shape.list, path);
+    return value.flatMap((v, i) => unknownKeys(v, shape.list, `${path}[${String(i)}]`));
+  }
+  if (!isYaml(value)) return [];
+  const at = (k: string): string => (path ? `${path}.${k}` : k);
+  if ("map" in shape)
+    return Object.entries(value).flatMap(([k, v]) => unknownKeys(v, shape.map, at(k)));
+  const keys = keysOf(shape, value);
+  const out: ConfigIssue[] = [];
+  for (const [k, v] of Object.entries(value)) {
+    // a place to define YAML anchors, as the x- keys of a Docker Compose file are
+    if (k.startsWith("x-") || k.startsWith("_")) continue;
+    const known = keys[k];
+    if (known) {
+      out.push(...unknownKeys(v, known, at(k)));
+      continue;
+    }
+    const now = shape.renamed?.[k];
+    const hint = now ?? nearest(k, Object.keys(keys));
+    out.push({
+      path,
+      key: k,
+      ...(hint ? { hint } : {}),
+      ...(now ? { renamed: true } : {}),
+    });
+  }
+  return out;
+}
+
+/** An issue as a line to read. */
+export function issueText(i: ConfigIssue): string {
+  const where = i.path ? `${i.path}: ` : "";
+  if (i.renamed) return `${where}${i.key} is now called ${String(i.hint)}`;
+  return `${where}${i.key} is not an option${i.hint ? `; did you mean ${i.hint}?` : ""}`;
+}

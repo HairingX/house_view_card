@@ -37,6 +37,7 @@ export const ITEMS: readonly Record<string, unknown>[] = [
     at: [0.5, 0.5],
     door: DOOR,
     room_door: DOOR,
+    door_room: "garage",
   },
   {
     type: "cover",

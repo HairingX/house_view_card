@@ -667,6 +667,34 @@ describe("the tab bar", () => {
   });
 });
 
+describe("options the card does not know", () => {
+  it("are named in the console and behind a note that lists them", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { card } = await mount({ tabs: ONE, tabz: 1, ui: { idel: {} } });
+    expect(warn).toHaveBeenCalledWith(
+      "house-view-card: options not known\ntabz is not an option; did you mean tabs?\nui: idel is not an option; did you mean idle?",
+    );
+    const note = card._ui.querySelector<HTMLButtonElement>(".cfgnote");
+    expect(note?.textContent).toBe("2 options not known");
+    note?.click();
+    expect(card.shadowRoot?.querySelector(".sheet h3")?.textContent).toContain("Options not known");
+    expect(
+      [...(card.shadowRoot?.querySelectorAll(".cfgissues li") ?? [])].map((l) => l.textContent),
+    ).toEqual([
+      "tabz is not an option; did you mean tabs?",
+      "ui: idel is not an option; did you mean idle?",
+    ]);
+  });
+
+  it("make one note for one, and none when every option is known", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const one = await mount({ tabs: ONE, tabz: 1 });
+    expect(one.card._ui.querySelector(".cfgnote")?.textContent).toBe("1 option not known");
+    const none = await mount({ tabs: ONE });
+    expect(none.card._ui.querySelector(".cfgnote")).toBeNull();
+  });
+});
+
 describe("laying the house out", () => {
   it("puts a room's curtains without an at beside its curtains' phone_at on a phone", async () => {
     const { card } = await mount({

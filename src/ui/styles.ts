@@ -49,6 +49,8 @@ export function cardStyles(height: string): string {
         .rhit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
         .rhit polygon { fill: #ffffff00; stroke: none; stroke-width: 0; pointer-events: fill; cursor: pointer; transition: fill .2s; } /* fill only: in a 0..1 viewBox the default stroke would be the whole picture wide */ .rhit polygon:active { fill: #ffffff1a; }
         .roomview .rhit { display: none; }
+        .cfgnote { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50; border: 0; border-radius: 12px; padding: 8px 12px; background: rgba(28,30,34,.92); color: var(--warning-color, #f2b45c); font: 500 13px/1 inherit; box-shadow: 0 4px 16px #0006; pointer-events: auto; cursor: pointer; }
+        .cfgissues { margin: 8px 0 0; padding-left: 18px; font: 12px/1.5 ui-monospace, monospace; }
         .postool { position: absolute; left: 12px; bottom: 12px; z-index: 50; display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 14px; background: rgba(28,30,34,.92); box-shadow: 0 4px 16px #0006; pointer-events: auto; max-width: calc(100% - 24px); }
         .postool button { border: 0; border-radius: 10px; padding: 8px 12px; background: #ffffff14; color: #e8eaed; font-family: inherit; font-size: 13px; font-weight: 500; line-height: 1; cursor: pointer; white-space: nowrap; }
         .postool .ppick[aria-pressed=true] { background: #f2b45c; color: #1c1300; }

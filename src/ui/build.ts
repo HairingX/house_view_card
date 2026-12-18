@@ -74,6 +74,7 @@ const methods: Pick<
   HouseViewCard,
   | "_build"
   | "_posTool"
+  | "_cfgNote"
   | "_fitHeight"
   | "_place"
   | "_tabHas"
@@ -352,8 +353,25 @@ const methods: Pick<
       });
     }
     if (cfg.ui.show_position) this._posTool();
+    if (this._cfgIssues.length) this._cfgNote();
     const first = cfg.tabs[0];
     if (first) this._setMode(first.id);
+  },
+
+  _cfgNote() {
+    const lines = this._cfgIssues;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "cfgnote";
+    b.textContent = `${String(lines.length)} ${lines.length === 1 ? "option" : "options"} not known`;
+    b.addEventListener("click", () => {
+      const body = this._sheet("Options not known");
+      paint(
+        body,
+        html`<p>The card leaves these out. Correct them in the YAML, or start a key with x- to keep it.</p><ul class="cfgissues">${lines.map((l) => html`<li>${l}</li>`)}</ul>`,
+      );
+    });
+    this._ui.append(b);
   },
 
   _posTool() {

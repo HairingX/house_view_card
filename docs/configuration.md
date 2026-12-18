@@ -26,6 +26,7 @@ config: /local/house3d/house.yaml
 
 - **Adding the card from the card picker** starts it with `config: /local/house3d/house.yaml`. The visual editor edits that path; a card with more keys than `config` is edited in YAML.
 - **Keys written on the card win over the file.** When the setup is finished, the file's content can move into the card itself.
+- **An option the card does not know is named, not ignored in silence.** A note at the bottom of the card says how many there are, and a tap on it lists each with where it is (`tabs[0].items[3]: enity is not an option; did you mean entity?`); the browser's console lists them too. A key that was renamed names its new name. Keys starting with `x-` or `_` are left alone, as a place to define YAML anchors.
 - **Positions (`at`) are fractions of the picture.** `[0, 0]` is the top left and `[1, 1]` the bottom right.
 
 ## Top level
@@ -272,8 +273,8 @@ A picture written as `tint:<picture>` (`tint:/local/house3d/go-e.svg`, `tint:bra
 
 ```yaml
 - { type: ev, show: car, car: 0, at: [0.61, 0.40] }   # car: index in ev.cars (or its name)
-- { type: ev, show: charger, at: [0.47, 0.11], label: right }
-- { type: ev, show: charger, at: [0.70, 0.22], label: right, only_active: true }   # overview: only when it matters
+- { type: ev, show: charger, at: [0.47, 0.11], label_position: right }
+- { type: ev, show: charger, at: [0.70, 0.22], label_position: right, only_active: true }   # overview: only when it matters
 ```
 
 The entities live in one `ev:` section at the top level; a second electric car is one more entry under `cars:`.

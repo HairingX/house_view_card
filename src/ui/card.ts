@@ -85,6 +85,8 @@ export class HouseViewCard extends HTMLElement {
   _loading = false;
   /** The configuration the last load was for: it is loaded once, whether it loads or fails. */
   _loadedConfig: Yaml | undefined;
+  /** The keys in the configuration the card does not know, each as a line to read. */
+  _cfgIssues: string[] = [];
   /** Every entity the house shows: a change to any of them draws it again. */
   _ids: string[] = [];
   _idsE: unknown;
@@ -231,6 +233,7 @@ export class HouseViewCard extends HTMLElement {
   _uiPadOn = false;
   declare _build: () => void;
   declare _posTool: () => void;
+  declare _cfgNote: () => void;
   declare _roomToPlan: (r: Room, uv: Point, z: number) => [number, number];
   declare _fitHeight: () => void;
   declare _place: (el: HTMLElement, pos: string) => void;

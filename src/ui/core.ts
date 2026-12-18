@@ -9,8 +9,10 @@ import { load as loadYaml } from "js-yaml";
 import { html } from "lit";
 import { isYaml, toNum, type Yaml } from "../core/values.ts";
 import { normalize } from "../config/card.ts";
+import { HOUSE } from "../config/house-schema.ts";
 import { readManifest } from "../config/manifest.ts";
 import { normMusic } from "../config/music.ts";
+import { issueText, unknownKeys } from "../config/schema.ts";
 import { climateReading, entityLabel, entityOn } from "../model/climate.ts";
 import { backgroundColor, dayFactor } from "../model/day.ts";
 import { musicEntities, resolveMusic } from "../model/music.ts";
@@ -117,6 +119,9 @@ const methods: Pick<
         ...inline,
         ...(isYaml(fileUi) && isYaml(inlineUi) ? { ui: { ...fileUi, ...inlineUi } } : {}),
       };
+      this._cfgIssues = unknownKeys(raw, HOUSE).map(issueText);
+      if (this._cfgIssues.length)
+        console.warn(`house-view-card: options not known\n${this._cfgIssues.join("\n")}`);
       if (raw.page === "music") {
         const music = normMusic(raw.music);
         if (!music) throw new Error("page: music needs music: in the configuration");

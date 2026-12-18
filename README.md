@@ -34,7 +34,8 @@ never finds an entity by its name, its integration or its device.
 
 The picture of the house and its light layers are the _house pack_: a `manifest.json` with the day and night pictures, one
 picture per light, and how the picture maps to the floor plan. It is made once per house - rendered in Blender, or a flat floor
-plan - and kept with your configuration, not in this repository.
+plan - and kept with your configuration, not in this repository. [`docs/examples/flat/`](docs/examples/flat/) is a made-up
+flat to start from: a floor plan, its manifest and its `house.yaml`.
 
 ## License
 

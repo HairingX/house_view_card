@@ -74,7 +74,7 @@ The manifest of a **flat floor plan** needs no Blender:
 | `width` / `height` | Optional. The card reads the picture size if they are missing.                                           |
 | `lights`           | Optional. A light with no rendered layer gets a soft glow at its position, in its colour and brightness. |
 
-There is a working example in `docs/examples/flat/`.
+There is a working example in `docs/examples/flat/`: a made-up flat of four rooms on a floor plan, its `manifest.json` and its `house.yaml`. Copy the folder to `/config/www/house3d/` and put in your own entity ids and positions.
 
 ## ui
 
@@ -358,7 +358,7 @@ The charging window is `ev.window`: the name of a window in `windows:`, put toge
 | `session_energy`, `session_start`, `session_start_cost`, `cost_total`, `reason`, `error`, `costs` | This session, why it is (not) charging, faults, and the cost tiles                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `more`, `device`                                                                                  | The groups in _More about the charger_, and an entity on the charger's device: its other values are listed under the groups                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
-**More about the charger / the car.** `more:` lists groups of values, every entity by its whole id: `{ title, rows }` or a table per phase. Under them every other value of the device of `device:` (as HA's device page lists it). Ready-made groups for go-e and MySkoda are in `docs/examples/`; copy them and put in your own entity ids.
+**More about the charger / the car.** `more:` lists groups of values, every entity by its whole id: `{ title, rows }` or a table per phase. Under them every other value of the device of `device:` (as HA's device page lists it).
 
 ```yaml
 more:

@@ -104,6 +104,18 @@ describe("the warnings at the side", () => {
     expect(folded()).toBe(false);
   });
 
+  it("are listed on a phone too when ui.warnings.collapse is open, and still fold", async () => {
+    const m = await house([PUMP, TANK], { collapse: "open" });
+    m.card._compact = true;
+    m.card._warnKey = undefined;
+    m.card._renderWarnings();
+    const folded = (): boolean => find(m.card, ".warn").classList.contains("folded");
+    expect(folded()).toBe(false);
+    expect(texts(findAll(m.card, ".warn .txt"))).toEqual(["Pump running", "Tank low"]);
+    find(m.card, ".warn .wfold").click();
+    expect(folded()).toBe(true);
+  });
+
   it("are folded at the start when ui.warnings.collapse is closed, the badge grey or plain", async () => {
     const grey = await house([DOOR], { collapse: "closed" });
     wide(grey.card);

@@ -257,7 +257,10 @@ const methods: Pick<
     if (list.some((w) => !before.has(w.text))) this._warnFold = undefined;
     this._warnKey = key;
     this._warnList = list;
-    const folded = !!this._compact || (this._warnFold ?? u.collapse === "closed");
+    const folded =
+      u.collapse === "open"
+        ? (this._warnFold ?? false)
+        : !!this._compact || (this._warnFold ?? u.collapse === "closed");
     warn.classList.toggle("folded", folded);
     const max = u.max;
     warn.replaceChildren(...(folded ? [] : list.slice(0, max).map((w) => this._warnBtn(w))));

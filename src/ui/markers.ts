@@ -169,7 +169,7 @@ const methods: Pick<
   _buildMot(mo, own) {
     const el = own(document.createElement("div"));
     el.className += " mot";
-    this._at(el, mo.at);
+    this._at(el, mo.at, mo.phone_at);
     const t = part("span", "t");
     paint(el, html`<div class="d"></div>${t}`);
     const id = motionId(mo);

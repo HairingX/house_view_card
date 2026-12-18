@@ -668,6 +668,58 @@ describe("the tab bar", () => {
 });
 
 describe("laying the house out", () => {
+  it("puts a room's curtains without an at beside its curtains' phone_at on a phone", async () => {
+    const { card } = await mount({
+      tabs: [
+        {
+          id: "a",
+          name: "A",
+          items: [
+            { type: "cover", entity: "cover.c", room: "den", at: [0.1, 0.2], phone_at: [0.5, 0.6] },
+            { type: "cover", entity: "cover.d", room: "den", at: [0.3, 0.4] },
+            { type: "cover_room", id: "den", name: "Den" },
+          ],
+        },
+      ],
+    });
+    const chip = card._world.querySelector<HTMLElement>(".croom");
+    expect(chip?.style.left).toBe(`${String((0.2 + 0.035) * 100)}%`);
+    boxAt(card._card, 0, 0, 500, 800);
+    card._layout();
+    expect(chip?.style.left).toBe(`${String((0.4 + 0.035) * 100)}%`);
+    expect(chip?.style.top).toBe("50%");
+  });
+
+  it("puts a motion sensor, a curtain, a room's curtains and a camera at their phone_at on a phone", async () => {
+    const { card } = await mount({
+      tabs: [
+        {
+          id: "a",
+          name: "A",
+          items: [
+            {
+              type: "motion",
+              at: [0.1, 0.1],
+              phone_at: [0.6, 0.6],
+              sensors: [{ entity: "binary_sensor.m" }],
+            },
+            { type: "cover", entity: "cover.c", at: [0.1, 0.2], phone_at: [0.6, 0.7] },
+            { type: "cover_room", id: "den", name: "Den", at: [0.1, 0.3], phone_at: [0.6, 0.8] },
+            { type: "camera", entity: "camera.c", at: [0.1, 0.4], phone_at: [0.6, 0.9] },
+          ],
+        },
+      ],
+    });
+    const lefts = (): string[] =>
+      [".mot", ".cov", ".croom", ".cam"].map(
+        (s) => card._world.querySelector<HTMLElement>(s)?.style.left ?? "",
+      );
+    expect(lefts()).toEqual(["10%", "10%", "10%", "10%"]);
+    boxAt(card._card, 0, 0, 500, 800);
+    card._layout();
+    expect(lefts()).toEqual(["60%", "60%", "60%", "60%"]);
+  });
+
   it("makes the card compact on a small screen, folding the bar by its option or the user's", async () => {
     const { card } = await mount({
       tabs: [

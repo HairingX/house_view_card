@@ -41,6 +41,18 @@ describe("loading the configuration", () => {
     }).toThrow("Add config:");
   });
 
+  it("refuses a configuration file that is no path", () => {
+    expect(() => {
+      new HouseViewCard().setConfig({ config: 3 });
+    }).toThrow("config: must be the path of a YAML file");
+  });
+
+  it("refuses tabs that are no list", () => {
+    expect(() => {
+      new HouseViewCard().setConfig({ tabs: { id: "a" } });
+    }).toThrow("tabs: must be a list");
+  });
+
   it("shows the address and status of a configuration file that cannot be fetched", async () => {
     const card = await loaded({ config: "/local/house.yaml" }, {});
     expect(errorOf(card)).toBe("house-view-card: /local/house.yaml: HTTP 404");

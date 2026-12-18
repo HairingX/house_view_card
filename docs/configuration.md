@@ -24,6 +24,7 @@ type: custom:house-view-card
 config: /local/house3d/house.yaml
 ```
 
+- **Adding the card from the card picker** starts it with `config: /local/house3d/house.yaml`. The visual editor edits that path; a card with more keys than `config` is edited in YAML.
 - **Keys written on the card win over the file.** When the setup is finished, the file's content can move into the card itself.
 - **Positions (`at`) are fractions of the picture.** `[0, 0]` is the top left and `[1, 1]` the bottom right.
 

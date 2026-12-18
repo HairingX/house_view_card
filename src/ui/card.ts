@@ -26,6 +26,7 @@ import type {
   WasteItem,
 } from "../config/card.ts";
 import { DEFAULT_ICONS, type IconMap, type IconName } from "../config/icons.ts";
+import { configForm, STUB_CONFIG, type ConfigForm } from "./editor.ts";
 import type {
   AppMarker,
   CamTile,
@@ -121,6 +122,16 @@ export class HouseViewCard extends HTMLElement {
   /** The icons the card picks by itself, by name. */
   static get icons(): IconMap {
     return { ...DEFAULT_ICONS };
+  }
+
+  /** The configuration a card added from the card picker starts with. */
+  static getStubConfig(): Yaml {
+    return { ...STUB_CONFIG };
+  }
+
+  /** The visual editor's form. */
+  static getConfigForm(): ConfigForm {
+    return configForm();
   }
 
   constructor() {

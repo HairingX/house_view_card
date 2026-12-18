@@ -68,6 +68,10 @@ const methods: Pick<
   setConfig(config) {
     if (!config.config && !config.tabs)
       throw new Error("Add config: /local/.../house.yaml or tabs: to the card");
+    if (config.config !== undefined && typeof config.config !== "string")
+      throw new Error("config: must be the path of a YAML file");
+    if (config.tabs !== undefined && !Array.isArray(config.tabs))
+      throw new Error("tabs: must be a list");
     this._inline = config;
     if (this._hass) this._loadNew();
   },

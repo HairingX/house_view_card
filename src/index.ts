@@ -32,6 +32,8 @@ interface CustomCard {
   readonly type: string;
   readonly name: string;
   readonly description: string;
+  readonly preview: boolean;
+  readonly documentationURL: string;
 }
 
 declare global {
@@ -50,6 +52,9 @@ if (!customElements.get(CARD_TAG)) {
     type: CARD_TAG,
     name: "House view",
     description: "A picture of your house with live, configurable layers",
+    // The preview would need a house pack, which no other home has.
+    preview: false,
+    documentationURL: "https://github.com/HairingX/house_view_card/blob/main/docs/configuration.md",
   });
   console.info(
     `%c ${CARD_TAG} %c ${CARD_VERSION} `,

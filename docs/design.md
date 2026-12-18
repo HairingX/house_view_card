@@ -59,7 +59,7 @@ elements finds them at once. lit escapes every value, so no text is put together
 
 | Area                                                                     | Model (what it decides)                                               | UI (what it draws)                                                         |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The element: configuration, loading, Home Assistant's updates, rendering | `src/model/day.ts`, `src/model/watched.ts`                            | `src/ui/card.ts`, `src/ui/core.ts`                                         |
+| The element: configuration, loading, Home Assistant's updates, rendering | `src/model/day.ts`, `src/model/watched.ts`                            | `src/ui/card.ts`, `src/ui/core.ts`, `src/ui/editor.ts`                     |
 | The house, its layers, tabs, crop and fitting                            | `src/model/crop.ts`, `src/model/declutter.ts`                         | `src/ui/build.ts`, `src/ui/layers.ts`, `src/ui/styles.ts`, `src/ui/fit.ts` |
 | Icons and pictures                                                       | `src/model/icons.ts`                                                  | `src/ui/icons.ts`, `src/ui/glyphs.ts`                                      |
 | Markers: lights, entities, climate, appliances, motion                   | `src/model/markers.ts`, `src/model/climate.ts`, `src/model/motion.ts` | `src/ui/markers.ts`                                                        |

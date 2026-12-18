@@ -256,16 +256,12 @@ export function moving(s: HassEntity | undefined): boolean {
 
 /**
  * A garage door's outline: in its room's own picture while that room is open (`room_door`, in
- * the room `door_room` names, `garage` unless set), on the plan otherwise (`door`). Null when it
+ * the room `door_room` names), on the plan otherwise (`door`). Null when it
  * is not drawn.
  */
 export function doorPoints(c: CoverItem, openRoom: string | null): readonly unknown[] | null {
   const pts =
-    openRoom !== null
-      ? openRoom === (nonEmpty(c.door_room) ?? "garage")
-        ? c.room_door
-        : null
-      : c.door;
+    openRoom !== null ? (openRoom === nonEmpty(c.door_room) ? c.room_door : null) : c.door;
   return Array.isArray(pts) ? (pts as readonly unknown[]) : null;
 }
 

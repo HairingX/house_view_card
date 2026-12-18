@@ -106,14 +106,14 @@ describe("the price chart", () => {
     expect(q(el, ".now").textContent).toBe("–");
   });
 
-  it("does not draw a chart when there are no prices, and uses DKK/kWh without a unit", async () => {
+  it("does not draw a chart when there are no prices, and shows no unit when the sensor has none", async () => {
     const { card } = await mountEv(
       { charger: CHARGER, cars: [CAR], prices: PRICE },
       { "sensor.price": "1.5" },
     );
     const el = host(card);
     card._evPrices(el)();
-    expect(q(el, ".now").textContent).toContain("DKK/kWh");
+    expect(q(el, ".now").textContent).toBe("1.50 ");
     expect(el.querySelector("svg.pchart path")).toBeNull();
     expect(q(el, ".fct").hidden).toBe(true);
   });

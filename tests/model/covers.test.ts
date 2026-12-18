@@ -314,12 +314,12 @@ describe("a garage door", () => {
     room_door: [[0.5, 0.6]],
   });
 
-  it("is drawn on the plan, or in the room its door is in", () => {
+  it("is drawn on the plan, or in the picture of the room door_room names, and no other", () => {
     expect(doorPoints(gate, null)).toEqual([
       [0.1, 0.2],
       [0.3, 0.4],
     ]);
-    expect(doorPoints(gate, "garage")).toEqual([[0.5, 0.6]]);
+    expect(doorPoints(gate, "garage")).toBeNull();
     expect(doorPoints(gate, "den")).toBeNull();
     expect(
       doorPoints(cover({ entity: "cover.gate", door_room: "den", room_door: [[0, 0]] }), "den"),

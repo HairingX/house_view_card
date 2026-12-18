@@ -192,7 +192,7 @@ const methods: Pick<
     });
     const draw = (): void => {
       const st = this._st(str(cfg.entity));
-      const unit = shown(attr(st, "unit_of_measurement"), "DKK/kWh");
+      const unit = shown(attr(st, "unit_of_measurement"));
       const now = Date.now();
       const midnight = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
       const points = this._priceSeries(st).filter((e) => e.t >= midnight);

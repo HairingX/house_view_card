@@ -248,7 +248,7 @@ export class HouseViewCard extends HTMLElement {
   declare _applyCrop: (cw: number, ch: number) => void;
   declare _setMode: (k: string) => void;
   declare _armIdle: () => void;
-  declare _at: (el: MarkerEl, at: Point, phone?: Point) => void;
+  declare _at: (el: MarkerEl, at: Point, compact?: Point) => void;
   declare _padFor: (el: HTMLElement | null) => void;
 
   // ---------- icons and pictures (icons.ts) ----------

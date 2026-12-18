@@ -46,7 +46,7 @@ describe("an item", () => {
         entity: "sensor.a",
         at,
         name: 5,
-        phone_at: [0.1, 0.2],
+        compact_at: [0.1, 0.2],
         humidity: "sensor.h",
         bins: ["sensor.b", { entity: "sensor.c" }, 3],
         automation: "x",
@@ -54,7 +54,7 @@ describe("an item", () => {
       "t",
     );
     expect(it0).toMatchObject({
-      phone_at: [0.1, 0.2],
+      compact_at: [0.1, 0.2],
       humidity: ["sensor.h"],
       bins: [{ entity: "sensor.b" }, { entity: "sensor.c" }],
       automation: ["x"],

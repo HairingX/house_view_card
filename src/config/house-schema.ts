@@ -366,7 +366,7 @@ const ITEM_BASE: Record<string, Shape> = {
     "type",
     "entity",
     "at",
-    "phone_at",
+    "compact_at",
     "room_at",
     "name",
     "icon",
@@ -455,6 +455,7 @@ export const ITEM: KeysShape = {
   },
   renamed: {
     tap: "tap_action",
+    phone_at: "compact_at",
     label: "label_position",
     motion: "sensors",
     presence: "sensors",

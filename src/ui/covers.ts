@@ -108,7 +108,7 @@ const methods: Pick<
     const b = own(document.createElement("button"));
     b.type = "button";
     b.className += " cov" + (c.kind === "window" ? " win" : "");
-    this._at(b, c.at, c.phone_at);
+    this._at(b, c.at, c.compact_at);
     // a protected one (a window) opens only from its window, with a long press there
     this._hold(
       b,
@@ -165,7 +165,7 @@ const methods: Pick<
       (c) => c.room === r.id && c.tab === r.tab && c.kind !== "window",
     );
     let at: Point | undefined = r.at;
-    let phone: Point | undefined = r.phone_at;
+    let phone: Point | undefined = r.compact_at;
     if (!at) {
       if (!cs.length) {
         console.warn(`house-view-card: cover_room ${r.id} has no at and no curtains in its tab`);
@@ -177,7 +177,7 @@ const methods: Pick<
       ];
       at = beside((c) => c.at);
       // beside the curtains where a phone shows them
-      if (cs.some((c) => c.phone_at)) phone = beside((c) => c.phone_at ?? c.at);
+      if (cs.some((c) => c.compact_at)) phone = beside((c) => c.compact_at ?? c.at);
     }
     const ch = own(document.createElement("div"));
     ch.className += " croom";

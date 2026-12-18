@@ -164,7 +164,7 @@ const methods: Pick<
       t.className += " ent d-icon evc";
       t.setAttribute("role", "button");
       t.tabIndex = 0;
-      this._at(t, it.at, it.phone_at);
+      this._at(t, it.at, it.compact_at);
       const side =
         it.label_position === "left" ||
         it.label_position === "right" ||
@@ -185,7 +185,7 @@ const methods: Pick<
       // lying in the roof's plane, along the car: heading is its direction in the house, degrees from +x
       const t = own(document.createElement("div"));
       t.className += " evroof";
-      this._at(t, it.at, it.phone_at);
+      this._at(t, it.at, it.compact_at);
       const P = this._m.projection ?? { ux: 1, uy: 0, vx: 0, vy: -1 };
       const W = this._m.width;
       const H = this._m.height;
@@ -215,7 +215,7 @@ const methods: Pick<
     t.className += " tmp app ev";
     t.setAttribute("role", "button");
     t.tabIndex = 0;
-    this._at(t, it.at, it.phone_at);
+    this._at(t, it.at, it.compact_at);
     paint(
       t,
       html`<div class="main"><span class="ai"></span><span class="v">–</span></div><div class="sub"><span class="ph"></span></div>`,

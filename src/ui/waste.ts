@@ -38,7 +38,7 @@ const methods: Pick<
     el.className += " waste";
     el.setAttribute("role", "button");
     el.tabIndex = 0;
-    this._at(el, it.at, it.phone_at);
+    this._at(el, it.at, it.compact_at);
     el.addEventListener("click", () => {
       this._wasteSheet(it);
     });

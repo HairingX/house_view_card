@@ -355,7 +355,7 @@ const methods: Methods & ThisType<HouseViewCard> = {
         it.type === "light" &&
         !!it.entity &&
         !this._gone(it) &&
-        this._inRoom((this._compact ? it.phone_at : undefined) ?? it.at, r.outline),
+        this._inRoom((this._compact ? it.compact_at : undefined) ?? it.at, r.outline),
     );
   },
 

@@ -330,7 +330,9 @@ describe("leaving a room", () => {
         {
           id: "lights",
           name: "Lights",
-          items: [{ type: "light", entity: "light.ceiling", at: [0.3, 0.3], phone_at: [0.2, 0.2] }],
+          items: [
+            { type: "light", entity: "light.ceiling", at: [0.3, 0.3], compact_at: [0.2, 0.2] },
+          ],
         },
       ],
     });
@@ -843,7 +845,9 @@ describe("what a room shows, more", () => {
         {
           id: "lights",
           name: "Lights",
-          items: [{ type: "light", entity: "light.ceiling", at: [0.7, 0.7], phone_at: [0.3, 0.3] }],
+          items: [
+            { type: "light", entity: "light.ceiling", at: [0.7, 0.7], compact_at: [0.3, 0.3] },
+          ],
         },
       ],
     });

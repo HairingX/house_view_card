@@ -696,14 +696,20 @@ describe("options the card does not know", () => {
 });
 
 describe("laying the house out", () => {
-  it("puts a room's curtains without an at beside its curtains' phone_at on a phone", async () => {
+  it("puts a room's curtains without an at beside its curtains' compact_at on a phone", async () => {
     const { card } = await mount({
       tabs: [
         {
           id: "a",
           name: "A",
           items: [
-            { type: "cover", entity: "cover.c", room: "den", at: [0.1, 0.2], phone_at: [0.5, 0.6] },
+            {
+              type: "cover",
+              entity: "cover.c",
+              room: "den",
+              at: [0.1, 0.2],
+              compact_at: [0.5, 0.6],
+            },
             { type: "cover", entity: "cover.d", room: "den", at: [0.3, 0.4] },
             { type: "cover_room", id: "den", name: "Den" },
           ],
@@ -718,7 +724,7 @@ describe("laying the house out", () => {
     expect(chip?.style.top).toBe("50%");
   });
 
-  it("puts a motion sensor, a curtain, a room's curtains and a camera at their phone_at on a phone", async () => {
+  it("puts a motion sensor, a curtain, a room's curtains and a camera at their compact_at on a phone", async () => {
     const { card } = await mount({
       tabs: [
         {
@@ -728,12 +734,12 @@ describe("laying the house out", () => {
             {
               type: "motion",
               at: [0.1, 0.1],
-              phone_at: [0.6, 0.6],
+              compact_at: [0.6, 0.6],
               sensors: [{ entity: "binary_sensor.m" }],
             },
-            { type: "cover", entity: "cover.c", at: [0.1, 0.2], phone_at: [0.6, 0.7] },
-            { type: "cover_room", id: "den", name: "Den", at: [0.1, 0.3], phone_at: [0.6, 0.8] },
-            { type: "camera", entity: "camera.c", at: [0.1, 0.4], phone_at: [0.6, 0.9] },
+            { type: "cover", entity: "cover.c", at: [0.1, 0.2], compact_at: [0.6, 0.7] },
+            { type: "cover_room", id: "den", name: "Den", at: [0.1, 0.3], compact_at: [0.6, 0.8] },
+            { type: "camera", entity: "camera.c", at: [0.1, 0.4], compact_at: [0.6, 0.9] },
           ],
         },
       ],
@@ -754,7 +760,7 @@ describe("laying the house out", () => {
         {
           id: "a",
           name: "A",
-          items: [{ type: "entity", entity: "sensor.a", at: [0.1, 0.1], phone_at: [0.2, 0.2] }],
+          items: [{ type: "entity", entity: "sensor.a", at: [0.1, 0.1], compact_at: [0.2, 0.2] }],
         },
       ],
     });
@@ -1033,7 +1039,7 @@ describe("the part of the picture shown", () => {
           items: [
             { type: "camera", entity: "camera.a", tile: { at: [0.5, 0.5], width: 20 } },
             { type: "camera", entity: "camera.b", at: [0.3, 0.3] },
-            { type: "entity", entity: "sensor.a", at: [0.4, 0.4], phone_at: [0.9, 0.9] },
+            { type: "entity", entity: "sensor.a", at: [0.4, 0.4], compact_at: [0.9, 0.9] },
           ],
         },
       ],

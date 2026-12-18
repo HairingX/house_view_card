@@ -215,7 +215,7 @@ An item's `type` follows from the entity's domain: `light`, `cover`, `camera` or
 
 `name:` on an item is only an override, for the few things that should read differently on the plan.
 
-**`phone_at: [x, y]`** on an item: where it sits on a phone-size card (narrower than 760 px or lower than 520 px) instead of `at`. On a phone the house is small, and a tile (the bins, a temperature) can cover it there; on a tablet `at` is used. In a room view the item keeps its place in the room. A room's curtains with no `at` sit beside its curtains, wherever they are. A camera with its own `tile.at` keeps both its places, as the line from its dot to its tile is drawn on the plan.
+**`compact_at: [x, y]`** on an item: where it sits instead of `at` while the card is compact, that is narrower than 760 px or lower than 520 px. It is the card's own size that counts, not the screen's: a phone, but also a narrow column on a large screen. On a small card the house is small, and a tile (the bins, a temperature) can cover it there; on a larger card `at` is used. In a room view the item keeps its place in the room. A room's curtains with no `at` sit beside its curtains, wherever they are. A camera with its own `tile.at` keeps both its places, as the line from its dot to its tile is drawn on the plan.
 
 ### Item types
 

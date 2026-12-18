@@ -71,7 +71,7 @@ const methods: Pick<
     const b = own(document.createElement("button"));
     b.className += " ico";
     b.type = "button";
-    this._at(b, it.at, it.phone_at);
+    this._at(b, it.at, it.compact_at);
     const si = this._iconEl(b, it.icon, "ceiling");
     this._bindTap(b, it.entity ?? "", it);
     this._world.appendChild(b);
@@ -82,7 +82,7 @@ const methods: Pick<
     const b = own(document.createElement("button"));
     b.className += " ent";
     b.type = "button";
-    this._at(b, it.at, it.phone_at);
+    this._at(b, it.at, it.compact_at);
     const disp = typeof it.display === "string" && it.display ? it.display : "icon";
     b.classList.add("d-" + disp);
     const si = disp !== "state" ? this._iconEl(b, it.icon, "lamp") : null;
@@ -98,7 +98,7 @@ const methods: Pick<
     t.className += " tmp";
     t.setAttribute("role", "button");
     t.tabIndex = 0;
-    this._at(t, it.at, it.phone_at);
+    this._at(t, it.at, it.compact_at);
     const v = part("span", "v", "–");
     const tg = it.climate.length ? part("b", "tg", "–") : null;
     const hu = it.humidity.length ? part("b", "hu", "–") : null;
@@ -126,7 +126,7 @@ const methods: Pick<
     t.className += " tmp app";
     t.setAttribute("role", "button");
     t.tabIndex = 0;
-    this._at(t, it.at, it.phone_at);
+    this._at(t, it.at, it.compact_at);
     const ai = part("span", "ai");
     const v = part("span", "v", "–");
     const ph = part("span", "ph");
@@ -169,7 +169,7 @@ const methods: Pick<
   _buildMot(mo, own) {
     const el = own(document.createElement("div"));
     el.className += " mot";
-    this._at(el, mo.at, mo.phone_at);
+    this._at(el, mo.at, mo.compact_at);
     const t = part("span", "t");
     paint(el, html`<div class="d"></div>${t}`);
     const id = motionId(mo);

@@ -707,7 +707,7 @@ const methods: Pick<
       ];
     };
     const placed = (it: Item): unknown[] => [
-      this._compact && it.phone_at ? it.phone_at : it.at,
+      this._compact && it.compact_at ? it.compact_at : it.at,
       isYaml(it.tile) ? it.tile.at : undefined,
       ...tile(it),
     ];
@@ -770,9 +770,9 @@ const methods: Pick<
       }, sec * 1000);
   },
 
-  _at(el, at, phone) {
-    if (phone) el._hvAt = [at, phone];
-    const p = this._compact && phone ? phone : at;
+  _at(el, at, compact) {
+    if (compact) el._hvAt = [at, compact];
+    const p = this._compact && compact ? compact : at;
     el.style.left = String(p[0] * 100) + "%";
     el.style.top = String(p[1] * 100) + "%";
   },

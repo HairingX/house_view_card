@@ -69,7 +69,7 @@ export interface ItemBase extends Yaml {
   readonly tab: string;
   readonly entity?: string;
   readonly at?: Point;
-  readonly phone_at?: Point;
+  readonly compact_at?: Point;
   readonly room_at?: Point;
   readonly name?: string;
   readonly icon?: string;
@@ -379,7 +379,7 @@ function base(raw: Yaml, type: ItemType, tab: string): ItemBase {
     "_room",
   ])
     out[key] = str(raw[key]);
-  for (const key of ["at", "phone_at", "room_at"]) out[key] = point(raw[key]);
+  for (const key of ["at", "compact_at", "room_at"]) out[key] = point(raw[key]);
   for (const key of ["tap_action", "hold_action"]) out[key] = readAction(raw[key]);
   for (const key of ["climate", "temperature", "humidity", "floor", "co2"])
     out[key] = strings(raw[key]);

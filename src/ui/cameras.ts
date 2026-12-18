@@ -76,7 +76,7 @@ const methods: Pick<
     const t = own(document.createElement("div"));
     t.className += " cam";
     // the line to its dot is drawn where the plan has them, so a tile with a dot keeps its place
-    this._at(t, tileAt, tileOwn ? undefined : c.phone_at);
+    this._at(t, tileAt, tileOwn ? undefined : c.compact_at);
     const tw = tile.width;
     if ((typeof tw === "number" || typeof tw === "string") && tw) t.style.width = `${String(tw)}%`;
     t.style.aspectRatio = String(this._camAspect(c));

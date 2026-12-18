@@ -8,7 +8,6 @@
 import { html, nothing, svg } from "lit";
 import type { SVGTemplateResult } from "lit";
 import { attr } from "../../core/hass.ts";
-import { shown } from "../../model/ev.ts";
 import { nonEmpty, str } from "../../core/values.ts";
 import {
   cheapest,
@@ -192,7 +191,7 @@ const methods: Pick<
     });
     const draw = (): void => {
       const st = this._st(str(cfg.entity));
-      const unit = shown(attr(st, "unit_of_measurement"));
+      const unit = priceUnit(cfg.unit, attr(st, "unit_of_measurement"));
       const now = Date.now();
       const midnight = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
       const points = this._priceSeries(st).filter((e) => e.t >= midnight);

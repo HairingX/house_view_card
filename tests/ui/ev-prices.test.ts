@@ -70,8 +70,7 @@ describe("the price chart", () => {
     draw();
     const root = q(el, ".evprice");
     expect(root.hidden).toBe(false);
-    expect(q(root, ".now").textContent).toContain("1.50");
-    expect(q(root, ".now").textContent).toContain("DKK/kWh");
+    expect(q(root, ".now").textContent).toBe("1.50 kr");
     expect(q(root, ".now").className).toMatch(/^now (lo|mid|hi)$/);
     expect(root.querySelectorAll("path.rl, path.fl2, path.ra, path.fa")).toHaveLength(4);
     expect(root.querySelector("path.nowl")).not.toBeNull();
@@ -104,6 +103,13 @@ describe("the price chart", () => {
     card._evPrices(el)();
     expect(q(el, ".evprice").hidden).toBe(true);
     expect(q(el, ".now").textContent).toBe("–");
+  });
+
+  it("says the price in the unit ev.prices.unit names, as every other price on the card", async () => {
+    const { card } = await open();
+    const el = host(card);
+    card._evPrices(el, undefined, { entity: "sensor.price", unit: "øre" })();
+    expect(q(el, ".now").textContent).toBe("1.50 øre");
   });
 
   it("does not draw a chart when there are no prices, and shows no unit when the sensor has none", async () => {
@@ -380,7 +386,7 @@ describe("reading a price off the chart", () => {
     wrap.dispatchEvent(pointer("pointerdown", 260));
     expect(capture).toHaveBeenCalledWith(1);
     expect(scrub.hidden).toBe(false);
-    expect(q(scrub, "span").textContent).toMatch(/\d+\.\d\d.*DKK\/kWh/);
+    expect(q(scrub, "span").textContent).toMatch(/\d+\.\d\d kr/);
     wrap.dispatchEvent(pointer("pointermove", 400));
     expect(scrub.hidden).toBe(false);
     const later = vi.spyOn(globalThis, "setTimeout");

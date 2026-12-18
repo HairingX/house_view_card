@@ -49,6 +49,7 @@ const methods: Pick<
   | "getCardSize"
   | "getGridOptions"
   | "_update"
+  | "_loadNew"
   | "_load"
   | "_watched"
   | "_changed"
@@ -69,6 +70,7 @@ const methods: Pick<
     if (!config.config && !config.tabs)
       throw new Error("Add config: /local/.../house.yaml or tabs: to the card");
     this._inline = config;
+    if (this._hass) this._loadNew();
   },
 
   getCardSize() {
@@ -92,10 +94,16 @@ const methods: Pick<
     this._render();
   },
 
-  async _load() {
+  _loadNew() {
+    const config = this._inline;
+    if (config && !this._built && !this._musicPage && this._loadedConfig !== config)
+      void this._load(config);
+  },
+
+  async _load(inline) {
     if (this._loading) return;
     this._loading = true;
-    const inline = this._inline ?? {};
+    this._loadedConfig = inline;
     try {
       const file = typeof inline.config === "string" ? await fetchConfig(inline.config) : {};
       const fileUi = file.ui;
@@ -137,6 +145,8 @@ const methods: Pick<
         this,
         html`<ha-card><div style="padding:16px;color:var(--error-color,#db4437)">house-view-card: ${e instanceof Error ? e.message : String(e)}</div></ha-card>`,
       );
+      // A configuration given while this one was loading has not been tried yet.
+      this._loadNew();
       return;
     }
     this._built = true;

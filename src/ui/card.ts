@@ -81,6 +81,8 @@ export class HouseViewCard extends HTMLElement {
   declare _base: string;
   _built = false;
   _loading = false;
+  /** The configuration the last load was for: it is loaded once, whether it loads or fails. */
+  _loadedConfig: Yaml | undefined;
   /** Every entity the house shows: a change to any of them draws it again. */
   _ids: string[] = [];
   _idsE: unknown;
@@ -97,7 +99,9 @@ export class HouseViewCard extends HTMLElement {
   declare getCardSize: () => number;
   declare getGridOptions: () => Yaml;
   declare _update: (old: Hass | null, hass: Hass) => void;
-  declare _load: () => Promise<void>;
+  /** Loads the configuration unless it is loaded, loading or was tried already. */
+  declare _loadNew: () => void;
+  declare _load: (config: Yaml) => Promise<void>;
   declare _watched: (h?: Hass) => string[];
   declare _changed: (a: Hass, b: Hass) => boolean;
   declare _img: (name: string) => string;
@@ -132,11 +136,11 @@ export class HouseViewCard extends HTMLElement {
     this._hass = hass;
     if (this._inline?.page === "music") {
       if (this._musicPage) this._musicPage.hass = hass;
-      else void this._load();
+      else this._loadNew();
       return;
     }
     if (!this._built) {
-      void this._load();
+      this._loadNew();
       return;
     }
     // Nothing is rebuilt under a finger: a tap whose button is replaced is lost.

@@ -126,6 +126,62 @@ describe("loading the configuration", () => {
     expect(srcs).toEqual(["/local/plan.png"]);
   });
 
+  it("fetches a configuration that failed once, however often Home Assistant updates", async () => {
+    const card = await loaded({ config: "/local/house.yaml" }, {});
+    card.hass = fakeHass();
+    card.hass = fakeHass();
+    await settle();
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1);
+    expect(errorOf(card)).toBe("house-view-card: /local/house.yaml: HTTP 404");
+  });
+
+  it("fetches a music page's configuration that failed once, however often Home Assistant updates", async () => {
+    const card = await loaded(
+      { config: "/local/house.yaml", page: "music" },
+      { "/local/house.yaml": "a: 1\n" },
+    );
+    card.hass = fakeHass();
+    await settle();
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1);
+    expect(errorOf(card)).toBe("house-view-card: page: music needs music: in the configuration");
+  });
+
+  it("loads a new configuration given after a load failed", async () => {
+    const card = await loaded({ tabs: ONE, background: { manifest: "/local/gone.json" } }, {});
+    serve({ "/local/m.json": MANIFEST });
+    card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
+    await settle();
+    expect(card._built).toBe(true);
+  });
+
+  it("loads a configuration given while a failing load is under way, once that load ends", async () => {
+    serve({ "/local/m.json": MANIFEST });
+    const card = new HouseViewCard();
+    card.setConfig({ tabs: ONE, background: { manifest: "/local/gone.json" } });
+    card.hass = fakeHass();
+    card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
+    await settle();
+    expect(card._built).toBe(true);
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits for Home Assistant before loading a configuration", async () => {
+    serve({ "/local/m.json": MANIFEST });
+    const card = new HouseViewCard();
+    card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
+    await settle();
+    expect(vi.mocked(globalThis.fetch)).not.toHaveBeenCalled();
+  });
+
+  it("waits for a configuration before loading", async () => {
+    serve({});
+    const card = new HouseViewCard();
+    card.hass = fakeHass();
+    await settle();
+    expect(vi.mocked(globalThis.fetch)).not.toHaveBeenCalled();
+    expect(errorOf(card)).toBeUndefined();
+  });
+
   it("loads once while a load is under way", async () => {
     serve({ "/local/m.json": MANIFEST });
     const fetch = vi.mocked(globalThis.fetch);
@@ -160,8 +216,7 @@ describe("the music page", () => {
   it("is made without Home Assistant when it loads before Home Assistant is given", async () => {
     serve({});
     const card = new HouseViewCard();
-    card.setConfig({ page: "music", tabs: ONE, music: {} });
-    await card._load();
+    await card._load({ page: "music", tabs: ONE, music: {} });
     expect(card._musicPage).toBeDefined();
     expect(card._hass).toBeUndefined();
   });

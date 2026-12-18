@@ -11,10 +11,6 @@ YAML reader (js-yaml), the windows, the Music page, the heating history and the 
 fetched on its own any more, so a dashboard never waits for a second module and never mixes the parts
 of two versions. The build embeds the version `CARD_VERSION` gives it, `0.0.0` without one.
 
-The element is `house-view-card`. A build with `CARD_TAG` set registers it under that tag instead,
-`CARD_TAG=house-view-card-next npm run build` for one: Home Assistant loads every dashboard's cards
-into one page, so two builds of the card can only run side by side, one dashboard each, under two tags.
-
 ## The layers
 
 The code is in four layers. Each depends only on the ones below it; eslint refuses an import upwards

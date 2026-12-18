@@ -1,13 +1,10 @@
 import { defineConfig } from "vitest/config";
 
 const version = process.env.CARD_VERSION ?? "0.0.0";
-// A test build may run beside the installed card under a tag of its own.
-const tag = process.env.CARD_TAG ?? "house-view-card";
 
 export default defineConfig({
   define: {
     __CARD_VERSION__: JSON.stringify(version),
-    __CARD_TAG__: JSON.stringify(tag),
   },
   build: {
     lib: {

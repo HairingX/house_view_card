@@ -64,7 +64,7 @@ import type { CarOps } from "../model/car.ts";
 import type { CropBounds } from "../model/crop.ts";
 
 /** The element's tag. */
-export const CARD_TAG = __CARD_TAG__;
+export const CARD_TAG = "house-view-card";
 
 /**
  * A picture of the house with live, configurable layers on top. Everything it shows comes from

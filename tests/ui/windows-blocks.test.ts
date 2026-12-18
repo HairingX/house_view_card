@@ -535,7 +535,7 @@ describe("the list block", () => {
         "sensor.a": "on",
       },
     );
-    vi.spyOn(w.card, "_fmtState").mockReturnValue("On");
+    vi.spyOn(w.card, "_fmt").mockReturnValue("On");
     w.set({ "sensor.a": "on " });
     expect(w.q(".wlist .crl").textContent).toBe("A");
     expect(w.q(".wlist .crv").textContent).toBe("On");
@@ -570,7 +570,7 @@ describe("the settings block", () => {
   it("shows each row as its entity suits, with since when for a word", async () => {
     const w = await win([{ type: "settings", entities: ids }], states);
     vi.spyOn(w.card, "_sinceText").mockReturnValue("since now");
-    vi.spyOn(w.card, "_fmtState").mockImplementation((id) => `F ${String(id)}`);
+    vi.spyOn(w.card, "_fmt").mockImplementation((id) => `F ${String(id)}`);
     w.set({ "sensor.v": "13" });
     const rows = w.all(".pnset .c3list > .cr");
     expect(rows.map((r) => r.tagName)).toEqual([

@@ -64,12 +64,6 @@ export function toNum(value: unknown): number {
   return parseFloat(String(value));
 }
 
-/** The first value when it is truthy, else the second: what `a || b` picks. */
-export function either(a: unknown, b: unknown): unknown {
-  if (a) return a;
-  return b;
-}
-
 /** A value or a list of them as a new list, as `[].concat(value || [])` makes it: falsy is empty. */
 export function listOf(value: unknown): unknown[] {
   return value ? [...list(value)] : [];

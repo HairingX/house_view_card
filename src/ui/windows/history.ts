@@ -8,7 +8,7 @@
 
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { attr } from "../../core/hass.ts";
-import { either, isYaml, list, or, yaml, type Yaml } from "../../core/values.ts";
+import { or, isYaml, list, yaml, type Yaml } from "../../core/values.ts";
 import {
   buckets,
   periodName,
@@ -48,17 +48,17 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
     .map(Number)
     .filter((h) => h > 0);
   let H = Number(b.hours) || or(per[0], 24);
-  const col = (x: Yaml, i: number): string => text(either(x.color, PAL[i % PAL.length]));
-  const shc = text(either(sh?.color, "#f2b45c55"));
+  const col = (x: Yaml, i: number): string => text(or(x.color, PAL[i % PAL.length]));
+  const shc = text(or(sh?.color, "#f2b45c55"));
   paint(
     el,
     html`<div class="hist"><div class="hh"><b></b><small></small></div>${per.length > 1 ? html`<div class="hper" role="group">${per.map((h) => html`<button type="button" data-h=${h}>${periodName(h)}</button>`)}</div>` : nothing}<div class="hw"><div class="charts"><div class="none">Loading…</div></div><i class="cur" hidden></i><div class="tip" hidden></div></div><div class="hk"></div>${sh?.list ? html`<div class="hlist"></div>` : nothing}</div>`,
   );
   const unit = (x: Yaml): string =>
-    text(either(x.unit, either(attr(st(x.entity), "unit_of_measurement"), "")));
+    text(or(x.unit, or(attr(st(x.entity), "unit_of_measurement"), "")));
   paint(
     pick(el, ".hk"),
-    html`${ln.map((x, i) => html`<span><i style="background:${col(x, i)}"></i>${c.label(x)}</span>`)}${sh ? html`<span><i class="sq" style="background:${shc}"></i>${text(either(sh.label, "Heating"))}</span>` : nothing}`,
+    html`${ln.map((x, i) => html`<span><i style="background:${col(x, i)}"></i>${c.label(x)}</span>`)}${sh ? html`<span><i class="sq" style="background:${shc}"></i>${text(or(sh.label, "Heating"))}</span>` : nothing}`,
   );
   const data = new Map<string, Point[]>();
   let loaded = false;
@@ -86,7 +86,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
     data.clear();
     loaded = false;
     key = "";
-    set(el.querySelector(".hh b"), either(b.title, periodTitle(H)));
+    set(el.querySelector(".hh b"), or(b.title, periodTitle(H)));
     for (const x of hpers) x.setAttribute("aria-pressed", String(Number(x.dataset.h) === H));
     void c
       .h()
@@ -319,7 +319,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
           hour12: c.hour12(),
         });
       const rows = shades.slice().reverse();
-      const L = text(either(sh?.label, "Heating"));
+      const L = text(or(sh?.label, "Heating"));
       const period = periodTitle(H).toLowerCase();
       hl.classList.toggle("none", !rows.length);
       paint(

@@ -433,7 +433,7 @@ describe("what the parts of a window use", () => {
       "sensor.u": "unknown",
       "light.l": "on",
     });
-    const fmt = vi.spyOn(card, "_fmtState").mockImplementation((id) => `fmt ${String(id)}`);
+    const fmt = vi.spyOn(card, "_fmt").mockImplementation((id) => `fmt ${String(id)}`);
     const c = kit(card);
     expect(c.st("")).toBeUndefined();
     expect(c.st(3)).toBeUndefined();
@@ -450,7 +450,7 @@ describe("what the parts of a window use", () => {
     expect(c.fmt(4)).toBe("fmt null");
     expect(c.show("sensor.n")).toBe("fmt sensor.n");
     expect(c.show("sensor.t")).toMatch(/ago|\d/);
-    expect(fmt).toHaveBeenCalledWith(null);
+    expect(fmt).toHaveBeenCalledWith(null, "–");
     expect(c.val("sensor.n", 0)).toEqual(["13", "W"]);
     const el = document.createElement("b");
     c.set(el, null);

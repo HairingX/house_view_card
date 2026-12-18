@@ -8,7 +8,7 @@
 import type { HassEntity } from "../core/hass.ts";
 import { domainOf } from "../core/hass.ts";
 import type { Yaml } from "../core/values.ts";
-import { isYaml, list, nonEmpty, str, yaml } from "../core/values.ts";
+import { isYaml, list, nonEmpty, or, str, yaml } from "../core/values.ts";
 import type { Ev } from "../config/card.ts";
 
 /** Home Assistant's states, by entity id. */
@@ -105,12 +105,6 @@ export function scalar(v: unknown): string {
     : typeof v === "number" || typeof v === "boolean"
       ? String(v)
       : "";
-}
-
-/** The first value when it is set (not empty, zero or false), else the second. */
-export function either(a: unknown, b: unknown): unknown {
-  if (a) return a;
-  return b;
 }
 
 /** A value as text when it is set (not empty, zero or false), else the fallback. */
@@ -563,7 +557,7 @@ export function groups(more: unknown): Group[] {
       list(x.rows).map((r): GroupRow => {
         if (typeof r === "string") return [r, null, undefined];
         const row = yaml(r);
-        return [str(row.entity), row.label, either(row.map, row.kind)];
+        return [str(row.entity), row.label, or(row.map, row.kind)];
       }),
     ]);
   }

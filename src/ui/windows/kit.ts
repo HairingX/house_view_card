@@ -7,7 +7,7 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 import { attr, type Hass, type HassEntity } from "../../core/hass.ts";
-import { either, isYaml, or, type Yaml } from "../../core/values.ts";
+import { or, isYaml, type Yaml } from "../../core/values.ts";
 import {
   agoText,
   holds,
@@ -140,14 +140,14 @@ export function fillPics(c: Ctx, root: ParentNode): void {
     const s = c.st(el.dataset.pe);
     const src = attr(s, "entity_picture");
     const ic = attr(s, "icon");
-    const key = text(either(src, either(ic, "")));
+    const key = text(or(src, or(ic, "")));
     if (el.dataset.k === key) continue;
     el.dataset.k = key;
     paint(
       el,
       src
         ? html`<img class="wpic" src=${text(src)} alt="">`
-        : html`<ha-icon icon=${text(either(ic, c.card._ic("no_icon")))}></ha-icon>`,
+        : html`<ha-icon icon=${text(or(ic, c.card._ic("no_icon")))}></ha-icon>`,
     );
   }
 }
@@ -195,7 +195,7 @@ export function kit(card: HouseViewCard): Ctx {
     const v = t == null ? "" : text(t);
     if (el && el.textContent !== v) el.textContent = v;
   };
-  const fmt = (id: unknown): string => card._fmtState(typeof id === "string" ? id : null);
+  const fmt = (id: unknown): string => card._fmt(typeof id === "string" ? id : null, "–");
   const val = (id: unknown, p?: unknown): [string, string] =>
     splitValue(st(id), p, nf, () => fmt(id));
   const ago = (iso: unknown): string => agoText(iso, Date.now(), L());

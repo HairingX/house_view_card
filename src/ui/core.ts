@@ -58,7 +58,6 @@ const methods: Pick<
   | "_st"
   | "_num"
   | "_fmt"
-  | "_fmtState"
   | "_pref"
   | "_svc"
   | "_dayFactor"
@@ -209,22 +208,10 @@ const methods: Pick<
     return Number.isFinite(v) ? v : NaN;
   },
 
-  _fmt(id) {
+  _fmt(id, blank = "") {
     const s = this._st(id);
-    if (!s || ["unknown", "unavailable"].includes(s.state)) return "";
+    if (!s || ["unknown", "unavailable"].includes(s.state)) return blank;
     if (this._hass?.formatEntityState) return this._hass.formatEntityState(s);
-    const u = s.attributes.unit_of_measurement;
-    return s.state + (typeof u === "string" && u ? " " + u : "");
-  },
-
-  _fmtState(id) {
-    const s = this._st(id);
-    if (!s || ["unknown", "unavailable"].includes(s.state)) return "–";
-    try {
-      if (this._hass?.formatEntityState) return this._hass.formatEntityState(s);
-    } catch {
-      // An older Home Assistant: its own words below.
-    }
     const u = s.attributes.unit_of_measurement;
     return typeof u === "string" && u ? `${s.state} ${u}` : s.state;
   },

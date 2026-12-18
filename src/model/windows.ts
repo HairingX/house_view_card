@@ -7,7 +7,7 @@
  */
 
 import type { HassEntity } from "../core/hass.ts";
-import { either, isYaml, list, type Yaml } from "../core/values.ts";
+import { or, isYaml, list, type Yaml } from "../core/values.ts";
 
 /** What a condition is checked against. */
 export interface ConditionEnv {
@@ -63,7 +63,7 @@ function locationHolds(q: Yaml, env: ConditionEnv): boolean {
   if (!me) return false;
   const z = me.state.toLowerCase();
   const name = env.states[`zone.${me.state}`]?.attributes.friendly_name;
-  const zn = text(either(name, "")).toLowerCase();
+  const zn = text(or(name, "")).toLowerCase();
   return list(q.locations).some((l) => {
     const x = String(l).toLowerCase();
     return x === z || (zn !== "" && x === zn);
@@ -356,7 +356,7 @@ export function statusOf(
   const words = [rule ? line(rule) : dflt ? text(dflt.default) : "", ...adds]
     .filter(Boolean)
     .join(" · ");
-  const level = rule ? either(rule.level, "warning") : either(dflt?.level, "ok");
+  const level = rule ? or(rule.level, "warning") : or(dflt?.level, "ok");
   return { rule, text: words, cls: "pnst " + (LEVELS[text(level)] ?? "") };
 }
 

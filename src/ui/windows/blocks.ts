@@ -7,7 +7,7 @@
 
 import { html, nothing } from "lit";
 import { attr } from "../../core/hass.ts";
-import { either, list, yaml, type Yaml } from "../../core/values.ts";
+import { or, list, yaml, type Yaml } from "../../core/values.ts";
 import { levelOptions, stepValue } from "../../model/windows.ts";
 import { add, paint } from "../lit.ts";
 import { history } from "./history.ts";
@@ -40,7 +40,7 @@ function bounds(a: Yaml): [number, number] {
 
 /** A number's value as a row shows it: its decimals by its step, and its unit. */
 function numberText(c: Ctx, v: number, a: Yaml): string {
-  const u = text(either(a.unit_of_measurement, ""));
+  const u = text(or(a.unit_of_measurement, ""));
   return finite(v) ? `${c.nf(v, (Number(a.step) || 1) < 1 ? 1 : 0)}${u ? " " + u : ""}` : "–";
 }
 
@@ -63,10 +63,10 @@ export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) =
       ? {
           option: text(m0.option ?? "manual"),
           entity: text(m0.entity),
-          label: text(either(m0.label, "Manual")),
+          label: text(or(m0.label, "Manual")),
         }
       : null;
-  const name = text(either(x.label, "Level"));
+  const name = text(or(x.label, "Level"));
   const opts = (): string[] => levelOptions(dom, st(id)?.attributes ?? {}, man?.option ?? null);
   const now = (): unknown => {
     const s = st(id);
@@ -88,7 +88,7 @@ export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) =
   host.appendChild(el);
   paint(
     el,
-    html`<div class="nfh">${pic(either(x.icon, card._ic("ventilation")))}<b>${name} <span class="fv"></span></b><small></small></div><div class="bars" role="radiogroup" aria-label=${name}></div>
+    html`<div class="nfh">${pic(or(x.icon, card._ic("ventilation")))}<b>${name} <span class="fv"></span></b><small></small></div><div class="bars" role="radiogroup" aria-label=${name}></div>
     ${man ? html`<label class="nfm"><span>${man.label}</span><input type="range" aria-label=${man.label}><b></b></label>` : ""}`,
   );
   el.addEventListener("click", (e) => {
@@ -172,8 +172,8 @@ function controlRow(c: Ctx, host: HTMLElement, x: Yaml, dflt?: string): Draw {
   const { card, st, on, ok, set } = c;
   const id = text(x.entity);
   const dom = id.replace(/\..*/s, "");
-  const kind = either(
-    either(x.as, dflt),
+  const kind = or(
+    or(x.as, dflt),
     dom.includes("select") ? "options" : dom.includes("number") ? "stepper" : "switch",
   );
   const o = document.createElement("div");
@@ -459,7 +459,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
       t.className = "qs" + (x.hold ? " hold" : "");
       paint(
         t,
-        html`${pic(either(x.icon, card._ic("button")))}<span><b></b>${x.hold ? html`<small>Hold</small>` : nothing}</span>`,
+        html`${pic(or(x.icon, card._ic("button")))}<span><b></b>${x.hold ? html`<small>Hold</small>` : nothing}</span>`,
       );
       w.appendChild(t);
       const dom = id.replace(/\..*/s, "");
@@ -519,7 +519,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
     const det = box(el, "c9adv pnset", "details");
     paint(
       det,
-      html`<summary class="cr">${pic(either(b.icon, c.card._ic("settings")), "cri")}<span class="crl">${text(either(b.title, "Settings"))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"><div class="c3list"></div></div>`,
+      html`<summary class="cr">${pic(or(b.icon, c.card._ic("settings")), "cri")}<span class="crl">${text(or(b.title, "Settings"))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"><div class="c3list"></div></div>`,
     );
     const list0 = pick(det, ".c3list");
     const rows = items(b).map((x) => {
@@ -616,7 +616,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
     w.className = "c3list";
     paint(
       w,
-      html`<button type="button" class="cr"><ha-icon class="cri" icon=${c.card._ic("all_values")}></ha-icon><span class="crl">${text(either(b.label, "All values"))}</span><span class="crv"></span>${CHEV}</button>`,
+      html`<button type="button" class="cr"><ha-icon class="cri" icon=${c.card._ic("all_values")}></ha-icon><span class="crl">${text(or(b.label, "All values"))}</span><span class="crv"></span>${CHEV}</button>`,
     );
     el.appendChild(w);
     pick(w, "button").addEventListener("click", () => {

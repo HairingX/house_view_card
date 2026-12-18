@@ -8,7 +8,7 @@
 
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { attr } from "../../core/hass.ts";
-import { either, isYaml, list, yaml, type Yaml } from "../../core/values.ts";
+import { or, isYaml, list, yaml, type Yaml } from "../../core/values.ts";
 import {
   band,
   bothWays,
@@ -81,7 +81,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   };
   const effLabel = (): string => {
     const l = x.efficiency_label ?? x.value_label;
-    return l && isEnt(l) && c.st(l) ? c.fmt(l) : text(either(l, wall ? "" : "heat kept"));
+    return l && isEnt(l) && c.st(l) ? c.fmt(l) : text(or(l, wall ? "" : "heat kept"));
   };
   const speeds = entities(x.speeds);
   const fans = entities(x.fans).slice(0, 2);
@@ -100,7 +100,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
         // one arrow through each fan: in, out, or with a head at each end when it turns about
         return svg`<g class="wf" data-f=${i}><path class="air win" d=${band(xo, xi, FY)}/><path class="run win" d="M${xo} ${FY} H${xi + o * 22}"/>
           <path class="air wout" d=${band(xi, xo, FY)}/><path class="run wout" d="M${xi} ${FY} H${xo - o * 22}"/><path class="air wbi" d=${bothWays(xo, xi, FY)}/>
-          <g class="tp" data-k="fan${i}" role="button"><rect x=${fx - 50} y="40" width="100" height="34"/><text class="wdir" x=${fx} y="60" text-anchor="middle">${text(either(f.name, ""))}</text></g>
+          <g class="tp" data-k="fan${i}" role="button"><rect x=${fx - 50} y="40" width="100" height="34"/><text class="wdir" x=${fx} y="60" text-anchor="middle">${text(or(f.name, ""))}</text></g>
           <text class="l wrpm" x=${fx} y="184" text-anchor="middle"></text></g>`;
       })}`;
   // the icon and the readings over the unit are HTML laid over the drawing, not in it: Safari on
@@ -133,7 +133,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
           : svg`<path class="air" d="M40 78 H466 V73 L486 84 L466 95 V90 H40 A6 6 0 0 1 40 78 Z" fill="url(#nilIn)" stroke="url(#nilIn)"/><path class="run" d="M40 84 H462"/>
       <path class="air" d="M480 144 H54 V139 L34 150 L54 161 V156 H480 A6 6 0 0 0 480 144 Z" fill="url(#nilOut)" stroke="url(#nilOut)"/><path class="run" d="M480 150 H58"/>`
       }
-      <g class="ux" data-k="eff" role="button" aria-label=${wall ? "the unit" : text(either(x.efficiency_label, "heat kept"))}><rect class="unit" x="192" y="26" width="136" height="184" rx="24"/>
+      <g class="ux" data-k="eff" role="button" aria-label=${wall ? "the unit" : text(or(x.efficiency_label, "heat kept"))}><rect class="unit" x="192" y="26" width="136" height="184" rx="24"/>
       <path class="ring" pathLength="100" d="M260 26 H304 A24 24 0 0 1 328 50 V186 A24 24 0 0 1 304 210 H216 A24 24 0 0 1 192 186 V50 A24 24 0 0 1 216 26 Z"/>
       <g class="utx"><text class="eff" data-r=".eff" x="260" y="120" text-anchor="middle"></text><text class="effl" data-r=".effl" x="260" y="144" text-anchor="middle"></text>
       </g>
@@ -161,10 +161,10 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       const k0 = String(g.dataset.k);
       const f = /^fan(\d)$/.exec(k0);
       const k = f
-        ? either(either(fans[Number(f[1])]?.rpm, x.direction), x.fan)
+        ? or(or(fans[Number(f[1])]?.rpm, x.direction), x.fan)
         : k0 === "eff" && mode
           ? mode.entity
-          : either(id[k0], k0 === "eff" ? either(x.direction, x.fan) : null);
+          : or(id[k0], k0 === "eff" ? or(x.direction, x.fan) : null);
       if (k) card._moreInfo(text(k));
     });
   // which way the fans blow, by the mode's state: in, out, through (in at one and out at the
@@ -188,7 +188,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       })
     : null;
   const drawWall = (): void => {
-    const how0 = text(either(either(dirOf()?.flow, x.default_direction), "through"));
+    const how0 = text(or(or(dirOf()?.flow, x.default_direction), "through"));
     const how = how0 === "opposite" ? "through" : how0;
     const alt = how === "alternate";
     const cin = finite(num(id.out)) ? tempColor(num(id.out), x.temp_colors) : "#9aa5b3";
@@ -257,11 +257,11 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     const mi = pick(fl, ".mic ha-icon");
     const ico = text(
       mode
-        ? either(mode.icon, ic("mode"))
+        ? or(mode.icon, ic("mode"))
         : x.icon === false
           ? ""
-          : either(
-              either(wall && dirOf()?.icon, x.icon),
+          : or(
+              or(wall && dirOf()?.icon, x.icon),
               wall ? ic("ventilation") : id.eff ? ic("heat_recovery") : "",
             ),
     );
@@ -319,10 +319,9 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       const waits = !!md.after_limit && over;
       // the value against its limit, with the sign as it really stands now
       if (md.value) {
-        const sign =
-          md.limit == null ? "" : over ? text(either(md.compare, ">")) : less ? ">" : "<";
+        const sign = md.limit == null ? "" : over ? text(or(md.compare, ">")) : less ? ">" : "<";
         rows.unshift([
-          text(either(md.value_icon, ic("value"))),
+          text(or(md.value_icon, ic("value"))),
           v(md.value, md.precision),
           md.limit != null
             ? `${sign} ${lim(md.limit, md.precision, c.val(md.value, md.precision)[1])}`
@@ -353,13 +352,13 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       // the heat is still kept: the number stays where it always is, the mode's name over it
       const keep = !!id.eff && !md.bypass;
       fl.classList.toggle("keep", keep);
-      const name = either(md.label, c.label(md));
+      const name = or(md.label, c.label(md));
       if (keep) {
         put(".effl", name, 94);
         put(".eff", v(id.eff, x.efficiency_precision ?? x.value_precision), 128);
       } else {
         put(".eff", name, 128);
-        put(".effl", either(md.detail, ""), 94);
+        put(".effl", or(md.detail, ""), 94);
       }
       // a long word fits in the unit
       const tl = T(keep ? ".effl" : ".eff");
@@ -370,9 +369,9 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       fl.classList.remove("keep");
       for (const r of readings.slice(0, 2))
         rows.push([
-          text(either(r.icon, ic("reading"))),
+          text(or(r.icon, ic("reading"))),
           v(r.entity, r.precision),
-          text(either(r.label, "")),
+          text(or(r.label, "")),
         ]);
       // no number: its state's name is the big line (Heat recovery)
       const named = wall && !id.eff;
@@ -447,7 +446,7 @@ function tank(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   const low = finite(Number(x.low)) ? Number(x.low) : 20;
   paint(
     el,
-    html`<div class="bwtx wtank"><div class="bwtank" role="img"><i></i><span></span></div><div class="bwsalt"><b></b><small class="sd"></small>${x.from || x.to ? html`<div class="bwh"><span>${text(either(x.from_to_label, ""))}</span><b class="hi"></b><span class="ar">→</span><b class="ho"></b></div>` : nothing}</div></div>`,
+    html`<div class="bwtx wtank"><div class="bwtank" role="img"><i></i><span></span></div><div class="bwsalt"><b></b><small class="sd"></small>${x.from || x.to ? html`<div class="bwh"><span>${text(or(x.from_to_label, ""))}</span><b class="hi"></b><span class="ar">→</span><b class="ho"></b></div>` : nothing}</div></div>`,
   );
   const tk = pick(el, ".bwtank");
   tk.addEventListener("click", () => {
@@ -461,9 +460,9 @@ function tank(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     tk.classList.toggle("crit", v < low / 2);
     tk.classList.toggle("full", v >= 55);
     set(tk.querySelector("span"), finite(v) ? `${nf(v)}%` : "–");
-    tk.setAttribute("aria-label", `${text(either(x.label, ""))} ${c.fmt(x.entity)}`.trim());
+    tk.setAttribute("aria-label", `${text(or(x.label, ""))} ${c.fmt(x.entity)}`.trim());
     const b = pick(el, ".bwsalt b");
-    set(b, isLow ? either(either(x.low_text, x.label), "") : either(x.label, ""));
+    set(b, isLow ? or(or(x.low_text, x.label), "") : or(x.label, ""));
     b.classList.toggle("low", isLow);
     set(
       el.querySelector(".sd"),
@@ -503,7 +502,7 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   const btns = pick(el, ".lnbtns");
   const hint = pick(el, ".lnhint");
   pick(hero, ".lndoor").addEventListener("click", () => {
-    const k = either(x.end, x.state);
+    const k = or(x.end, x.state);
     if (k) card._moreInfo(text(k));
   });
   // command: a select whose options start, pause and stop it; or buttons: { start, pause, stop,
@@ -519,7 +518,7 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
             ? B.pause
             : o === C.stop
               ? B.stop
-              : either(B.resume, B.start);
+              : or(B.resume, B.start);
       if (id) card._svc("button", "press", { entity_id: id });
     } else card._svc(cdom, "select_option", { entity_id: x.command, option: o });
   };
@@ -623,7 +622,7 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       hint,
       down || remote || !canCmd
         ? ""
-        : either(
+        : or(
             x.remote_off_text,
             "Remote control is off on the machine. Turn it on there to start, pause or change it from here.",
           ),
@@ -636,14 +635,14 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
 function presence(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   const { card, st, on, set } = c;
   const sensors = entities(x.sensors);
-  const main = either(x.occupancy, sensors[0]?.entity);
+  const main = or(x.occupancy, sensors[0]?.entity);
   const ss = sensors.map((s) => s.entity);
   const w = document.createElement("div");
   w.className = "pres";
   el.appendChild(w);
   paint(
     w,
-    html`<div class="prs"><span class="pri">${pic(either(x.icon, card._ic("motion")))}</span><div><b></b><small></small></div></div>
+    html`<div class="prs"><span class="pri">${pic(or(x.icon, card._ic("motion")))}</span><div><b></b><small></small></div></div>
       <div class="prsn">${sensors.map((_, i) => html`<button type="button" class="prc" data-i=${i}><i></i><span></span><small></small></button>`)}</div>`,
   );
   pick(w, ".prs").addEventListener("click", () => {
@@ -736,7 +735,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   const { card, st, num, nf, set } = c;
   const ic = card._ic.bind(card);
   const cl = typeof x.entity === "string" && x.entity.startsWith("climate.") ? x.entity : null;
-  const tid = either(x.temperature, null);
+  const tid = or(x.temperature, null);
   paint(
     el,
     html`<div class="thero"><div class="talert"></div><div class="tin"><div class="tdial"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="tk"/><path class="tf"/><circle class="tcur" r="3.2"/><circle class="tknob" r="9"/></svg>
@@ -763,7 +762,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     sub.appendChild(e);
     return e;
   };
-  const sAir = cl ? mk(ic("air_temperature"), either(air, cl)) : null;
+  const sAir = cl ? mk(ic("air_temperature"), or(air, cl)) : null;
   const sFlr = x.floor ? mk(ic("floor_temperature"), x.floor) : null;
   // by it: humidity and CO2, each with its scale
   const Q = (
@@ -905,10 +904,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
           const b = document.createElement("button");
           b.type = "button";
           b.className = w.level === "warning" ? "warning" : "";
-          paint(
-            b,
-            html`<ha-icon icon=${text(either(w.icon, ic("alert")))}></ha-icon><span></span>`,
-          );
+          paint(b, html`<ha-icon icon=${text(or(w.icon, ic("alert")))}></ha-icon><span></span>`);
           pick(b, "span").textContent = c.label(w);
           b.addEventListener("click", () => {
             card._moreInfo(text(w.entity));
@@ -921,7 +917,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     // decimal, as Home Assistant does
     const big = cl ? t : cur;
     const u = text(
-      cl ? either(a.temperature_unit, "°C") : either(attr(st(tid), "unit_of_measurement"), "°C"),
+      cl ? or(a.temperature_unit, "°C") : or(attr(st(tid), "unit_of_measurement"), "°C"),
     );
     const dec = cl ? ((Number(a.target_temp_step) || 0.5) < 1 ? 1 : 0) : 1;
     if (finite(big)) {
@@ -946,7 +942,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
               ? "Heating"
               : cl
                 ? "Idle"
-                : either(x.state_text, ""),
+                : or(x.state_text, ""),
     );
     ts.classList.toggle("att", held);
     if (sAir) set(sAir.querySelector("b"), finite(cur) ? `${nf(cur, 1)}°` : "–");
@@ -1093,7 +1089,7 @@ function rooms(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     set(
       hero.querySelector("b"),
       off
-        ? either(x.off_text, "Off")
+        ? or(x.off_text, "Off")
         : x.mode && c.ok(x.mode)
           ? c.fmt(x.mode)
           : isCool

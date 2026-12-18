@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   bool,
-  either,
   isYaml,
   list,
   listOf,
@@ -62,8 +61,6 @@ describe("the readers of what the YAML gives", () => {
   it("parse numbers and pick as || does", () => {
     expect(toNum("2.5 kW")).toBe(2.5);
     expect(toNum(undefined)).toBeNaN();
-    expect(either("", "b")).toBe("b");
-    expect(either("a", "b")).toBe("a");
     expect(or(0, 5)).toBe(5);
     expect(or(3, 5)).toBe(3);
     expect(truthy("")).toBe(false);

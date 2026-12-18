@@ -171,14 +171,29 @@ describe("a window", () => {
 });
 
 describe("a window's status line", () => {
+  const RESET = {
+    action: "perform-action",
+    perform_action: "button.press",
+    target: { entity_id: "button.reset" },
+  };
+  const START = { action: "toggle" };
+  /** The actions the window hands to Home Assistant. */
+  const actions = (card: EventTarget): unknown[] => {
+    const got: unknown[] = [];
+    card.addEventListener("hass-action", (e) => {
+      got.push(e instanceof CustomEvent ? e.detail : null);
+    });
+    return got;
+  };
   const rules = [
     { default: "All fine" },
     {
       entity: "binary_sensor.alarm",
       text: "Alarm",
       level: "critical",
-      action: "Reset",
-      hold: "button.reset",
+      button: "Reset",
+      protect: true,
+      tap_action: RESET,
     },
     {
       entity: "sensor.power",
@@ -186,8 +201,8 @@ describe("a window's status line", () => {
       text: "Drying",
       value: "sensor.power",
       level: "info",
-      action: "Start",
-      tap: "switch.go",
+      button: "Start",
+      tap_action: START,
     },
     {
       conditions: [{ entity: "input_boolean.door", state: "on" }],
@@ -217,7 +232,8 @@ describe("a window's status line", () => {
   });
 
   it("says the rule that holds with its value and unit, and a tap runs its action", async () => {
-    const { q, set, calls } = await open({ w: { status: rules } }, states);
+    const { q, set, card } = await open({ w: { status: rules } }, states);
+    const got = actions(card);
     set({ "sensor.power": ["1820", { unit_of_measurement: "W" }] });
     expect(q(".pnst span").textContent).toMatch(/^Drying · 1[,.]?820 W$/);
     expect(q(".pnal").hidden).toBe(false);
@@ -226,11 +242,11 @@ describe("a window's status line", () => {
     const btn = q(".pnbtn");
     expect(btn.textContent).toBe("Start");
     btn.dispatchEvent(new MouseEvent("click", { detail: 1 }));
-    expect(calls).toEqual([]);
+    expect(got).toEqual([]);
     btn.dispatchEvent(new MouseEvent("click", { detail: 0 }));
     press(btn);
-    const go = { domain: "homeassistant", service: "turn_on", data: { entity_id: "switch.go" } };
-    expect(calls).toEqual([go, go]);
+    const go = { config: { tap_action: START }, action: "tap" };
+    expect(got).toEqual([go, go]);
   });
 
   it("joins a value without a unit with a colon", async () => {
@@ -241,11 +257,12 @@ describe("a window's status line", () => {
     expect(q(".pnal").hidden).toBe(true);
   });
 
-  it("presses a button on a hold, and ignores a tap, for an action that can't be undone", async () => {
+  it("runs a protected rule's action on a hold, and ignores a tap", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = open({ w: { status: rules } }, states);
     await vi.runAllTimersAsync();
-    const { q, set, calls } = await p;
+    const { q, set, card } = await p;
+    const got = actions(card);
     set({ "binary_sensor.alarm": "on" });
     expect(q(".pnst span").textContent).toBe("Alarm");
     expect(q(".pnst").className).toBe("pnst bad");
@@ -253,41 +270,34 @@ describe("a window's status line", () => {
     expect(btn.textContent).toBe("Reset");
     press(btn);
     btn.dispatchEvent(new MouseEvent("click", { detail: 0 }));
-    expect(calls).toEqual([]);
+    expect(got).toEqual([]);
     hold(btn);
-    expect(calls).toEqual([
-      { domain: "button", service: "press", data: { entity_id: "button.reset" } },
-    ]);
+    expect(got).toEqual([{ config: { tap_action: RESET }, action: "tap" }]);
   });
 
-  it("turns on what a hold names when it is no button, and does nothing on a hold without one", async () => {
+  it("shows no button for a rule without an action, and runs an unprotected one on a tap, not a hold", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const r = [
-      { entity: "binary_sensor.a", text: "A", action: "Go", hold: "script.go" },
-      { entity: "binary_sensor.b", text: "B", action: "Go", tap: "button.b" },
-      { entity: "binary_sensor.c", text: "C", action: "Go", tap: "" },
+      { entity: "binary_sensor.a", text: "A", button: "Go", tap_action: { action: "fly" } },
+      { entity: "binary_sensor.b", text: "B", button: "Go", tap_action: START },
     ];
     const p = open({ w: { status: r } }, { "binary_sensor.a": "on" });
     await vi.runAllTimersAsync();
-    const { q, set, calls } = await p;
+    const { q, set, card } = await p;
+    const got = actions(card);
     const btn = q(".pnbtn");
+    expect(q(".pnal").hidden).toBe(true);
     hold(btn);
-    expect(calls).toEqual([
-      { domain: "script", service: "turn_on", data: { entity_id: "script.go" } },
-    ]);
+    press(btn);
+    expect(got).toEqual([]);
     set({ "binary_sensor.a": "off", "binary_sensor.b": "on" });
+    vi.advanceTimersByTime(100);
+    expect(q(".pnal").hidden).toBe(false);
     hold(btn);
-    expect(calls.length).toBe(1);
+    expect(got).toEqual([]);
     press(btn);
     vi.advanceTimersByTime(100);
-    expect(calls.at(-1)).toEqual({
-      domain: "button",
-      service: "press",
-      data: { entity_id: "button.b" },
-    });
-    set({ "binary_sensor.b": "off", "binary_sensor.c": "on" });
-    press(btn);
-    expect(calls.length).toBe(2);
+    expect(got).toEqual([{ config: { tap_action: START }, action: "tap" }]);
   });
 });
 

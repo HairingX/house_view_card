@@ -10,6 +10,7 @@
 import { html, svg } from "lit";
 import { or, isYaml, list, yaml, type Yaml } from "../core/values.ts";
 import { signalBars, statusOf } from "../model/windows.ts";
+import { readAction } from "../config/actions.ts";
 import type { HouseViewCard } from "./card.ts";
 import { add, nodes, paint } from "./lit.ts";
 import { BLOCKS } from "./windows/blocks.ts";
@@ -122,28 +123,23 @@ function statusLine(c: Ctx, host: HTMLElement, rules: unknown): Draw {
   host.appendChild(al);
   const btn = pickButton(al, "button");
   let cur: Yaml | null = null;
-  // the rule's action: a tap turns its entity on (or presses it), a hold for what can't be
-  // undone. The tap comes through the hold, as a finger's or a mouse's click is swallowed there;
-  // the keyboard's comes as a click
-  const tap = (): void => {
-    if (!cur || cur.hold) return;
-    const id = cur.tap;
-    if (!id) return;
-    const dom = text(id).replace(/\..*/s, "");
-    const press = dom.includes("button");
-    card._svc(press ? dom : "homeassistant", press ? "press" : "turn_on", { entity_id: id });
+  // the rule's tap_action; a protected one needs a hold, for what can't be undone. The tap comes
+  // through the hold, as a finger's or a mouse's click is swallowed there; the keyboard's comes
+  // as a click
+  const run = (): void => {
+    const action = readAction(cur?.tap_action);
+    if (!action) return;
+    card._runAction(btn, undefined, {}, action, "tap");
     card._ok(btn);
+  };
+  const tap = (): void => {
+    if (!cur?.protect) run();
   };
   btn.addEventListener("click", (e) => {
     if (e.detail === 0) tap();
   });
   card._hold(btn, tap, () => {
-    if (!cur?.hold) return;
-    const id = text(cur.hold);
-    card._svc(id.replace(/\..*/s, ""), id.includes("button") ? "press" : "turn_on", {
-      entity_id: id,
-    });
-    card._ok(btn);
+    if (cur?.protect) run();
   });
   return () => {
     // a rule holds when its own entity does (state, state_not, above, below; on by default) and
@@ -173,11 +169,11 @@ function statusLine(c: Ctx, host: HTMLElement, rules: unknown): Draw {
     s.hidden = !st.text;
     s.className = st.cls;
     set(s.querySelector("span"), st.text);
-    const act = r && (r.tap || r.hold) ? r.action : null;
+    const act = r && readAction(r.tap_action) ? r.button : null;
     al.hidden = !act;
     if (r && act) {
       set(al.querySelector("b"), st.text);
-      set(btn, r.action);
+      set(btn, r.button);
       al.classList.toggle("pnoff", r.level === "info");
     }
   };

@@ -134,7 +134,7 @@ const methods: Methods & ThisType<HouseViewCard> = {
     }
     if (t === "history" && this._hass?.states[a]) {
       const it = this._itemOf(a);
-      if (it?.history) void this._openHistory(a, it, it.tap === "turn-on");
+      if (it?.history) void this._openHistory(a, it, it.tap_action?.action === "turn-on");
       else this._openDevice(a);
       return;
     }

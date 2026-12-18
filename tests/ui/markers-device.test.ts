@@ -198,7 +198,7 @@ describe("a device's window", () => {
 
   it("is read-only for what must stay on: only what it reports opens its dialog", async () => {
     const m = await plug({}, [
-      { type: "entity", entity: "switch.plug_power", at: AT, tap: "turn-on" },
+      { type: "entity", entity: "switch.plug_power", at: AT, tap_action: { action: "turn-on" } },
     ]);
     const ids = moreInfos(m.card);
     m.card._openDevice("switch.plug_power");

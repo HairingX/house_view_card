@@ -261,7 +261,7 @@ describe("a window opened again by its key", () => {
               entity: "sensor.fridge_temp",
               at: [0.3, 0.3],
               history: true,
-              tap: "turn-on",
+              tap_action: { action: "turn-on" },
             },
             { type: "entity", entity: "switch.fridge", at: [0.3, 0.4] },
           ],

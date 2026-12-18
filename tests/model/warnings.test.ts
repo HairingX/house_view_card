@@ -240,7 +240,7 @@ describe("rules", () => {
         entity: "binary_sensor.f",
         name: "Open",
         done: "input_boolean.f_done",
-        tap: "entity",
+        tap_action: { action: "more-info" },
         window: "w",
       },
       { entity: "binary_sensor.g", name: "Done too", done: "input_boolean.g_done" },
@@ -262,7 +262,7 @@ describe("rules", () => {
     });
     expect(list.find((w) => w.text === "Done too ✓")?.icon).toBe("icon:warning_done");
     expect(list.find((w) => w.text === "Open")).toMatchObject({
-      tap: "entity",
+      tap_action: { action: "more-info" },
       window: "w",
       done: "input_boolean.f_done",
       doneState: false,

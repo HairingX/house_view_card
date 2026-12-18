@@ -447,8 +447,8 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
       items(b).map((x) => controlRow(c, w, { ...x, disabled_if: x.disabled_if ?? b.disabled_if })),
     );
   },
-  // big buttons: a switch on or off, a button pressed, a script run; hold: true for what can't be
-  // undone
+  // big buttons: a switch on or off, a button pressed, a script run; protect: true needs a hold,
+  // for what can't be undone
   buttons(c, el, b) {
     const { card, on, set } = c;
     const w = box(el, "wbtns");
@@ -456,10 +456,10 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
       const id = text(x.entity);
       const t = document.createElement("button");
       t.type = "button";
-      t.className = "qs" + (x.hold ? " hold" : "");
+      t.className = "qs" + (x.protect ? " hold" : "");
       paint(
         t,
-        html`${pic(or(x.icon, card._ic("button")))}<span><b></b>${x.hold ? html`<small>Hold</small>` : nothing}</span>`,
+        html`${pic(or(x.icon, card._ic("button")))}<span><b></b>${x.protect ? html`<small>Hold</small>` : nothing}</span>`,
       );
       w.appendChild(t);
       const dom = id.replace(/\..*/s, "");
@@ -469,7 +469,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
         else card._svc("homeassistant", on(id) ? "turn_off" : "turn_on", { entity_id: id });
         card._ok(t);
       };
-      if (x.hold)
+      if (x.protect)
         card._hold(
           t,
           () => {

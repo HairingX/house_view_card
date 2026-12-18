@@ -262,12 +262,20 @@ describe("what a warning opens", () => {
     expect(s.drill).toHaveBeenCalledTimes(1);
   });
 
-  it("is Home Assistant's dialog for tap entity, a thing with no device, or none", async () => {
+  it("is Home Assistant's dialog for tap_action more-info, a thing with no device, or none", async () => {
     const s = await setup();
-    s.m.card._warnOpen(w({ tap: "entity" }));
+    s.m.card._warnOpen(w({ tap_action: { action: "more-info" } }));
     s.m.card._warnOpen(w({ id: "switch.loose" }));
     s.m.card._warnOpen(w({ id: undefined }));
     expect(s.ids).toEqual(["switch.pump", "switch.loose"]);
+    expect(s.device).not.toHaveBeenCalled();
+  });
+
+  it("is its tap_action when it has one, with its window for action window", async () => {
+    const s = await setup();
+    const win = vi.spyOn(s.m.card, "_openWindow").mockResolvedValue(undefined);
+    s.m.card._warnOpen(w({ tap_action: { action: "window" }, window: "pool" }));
+    expect(win).toHaveBeenCalledWith("pool", "switch.pump");
     expect(s.device).not.toHaveBeenCalled();
   });
 

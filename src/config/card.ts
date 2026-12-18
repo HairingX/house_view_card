@@ -18,6 +18,7 @@ import {
   type Point,
   type Yaml,
 } from "../core/values.ts";
+import { readAction, type ActionConfig } from "./actions.ts";
 import { normIcons, type IconMap } from "./icons.ts";
 import { normMusic, type MusicConfig } from "./music.ts";
 
@@ -73,7 +74,10 @@ export interface ItemBase extends Yaml {
   readonly name?: string;
   readonly icon?: string;
   readonly window?: string;
-  readonly tap?: string;
+  /** What a tap does; without it, what suits the entity's domain. */
+  readonly tap_action?: ActionConfig;
+  /** What a hold does; without it, the history when it has one, else Home Assistant's dialog. */
+  readonly hold_action?: ActionConfig;
   readonly show?: string;
   readonly top?: string;
   readonly bottom?: string;
@@ -368,7 +372,6 @@ function base(raw: Yaml, type: ItemType, tab: string): ItemBase {
     "name",
     "icon",
     "window",
-    "tap",
     "show",
     "top",
     "bottom",
@@ -377,6 +380,7 @@ function base(raw: Yaml, type: ItemType, tab: string): ItemBase {
   ])
     out[key] = str(raw[key]);
   for (const key of ["at", "phone_at", "room_at"]) out[key] = point(raw[key]);
+  for (const key of ["tap_action", "hold_action"]) out[key] = readAction(raw[key]);
   for (const key of ["climate", "temperature", "humidity", "floor", "co2"])
     out[key] = strings(raw[key]);
   out.sensors = [];

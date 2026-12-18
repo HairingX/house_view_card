@@ -93,9 +93,12 @@ describe("a light on the house", () => {
 
 describe("what a tap on a thing does", () => {
   it("with tap none: nothing, and it is shown as not tappable", async () => {
-    const m = await mount(tabOf([{ type: "entity", entity: "switch.pump", at: AT, tap: "none" }]), {
-      "switch.pump": "on",
-    });
+    const m = await mount(
+      tabOf([{ type: "entity", entity: "switch.pump", at: AT, tap_action: { action: "none" } }]),
+      {
+        "switch.pump": "on",
+      },
+    );
     const b = find(m.card, "button.ent");
     tap(b);
     key(b, "Enter");
@@ -108,8 +111,13 @@ describe("what a tap on a thing does", () => {
   it("with tap device-page: Home Assistant's page of its device", async () => {
     const m = await mount(
       tabOf([
-        { type: "entity", entity: "switch.pump", at: AT, tap: "device-page" },
-        { type: "entity", entity: "switch.loose", at: [0.2, 0.2], tap: "device-page" },
+        { type: "entity", entity: "switch.pump", at: AT, tap_action: { action: "device-page" } },
+        {
+          type: "entity",
+          entity: "switch.loose",
+          at: [0.2, 0.2],
+          tap_action: { action: "device-page" },
+        },
       ]),
       { "switch.pump": "on", "switch.loose": "on" },
     );
@@ -133,8 +141,14 @@ describe("what a tap on a thing does", () => {
   it("with tap device: its history when it has one, else its device", async () => {
     const m = await mount(
       tabOf([
-        { type: "entity", entity: "switch.pump", at: AT, tap: "device", history: "sensor.flow" },
-        { type: "entity", entity: "switch.fan", at: [0.2, 0.2], tap: "device" },
+        {
+          type: "entity",
+          entity: "switch.pump",
+          at: AT,
+          tap_action: { action: "device" },
+          history: "sensor.flow",
+        },
+        { type: "entity", entity: "switch.fan", at: [0.2, 0.2], tap_action: { action: "device" } },
       ]),
       { "switch.pump": "on", "switch.fan": "on" },
     );
@@ -154,7 +168,15 @@ describe("what a tap on a thing does", () => {
 
   it("with tap window: the window the YAML names", async () => {
     const m = await mount(
-      tabOf([{ type: "entity", entity: "switch.pump", at: AT, tap: "window", window: "pool" }]),
+      tabOf([
+        {
+          type: "entity",
+          entity: "switch.pump",
+          at: AT,
+          tap_action: { action: "window" },
+          window: "pool",
+        },
+      ]),
       { "switch.pump": "on" },
     );
     const open = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
@@ -166,8 +188,19 @@ describe("what a tap on a thing does", () => {
     const m = await mount(
       {
         ...tabOf([
-          { type: "entity", entity: "media_player.tv", at: AT, tap: "media", _room: "den" },
-          { type: "entity", entity: "media_player.radio", at: [0.2, 0.2], tap: "media" },
+          {
+            type: "entity",
+            entity: "media_player.tv",
+            at: AT,
+            tap_action: { action: "media" },
+            _room: "den",
+          },
+          {
+            type: "entity",
+            entity: "media_player.radio",
+            at: [0.2, 0.2],
+            tap_action: { action: "media" },
+          },
         ]),
         rooms: [{ id: "den", media: { player: "media_player.tv" } }, { id: "loft" }],
       },
@@ -183,7 +216,9 @@ describe("what a tap on a thing does", () => {
 
   it("with tap more-info: Home Assistant's dialog", async () => {
     const m = await mount(
-      tabOf([{ type: "entity", entity: "switch.pump", at: AT, tap: "more-info" }]),
+      tabOf([
+        { type: "entity", entity: "switch.pump", at: AT, tap_action: { action: "more-info" } },
+      ]),
       { "switch.pump": "on" },
     );
     const ids = moreInfos(m.card);
@@ -204,10 +239,22 @@ describe("what a tap on a thing does", () => {
 
 describe("a thing that must stay on (tap turn-on)", () => {
   const items = [
-    { type: "entity", entity: "switch.a", at: AT, tap: "turn-on", window: "fridge" },
-    { type: "entity", entity: "switch.b", at: [0.1, 0.1], tap: "turn-on", history: ["sensor.b"] },
-    { type: "entity", entity: "switch.c", at: [0.2, 0.2], tap: "turn-on" },
-    { type: "entity", entity: "switch.gone", at: [0.3, 0.3], tap: "turn-on" },
+    {
+      type: "entity",
+      entity: "switch.a",
+      at: AT,
+      tap_action: { action: "turn-on" },
+      window: "fridge",
+    },
+    {
+      type: "entity",
+      entity: "switch.b",
+      at: [0.1, 0.1],
+      tap_action: { action: "turn-on" },
+      history: ["sensor.b"],
+    },
+    { type: "entity", entity: "switch.c", at: [0.2, 0.2], tap_action: { action: "turn-on" } },
+    { type: "entity", entity: "switch.gone", at: [0.3, 0.3], tap_action: { action: "turn-on" } },
   ];
 
   async function setup(state: string) {
@@ -252,7 +299,7 @@ describe("a thing that must stay on (tap turn-on)", () => {
     expect(s.win).toHaveBeenCalledWith("fridge", "switch.a");
     expect(s.history).toHaveBeenCalledWith(
       "switch.b",
-      expect.objectContaining({ tap: "turn-on" }),
+      expect.objectContaining({ tap_action: { action: "turn-on" } }),
       true,
     );
     expect(s.device).toHaveBeenCalledTimes(1);
@@ -295,8 +342,8 @@ describe("an entity on the house", () => {
   it("without an entity is drawn, and a tap asks nothing of Home Assistant", async () => {
     const m = await mount(
       tabOf([
-        { type: "light", at: AT, tap: "more-info" },
-        { type: "entity", at: AT, tap: "more-info" },
+        { type: "light", at: AT, tap_action: { action: "more-info" } },
+        { type: "entity", at: AT, tap_action: { action: "more-info" } },
       ]),
     );
     const ids = moreInfos(m.card);
@@ -359,8 +406,13 @@ describe("a room's climate", () => {
   it("with tap more-info opens Home Assistant's dialog of its climate, else its temperature", async () => {
     const m = await mount(
       tabOf([
-        { ...climate, tap: "more-info" },
-        { type: "climate", temperature: "sensor.hall_temp", at: [0.2, 0.2], tap: "more-info" },
+        { ...climate, tap_action: { action: "more-info" } },
+        {
+          type: "climate",
+          temperature: "sensor.hall_temp",
+          at: [0.2, 0.2],
+          tap_action: { action: "more-info" },
+        },
       ]),
     );
     const ids = moreInfos(m.card);
@@ -467,12 +519,37 @@ describe("a motion sensor on the house", () => {
 
   it("with tap more-info opens Home Assistant's dialog on a tap", async () => {
     const m = await mount(
-      tabOf([{ type: "motion", occupancy: "binary_sensor.hall", at: AT, tap: "more-info" }]),
+      tabOf([
+        {
+          type: "motion",
+          occupancy: "binary_sensor.hall",
+          at: AT,
+          tap_action: { action: "more-info" },
+        },
+      ]),
       { "binary_sensor.hall": "off" },
     );
     const ids = moreInfos(m.card);
     tap(find(m.card, ".mot"));
     expect(ids).toEqual(["binary_sensor.hall"]);
+  });
+
+  it("with a hold_action does it on a hold instead of Home Assistant's dialog", async () => {
+    const m = await mount(
+      tabOf([
+        {
+          type: "motion",
+          occupancy: "binary_sensor.hall",
+          at: AT,
+          hold_action: { action: "more-info", entity: "light.hall" },
+        },
+      ]),
+      { "binary_sensor.hall": "off" },
+    );
+    const ids = moreInfos(m.card);
+    vi.useFakeTimers();
+    hold(find(m.card, ".mot"));
+    expect(ids).toEqual(["light.hall"]);
   });
 });
 

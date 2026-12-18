@@ -11,6 +11,7 @@ import { isYaml, list, nonEmpty, point, str, strings, yaml } from "../core/value
 import type { Point, Yaml } from "../core/values.ts";
 import type { CardConfig, Item, WasteItem } from "../config/card.ts";
 import type { IconName } from "../config/icons.ts";
+import { readAction, type ActionConfig } from "../config/actions.ts";
 
 /** A warning, as the card shows it. */
 export interface Warning {
@@ -31,7 +32,8 @@ export interface Warning {
   /** Whether it is marked as done. */
   readonly doneState?: boolean | undefined;
   readonly label?: string | undefined;
-  readonly tap?: string | undefined;
+  /** What a tap does instead of opening its window or device. */
+  readonly tap_action?: ActionConfig | undefined;
   /** The window a tap opens. */
   readonly window?: string | undefined;
   /** The bins it asks to put out. */
@@ -220,7 +222,7 @@ function ruleWarning(ctx: WarningContext, w: Yaml, k: number): Warning | undefin
     done: doneId,
     doneState: done,
     label: str(w.done_name),
-    tap: str(w.tap),
+    tap_action: readAction(w.tap_action),
     window: str(w.window),
   };
 }

@@ -91,7 +91,7 @@ const methods: Pick<
   // what it reports opens its details: nothing can be switched, set or run.
   _openDevice(entityId, { readOnly = false } = {}) {
     // What must stay on stays read-only however its values are opened: a warning, a reload.
-    const ro = this._itemOf(entityId)?.tap === "turn-on" ? true : readOnly;
+    const ro = this._itemOf(entityId)?.tap_action?.action === "turn-on" ? true : readOnly;
     const h = this._hass;
     const dev = h?.entities?.[entityId]?.device_id;
     const d = h && dev ? h.devices?.[dev] : undefined;

@@ -135,16 +135,20 @@ const methods: Pick<
   },
 
   // A warning opens its whole device, as one value of many being off says little, unless the
-  // rule says tap: entity or the entity has no device.
+  // rule has a tap_action or the entity has no device.
   _warnOpen(w) {
     const id = w.id;
     const dev = id ? this._hass?.entities?.[id]?.device_id : undefined;
+    if (w.tap_action) {
+      this._runAction(this, id, w.window ? { window: w.window } : {}, w.tap_action, "tap");
+      return;
+    }
     if (w.window) {
       this._drill();
       void this._openWindow(w.window, id);
       return;
     }
-    if (w.tap === "entity" || !dev || !id) {
+    if (!dev || !id) {
       this._moreInfo(id);
       return;
     }

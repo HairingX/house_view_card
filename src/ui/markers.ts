@@ -58,6 +58,7 @@ const methods: Pick<
   | "_drawApps"
   | "_buildMot"
   | "_bindTap"
+  | "_runAction"
   | "_toggle"
   | "_itemName"
   | "_devUses"
@@ -108,9 +109,10 @@ const methods: Pick<
         ? html`<div class="sub">${tg ? html`<span title="Target">${TARGET}${tg}</span>` : nothing}${hu ? html`<span title="Humidity">${DROP}${hu}</span>` : nothing}${fo ? html`<span title="Floor">${FLOOR}${fo}</span>` : nothing}${co ? html`<span title="CO2" class="co2r"><i>CO₂</i>${co}</span>` : nothing}</div>`
         : nothing;
     paint(t, html`<div class="main">${FLAME}${v}</div>${sub}`);
-    // tap: more-info for Home Assistant's own dialog
+    // a tap: its window, unless tap_action says otherwise
     const open = (): void => {
-      if (it.tap === "more-info") this._moreInfo(or(it.climate[0], it.temperature[0]));
+      if (it.tap_action)
+        this._runAction(t, or(it.climate[0], it.temperature[0]), it, it.tap_action, "tap");
       else void this._openClimate(it);
     };
     t.addEventListener("click", open);
@@ -171,15 +173,16 @@ const methods: Pick<
     const t = part("span", "t");
     paint(el, html`<div class="d"></div>${t}`);
     const id = motionId(mo);
-    // tap: its window; hold: Home Assistant's dialog
+    // a tap: its window; a hold: Home Assistant's dialog; unless tap_action or hold_action say otherwise
     this._hold(
       el,
       () => {
-        if (mo.tap === "more-info") this._moreInfo(id);
+        if (mo.tap_action) this._runAction(el, id, mo, mo.tap_action, "tap");
         else void this._openMotion(mo);
       },
       () => {
-        this._moreInfo(id);
+        if (mo.hold_action) this._runAction(el, id, mo, mo.hold_action, "hold");
+        else this._moreInfo(id);
       },
     );
     this._world.appendChild(el);
@@ -187,14 +190,16 @@ const methods: Pick<
   },
 
   _bindTap(el, entityId, it = {}) {
-    if (it.tap === "none") {
+    const tapAction = it.tap_action;
+    const holdAction = it.hold_action;
+    if (tapAction?.action === "none" && !holdAction) {
       // Only shown: no tap and no hold, as its dialog could turn it off.
       el.classList.add("notap");
       el.tabIndex = -1;
       el.setAttribute("aria-disabled", "true");
       return;
     }
-    if (it.tap === "turn-on") {
+    if (tapAction?.action === "turn-on") {
       // Nothing here may turn it off, so never Home Assistant's own dialog.
       const look = (): void => {
         if (it.window) void this._openWindow(it.window, entityId);
@@ -221,24 +226,20 @@ const methods: Pick<
     let held = false;
     let down = false;
     const tap = (): void => {
-      if (it.tap === "device-page") this._devicePage(entityId);
-      else if (it.tap === "device") {
-        if (it.history) void this._openHistory(entityId, it, false);
-        else this._openDevice(entityId);
-      } else if (it.tap === "window") void this._openWindow(String(it.window), entityId);
-      else if (it.tap === "media") {
-        const media = this._config.rooms.find((r) => r.id === it._room)?.media;
-        this._mediaSheet(isYaml(media) ? media : undefined);
-      } else if (it.tap === "more-info") this._moreInfo(entityId);
+      if (tapAction) this._runAction(el, entityId, it, tapAction, "tap");
       else this._toggle(entityId);
+    };
+    const hold = (): void => {
+      if (holdAction) this._runAction(el, entityId, it, holdAction, "hold");
+      else if (it.history) void this._openHistory(entityId, it, false);
+      else this._moreInfo(entityId);
     };
     el.addEventListener("pointerdown", () => {
       down = true;
       held = false;
       timer = setTimeout(() => {
         held = true;
-        if (it.history) void this._openHistory(entityId, it, false);
-        else this._moreInfo(entityId);
+        hold();
       }, HOLD_MS);
     });
     el.addEventListener("pointerup", (e) => {
@@ -264,6 +265,45 @@ const methods: Pick<
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();
     });
+  },
+
+  _runAction(el, entityId, it, action, kind) {
+    switch (action.action) {
+      case "none":
+        return;
+      case "more-info":
+        this._moreInfo(typeof action.entity === "string" ? action.entity : entityId);
+        return;
+      case "device-page":
+        if (entityId) this._devicePage(entityId);
+        return;
+      case "device":
+        if (!entityId) return;
+        if (it.history) void this._openHistory(entityId, it, false);
+        else this._openDevice(entityId);
+        return;
+      case "window":
+        void this._openWindow(String(it.window), entityId);
+        return;
+      case "media": {
+        const media = this._config.rooms.find((r) => r.id === it._room)?.media;
+        this._mediaSheet(isYaml(media) ? media : undefined);
+        return;
+      }
+      case "turn-on":
+        if (entityId && this._hass?.states[entityId]?.state === "off")
+          this._svc("homeassistant", "turn_on", { entity_id: entityId });
+        return;
+      default:
+        // Home Assistant's own actions are carried out by Home Assistant, as on its own cards.
+        el.dispatchEvent(
+          new CustomEvent("hass-action", {
+            bubbles: true,
+            composed: true,
+            detail: { config: { entity: entityId, [`${kind}_action`]: action }, action: kind },
+          }),
+        );
+    }
   },
 
   _toggle(id) {

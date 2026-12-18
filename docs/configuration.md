@@ -176,15 +176,15 @@ warnings:
   - `entities: [...]` instead of `entity:` makes one line for all of them that match; `text: names` lists their names (without the words they all start with): "Bins tomorrow: pap papir, glas metal".
   - `done: input_boolean.x` lets it be marked as done on the screen: a tap gives a big _Mark as done_ button. While the helper is on, the line is grey with a ✓, for everyone (it is HA state). Reset the helper with an automation when the next cycle starts (e.g. when the days to collection go up again).
   - `info: true` makes it grey information instead of a fault (e.g. `binary_sensor.tablet_plugged_in` is `off`); listed after the yellow rules.
-  - `tap: entity` opens the entity itself instead of its device (see _Tap_ below).
+  - `tap_action` says what a tap does instead, such as `{ action: more-info }` for the entity itself instead of its device (see _Tap_ below).
   - `window: <name>` opens that window (see _windows_) instead.
   - `at:` pins it on the house, in tabs that have a `warning_pins` item. `battery` and `offline` take `at:` too (e.g. by the wall tablet).
 
 A yellow or red warning also colours the markers of its entity and of every other entity on the same device, on the overview and in a room: a yellow ring and icon, red and pulsing when it is critical; a motion sensor's dot gets a coloured edge and a dot of its own, a curtain a coloured outline. A battery warning counts the same way, so a motion sensor with a low battery is yellow where it sits. A water softener's salt warning makes its marker in the cabinet yellow, for example. Grey ones (information, unavailable) don't, as a marker shows unavailable itself.
 
-An open room lists its own warnings at the top of its panel, red first, then yellow, then grey: those of an entity or device in the room's HA area(s), or of the device of something on its picture. That includes devices without a marker, such as a door sensor's battery. A tap opens the device: its own window when it is placed with `tap: panel` (the BWT's salt warning opens the BWT window), otherwise all its values.
+An open room lists its own warnings at the top of its panel, red first, then yellow, then grey: those of an entity or device in the room's HA area(s), or of the device of something on its picture. That includes devices without a marker, such as a door sensor's battery. A tap opens what its warning rule names - its `window:` (the BWT's salt warning opens the BWT window) or its `tap_action` - otherwise all its device's values.
 
-- **Tap:** a warning opens its device, with all its values, so the whole thing can be judged; one sensor of fifteen being down says little on its own. An entity without a device opens its own details. A rule with `tap: entity` always opens the entity.
+- **Tap:** a warning opens its device, with all its values, so the whole thing can be judged; one sensor of fifteen being down says little on its own. An entity without a device opens its own details. A rule's `tap_action` says what a tap does instead, such as `{ action: more-info }` for the entity itself.
 - **Pins:** one pin per place. Several warnings at the same `at` share it: red when any is red, the most important one's icon, a count badge, and a tap lists them all.
 
 Order: red rules, yellow rules, grey rules (info and unavailable), red batteries, offline devices, unknown entities, yellow batteries.
@@ -231,14 +231,26 @@ An item's `type` follows from the entity's domain: `light`, `cover`, `camera` or
 - { entity: media_player.living_room, at: [0.58, 0.50], icon: mdi:speaker }     # display: icon (default)
 - { entity: sensor.outdoor_temperature, at: [0.41, 0.70], display: icon_state }
 - { entity: sensor.shed_humidity, at: [0.12, 0.53], display: state }
-- { entity: switch.heater, at: [0.3, 0.3], tap: more-info }
+- { entity: switch.heater, at: [0.3, 0.3], tap_action: { action: more-info } }
 ```
 
 - **Display:** `icon`, `icon_state` or `state`.
 - **`show: problem`** shows the item only while its entity is unavailable or unknown (a receiver you reach through the TV: out of sight until something is wrong).
-- **`tap: device-page`** goes to the device's own page in HA (Settings > Devices), with all its controls, sensors and settings. It leaves the dashboard - on a wall tablet that is rarely wanted; `tap: device` shows the same values in a window on the dashboard.
-- **`tap: window`** with **`window: <name>`** opens a window put together in the YAML (see _windows_ below).
-- **`tap: device`** opens a window with every value of the entity's device, without leaving the dashboard. The window is grouped: Controls (switches and lights switch with a tap, e.g. a tablet's screen), Commands (buttons, pressed with a tap; restart, reboot, reset and the like only with a hold), Status, and the device's settings and diagnostics folded away. Within a group the order goes by the kind of entity, never by its name. What you use most can be put first: `ui.device_first` lists entities that every device window shows at its top, in the order written, even a setting that would be folded away; the rest follow in their groups.
+- **`tap_action` and `hold_action`** say what a tap and a hold do, as on Home Assistant's own cards (home-assistant.io/dashboards/actions). Home Assistant's actions - `more-info`, `toggle`, `perform-action`, `navigate`, `url`, `assist`, `none` - take the same options as there (`navigation_path`, `perform_action`, `target`, `data`, `confirmation`, ...), and Home Assistant carries them out. The card adds its own:
+
+  | `action`      | What it does                                                                                                                                       |
+  | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `device`      | A window with every value of the entity's device (below), or its `history:` when it has one                                                        |
+  | `device-page` | The device's own page in HA (Settings > Devices). It leaves the dashboard - on a wall tablet that is rarely wanted; `device` shows the same values |
+  | `window`      | The item's `window: <name>`, a window put together in the YAML (see _windows_ below)                                                               |
+  | `media`       | The media panel of the item's room (see _Media panel_)                                                                                             |
+  | `turn-on`     | Turns it back on, never off (below)                                                                                                                |
+
+  ```yaml
+  - { entity: switch.pump, at: [0.3, 0.3], tap_action: { action: device }, hold_action: { action: navigate, navigation_path: /lovelace/pool } }
+  ```
+
+- **`action: device`** opens a window with every value of the entity's device, without leaving the dashboard. The window is grouped: Controls (switches and lights switch with a tap, e.g. a tablet's screen), Commands (buttons, pressed with a tap; restart, reboot, reset and the like only with a hold), Status, and the device's settings and diagnostics folded away. Within a group the order goes by the kind of entity, never by its name. What you use most can be put first: `ui.device_first` lists entities that every device window shows at its top, in the order written, even a setting that would be folded away; the rest follow in their groups.
 
   ```yaml
   ui:
@@ -247,8 +259,8 @@ An item's `type` follows from the entity's domain: `light`, `cover`, `camera` or
 
   Anything else opens its details with a tap, and a hold opens them for every row except those risky commands.
 
-- **Tap:** toggles lights, switches, fans, covers and the like. It plays or pauses a media player, locks or unlocks a lock, activates a scene or script and presses a button. Anything else opens details. `tap: more-info` always opens details. A hold always opens details. `tap: none` only shows it: no tap and no hold, for what must never be turned off from the card (a fridge's plug) - with a critical warning for its off state, its marker turns red and pulses. `tap: turn-on`: it can be turned back on, never off (if the automation that should turn it on fails). Off, a tap turns it on; on, a tap or a hold shows its values - its `window:` when it has one, else its device's values where only what it reports opens its details (history, statistics) and nothing can be switched, set or run. HA's own dialog of it, which could turn it off, never opens.
-- **`history:`** (entities, each also `{ entity, label }`; or `{ entities, hours, periods }`) - a plug's power, say: a hold shows them over `hours:` (default 24; 1 for what changes by the minute, 168 for a week), shaded while the marker's entity was on, under its on/off and above all its device's values; `periods:` (hours, e.g. `[1, 24, 168]`) puts a choice of periods over the chart. So does a tap with `tap: device`, and a tap on a `tap: turn-on` one while it is on - there without its on/off, the times it was off shaded in red and listed (when, how long), and all its values only shown. Without it a hold opens HA's dialog.
+- **Without `tap_action`** a tap toggles lights, switches, fans, covers and the like. It plays or pauses a media player, locks or unlocks a lock, activates a scene or script and presses a button. Anything else opens details. Without `hold_action` a hold opens its `history:` when it has one, else details. `tap_action: { action: none }` without a `hold_action` only shows it: no tap and no hold, for what must never be turned off from the card (a fridge's plug) - with a critical warning for its off state, its marker turns red and pulses. `tap_action: { action: turn-on }`: it can be turned back on, never off (if the automation that should turn it on fails). Off, a tap turns it on; on, a tap or a hold shows its values - its `window:` when it has one, else its device's values where only what it reports opens its details (history, statistics) and nothing can be switched, set or run. HA's own dialog of it, which could turn it off, never opens.
+- **`history:`** (entities, each also `{ entity, label }`; or `{ entities, hours, periods }`) - a plug's power, say: a hold shows them over `hours:` (default 24; 1 for what changes by the minute, 168 for a week), shaded while the marker's entity was on, under its on/off and above all its device's values; `periods:` (hours, e.g. `[1, 24, 168]`) puts a choice of periods over the chart. So does a tap with `action: device`, and a tap on a `turn-on` one while it is on - there without its on/off, the times it was off shaded in red and listed (when, how long), and all its values only shown. Without it a hold opens HA's dialog.
 - **An icon name that does not exist** (a typo, or one MDI never had) shows as a red broken-picture icon, with the missing name in its tooltip and in the browser console, so nothing is ever silently blank. Look names up at pictogrammers.com/library/mdi.
 - **Icon:** `mdi:...`, or a built-in drawing: `ceiling`, `lamp`, `outdoor`, `netatmo` (a small indoor station column), or a picture (below).
 
@@ -376,7 +388,7 @@ ev:
         rows: [sensor.my_charger_status, sensor.my_charger_current, sensor.my_charger_session_energy]
 ```
 
-The hold on risky commands in the device window (`tap: device`) goes by the entity id: `ui.hold_to_press` sets the words (a regular expression, default `restart|reboot|reset|shutdown|power_?off|clear|factory`).
+The hold on risky commands in the device window (`action: device`) goes by the entity id: `ui.hold_to_press` sets the words (a regular expression, default `restart|reboot|reset|shutdown|power_?off|clear|factory`).
 
 What the car needs: `missing_kwh`, or the battery's size × (limit − level). How long it takes: that ÷ the charging power - the charger's current × `phases` (default 3) × `voltage` (default 230), or the charger's `max_kw` (default 11) - capped by the car's `max_kw`. Charging losses and the slower end of the charge are not counted, so the real time is a little longer.
 
@@ -429,15 +441,15 @@ by the floor (`heating:`'s `limited`); beside it short columns, each with what i
 as a dashed line, humidity under them, the heating shaded); then every value of its device. Several climate entities get a tab
 each. The window's address is `climate:<its first entity>[:<tab>]`.
 
-| Key              | What                                                                                                                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `blocks`         | Blocks added under the chart (see windows): a list, or a list for each climate entity (`[[...], [...]]`) - a mode, settings                                                                                              |
-| `alerts`         | Binary sensors (or `{ entity, label, icon, level }` - `level: warning` in yellow, else red) shown at the top of its window while on: the thermostat's warning, error, battery; a list, or a list for each climate entity |
-| `comfort`        | The humidity counted as comfortable indoors, `[low, high]` (default `[40, 60]`)                                                                                                                                          |
-| `dew_point`      | Dew point sensors, in the order of `climate:`                                                                                                                                                                            |
-| `signal`         | The thermostat's radio link, `{ entity, max }` (see windows: `signal`), as bars in its window's title bar; a list for several climate entities                                                                           |
-| `window`         | A window of your own (`windows:`) instead                                                                                                                                                                                |
-| `tap: more-info` | Home Assistant's own dialog instead                                                                                                                                                                                      |
+| Key          | What                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `blocks`     | Blocks added under the chart (see windows): a list, or a list for each climate entity (`[[...], [...]]`) - a mode, settings                                                                                              |
+| `alerts`     | Binary sensors (or `{ entity, label, icon, level }` - `level: warning` in yellow, else red) shown at the top of its window while on: the thermostat's warning, error, battery; a list, or a list for each climate entity |
+| `comfort`    | The humidity counted as comfortable indoors, `[low, high]` (default `[40, 60]`)                                                                                                                                          |
+| `dew_point`  | Dew point sensors, in the order of `climate:`                                                                                                                                                                            |
+| `signal`     | The thermostat's radio link, `{ entity, max }` (see windows: `signal`), as bars in its window's title bar; a list for several climate entities                                                                           |
+| `window`     | A window of your own (`windows:`) instead                                                                                                                                                                                |
+| `tap_action` | What a tap does instead, such as `{ action: more-info }` for Home Assistant's own dialog                                                                                                                                 |
 
 **`cover`** is a curtain, shade or motorised window. The icon shows its position.
 
@@ -526,7 +538,7 @@ Each sensor is an entity, or `{ entity, type, name }`. `type` says what kind of 
 Without `occupancy:` the sensor counts as occupied while any of its sensors sees someone: since the first of those began, and clear
 since the last one stopped. With it, `occupancy:` alone decides, and the sensors below it show which of them sees someone.
 
-A tap on it opens its window, built of these roles: _Occupied_ or _Clear_ and for how long, each of its sensors lit while it sees someone (else when it last did), its automations to switch off and on, its own `blocks:`, and _All values_. Hold opens HA's dialog; `tap: more-info` makes a tap do that too, and `window: <name>` opens a window of your own instead.
+A tap on it opens its window, built of these roles: _Occupied_ or _Clear_ and for how long, each of its sensors lit while it sees someone (else when it last did), its automations to switch off and on, its own `blocks:`, and _All values_. Hold opens HA's dialog; `tap_action: { action: more-info }` makes a tap do that too, and `window: <name>` opens a window of your own instead.
 
 **`camera`** puts a dot where the camera hangs and a live tile where you want the picture, joined by a line. Tap the tile to maximise it and hold it for details. The stream only runs while the tab is open, and an offline camera shows _Unavailable_.
 
@@ -551,7 +563,7 @@ Use `tile.width` to give a low-resolution camera a smaller tile than a high-reso
 
 A window is what a tap on a device opens, put together in the YAML from that device's entities. The card knows no device: it
 knows how to draw a picture at the top (a _hero_), a status line and a list of blocks. An item opens a window with
-`tap: window, window: <name>`; an appliance with `window: <name>`; a warning rule with `window: <name>`. The windows are drawn by
+`tap_action: { action: window }` and `window: <name>`; an appliance with `window: <name>`; a warning rule with `window: <name>`. The windows are drawn by
 `windows.js`, loaded the first time one opens.
 
 What shows a state - a garage door or a curtain, a switch, a setting such as a holiday mode, a lock or a door in the car's list, a value that is no number in all of a device's values - says under it since when it has had it: `since 16:02` today, `since yesterday 22:10`, `since Fri 22:10` within a week, else `since 24 Nov`. It is HA's own last change, so a restart of HA starts it again, as everywhere in HA. A number says nothing of the kind. What HA cannot reach (unavailable) says Unavailable and cannot be pressed or switched; a command never pressed (unknown) can be.
@@ -625,15 +637,15 @@ also works; without `state` it means `on`.
 
 ```yaml
 status:
-  - { entity: binary_sensor.unit_alarm, text: Alarm, value: sensor.unit_alarm_text, level: critical, hold: button.unit_reset_alarm, action: Hold to reset }
-  - { entity: switch.unit_power, state: "off", text: The ventilation is off, level: info, tap: switch.unit_power, action: Turn on }
+  - { entity: binary_sensor.unit_alarm, text: Alarm, value: sensor.unit_alarm_text, level: critical, button: Hold to reset, protect: true, tap_action: { action: perform-action, perform_action: button.press, target: { entity_id: button.unit_reset_alarm } } }
+  - { entity: switch.unit_power, state: "off", text: The ventilation is off, level: info, button: Turn on, tap_action: { action: perform-action, perform_action: switch.turn_on, target: { entity_id: switch.unit_power } } }
   - { entity: binary_sensor.unit_winter_mode, text: winter mode, append: true }   # added to the line: "Running · winter mode"
   - default: Running
 ```
 
 - A rule without `state`, `state_not`, `above` or `below` holds while its entity is `on`. `conditions:` adds Home Assistant conditions that must hold too (a rule may have only those).
 - `text` and `value` (an entity shown as HA shows it) make the line. `level`: `critical` (red), `warning` (yellow, the default), `ok` (green), `info` (grey).
-- `action` with `tap:` (turns the entity on, or presses a button) or `hold:` (presses it with a hold) shows a button beside the line.
+- `button` with `tap_action` shows a button beside the line that carries out the action; `protect: true` makes it need a hold, for what can't be undone.
 - `append: true` adds the rule's words to the line instead of replacing it.
 
 **Heroes** are ready-made pictures (modules) that are worth more than a list; new ones can be added to the card over time.
@@ -659,7 +671,7 @@ status:
 | `stepper`          | A number with − / +                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `switches`         | Switches as rows with a toggle                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `group`            | A heading (`title:`) over control rows: each item as its entity suits (select → choices, number → − / +, switch → toggle), or `as: options \| stepper \| switch`. `disabled_if:` greys them all                                                                                                                                                                                                                                                              |
-| `buttons`          | Big buttons: a switch turns on/off, a button is pressed, a script or scene runs. `hold: true` for anything that can't be undone                                                                                                                                                                                                                                                                                                                              |
+| `buttons`          | Big buttons: a switch turns on/off, a button is pressed, a script or scene runs. `protect: true` needs a hold, for anything that can't be undone                                                                                                                                                                                                                                                                                                             |
 | `list`             | Rows with a name and a value; a tap opens the entity                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `settings`         | Folded away under `title:` (default Settings) with `icon:`: numbers with − / +, switches, buttons with a hold, values                                                                                                                                                                                                                                                                                                                                        |
 | `device`           | A row to every value of `entity:`'s device (`label:`, default All values)                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -812,17 +824,17 @@ The button at the top of the room's panel hides the panel (more room for the pic
 
 Where you are is part of the dashboard's address: the open room and the open window (`#room=<id>&sheet=window:<name>`). The back button (the browser's, or Android's) steps out of the window, then out of the room, and coming back to the dashboard from another page - a device's page in Settings, say - opens the same room and window again. A link to the dashboard with that address opens them, whether the dashboard is loaded by it or already open - as Home Assistant's own navigation goes to it, from a notification's tap or a `navigate` action. The windows that can be opened this way, each by its `sheet=`:
 
-| `sheet=`                             | Opens                                                                                                                |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `window:<name>[:<tab>]`              | A window of `windows:`, on a tab of it                                                                               |
-| `ev:<car index>`, `ev:charger`       | The charging window on a car's tab (`ev:0` the first) or the charger's                                               |
-| `history:<entity>`                   | The history of a marker that has `history:` (read only for one with `tap: turn-on`); without it, its device's values |
-| `device:<entity>`                    | Every value of the entity's device                                                                                   |
-| `climate:<its first entity>[:<tab>]` | A climate marker's window                                                                                            |
-| `motion:<its first entity>`          | A motion marker's window                                                                                             |
-| `scenes:<cover_room id>`             | A curtain room's scenes and every curtain in it                                                                      |
-| `lights:<room id>`                   | A room's lights                                                                                                      |
-| `warnings`                           | The list of warnings                                                                                                 |
+| `sheet=`                             | Opens                                                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `window:<name>[:<tab>]`              | A window of `windows:`, on a tab of it                                                                                                  |
+| `ev:<car index>`, `ev:charger`       | The charging window on a car's tab (`ev:0` the first) or the charger's                                                                  |
+| `history:<entity>`                   | The history of a marker that has `history:` (read only for one with `tap_action: { action: turn-on }`); without it, its device's values |
+| `device:<entity>`                    | Every value of the entity's device                                                                                                      |
+| `climate:<its first entity>[:<tab>]` | A climate marker's window                                                                                                               |
+| `motion:<its first entity>`          | A motion marker's window                                                                                                                |
+| `scenes:<cover_room id>`             | A curtain room's scenes and every curtain in it                                                                                         |
+| `lights:<room id>`                   | A room's lights                                                                                                                         |
+| `warnings`                           | The list of warnings                                                                                                                    |
 
 `room=<room id>&` before it opens the room first. The dashboard's own path comes before the `#`, as in `/dashboard-house/0#sheet=history:switch.fridge`. The idle timeout (`ui.idle`) still goes back to the plan: it closes the window and the room and takes back the steps they added.
 
@@ -867,14 +879,14 @@ rooms:
 
 In the panel, tap a device's icon to toggle it (hold for details) and its name for details. Tap a scene to run it.
 
-**Media panel.** A room can have one panel for its TV and receiver. An item with `tap: media` opens it; nothing powers on by tapping the icon.
+**Media panel.** A room can have one panel for its TV and receiver. An item with `tap_action: { action: media }` opens it; nothing powers on by tapping the icon.
 
 ```yaml
 rooms:
   - id: living
     items:
-      - { entity: media_player.tv, at: [0.532, 0.903], tap: media }
-      - { entity: media_player.receiver, at: [0.388, 0.864], tap: media }
+      - { entity: media_player.tv, at: [0.532, 0.903], tap_action: { action: media } }
+      - { entity: media_player.receiver, at: [0.388, 0.864], tap_action: { action: media } }
     media:
       receiver: media_player.receiver          # inputs, sound modes and volume come from the receiver itself
       tv: media_player.tv                      # optional: powered on with the receiver when an input is picked

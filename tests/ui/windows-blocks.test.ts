@@ -511,9 +511,9 @@ describe("the buttons block", () => {
     expect(w.calls.at(-1)).toEqual(svc("homeassistant", "turn_off", { entity_id: "switch.w" }));
   });
 
-  it("runs one that can't be undone only on a hold", async () => {
+  it("runs a protected one only on a hold", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const p = win([{ type: "buttons", entities: [{ entity: "button.wipe", hold: true }] }], {
+    const p = win([{ type: "buttons", entities: [{ entity: "button.wipe", protect: true }] }], {
       "button.wipe": "unknown",
     });
     await vi.runAllTimersAsync();

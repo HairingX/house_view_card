@@ -26,6 +26,7 @@ import type {
   WasteItem,
 } from "../config/card.ts";
 import { DEFAULT_ICONS, type IconMap, type IconName } from "../config/icons.ts";
+import type { ActionConfig } from "../config/actions.ts";
 import { configForm, STUB_CONFIG, type ConfigForm } from "./editor.ts";
 import type {
   AppMarker,
@@ -291,6 +292,14 @@ export class HouseViewCard extends HTMLElement {
   declare _buildMot: (mo: MotionItem, own: Own) => void;
   declare _renderMotion: () => void;
   declare _bindTap: (el: HTMLElement, entityId: string, it?: Partial<Item>) => void;
+  /** Carries out a tap's or a hold's action: the card's own here, Home Assistant's by Home Assistant. */
+  declare _runAction: (
+    el: HTMLElement,
+    entityId: string | undefined,
+    it: Partial<Item>,
+    action: ActionConfig,
+    kind: "tap" | "hold",
+  ) => void;
   declare _toggle: (id: string) => void;
   declare _itemName: (it: Item) => string;
   declare _devUses: (dev: string) => number;

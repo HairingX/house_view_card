@@ -6,7 +6,7 @@
  */
 
 import { html, svg } from "lit";
-import { either, isYaml, nonEmpty, num, point, yaml, type Point } from "../core/values.ts";
+import { or, isYaml, nonEmpty, num, point, yaml, type Point } from "../core/values.ts";
 import type { Item, LightItem } from "../config/card.ts";
 import { box, cropBounds, cropWindow } from "../model/crop.ts";
 import { hexRgb } from "../model/day.ts";
@@ -401,7 +401,7 @@ const methods: Pick<
       if (mk?._hv) {
         const it = mk._hv;
         const ra = it.room_at ? `, room_at: ${xy(it.room_at)}` : "";
-        t = `${String(either(either(it.entity, it.name), it.type))}: at: ${xy(it.at ?? [])}${ra}`;
+        t = `${or(or(it.entity, it.name), it.type)}: at: ${xy(it.at ?? [])}${ra}`;
       } else if (r?.pack.room) {
         // at: for a marker 1 m up, as markers are placed.
         const at = this._roomToPlan(r, [u, v], 1);

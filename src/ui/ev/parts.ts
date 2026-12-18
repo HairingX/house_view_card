@@ -10,8 +10,8 @@ import type { TemplateResult } from "lit";
 import { attr, domainOf } from "../../core/hass.ts";
 import type { HassEntity } from "../../core/hass.ts";
 import type { Yaml } from "../../core/values.ts";
-import { isYaml, list, nonEmpty, num, yaml } from "../../core/values.ts";
-import { either, groups, scalar, shown } from "../../model/ev.ts";
+import { isYaml, list, nonEmpty, num, or, yaml } from "../../core/values.ts";
+import { groups, scalar, shown } from "../../model/ev.ts";
 import { HouseViewCard } from "../card.ts";
 import { nodes, paint } from "../lit.ts";
 import type { Ctx } from "../windows.ts";
@@ -779,7 +779,7 @@ const methods: Pick<
       html`<details class="evmore"><summary>More about the charger</summary><div class="evlist"></div></details>`,
     );
     const more = oneOf(el, ".evmore", HTMLDetailsElement);
-    const draw = this._evMore(more, either(g.device, g.status), this._evGroups(g.more), []);
+    const draw = this._evMore(more, or(g.device, g.status), this._evGroups(g.more), []);
     more.addEventListener("toggle", () => {
       draw();
     });

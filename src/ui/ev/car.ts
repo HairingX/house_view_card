@@ -537,19 +537,19 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
     more?.addEventListener("toggle", () => {
       moreDraw();
     });
-    const zone = (): string => zoneName(this._st(where), h.states, this._fmtState(where));
+    const zone = (): string => zoneName(this._st(where), h.states, this._fmt(where, "–"));
     // a number as [value, unit]: minutes as hours and minutes, the next inspection as days (or
     // the date it gives)
     const stat = (r: CarStat): [string, string] => {
       if (r.kind === "where") return [zone(), ""];
       if (r.kind === "svc") {
         const ins = str(c.inspection);
-        return inspectionStat(this._st(ins), this._fmtState(ins), L);
+        return inspectionStat(this._st(ins), this._fmt(ins, "–"), L);
       }
       const st = this._st(r.id);
       if (!isLive(st)) return ["–", ""];
       if (r.kind === "min") return minutesStat(this._minLeft(r.id));
-      return numberStat(st, this._fmtState(r.id), L);
+      return numberStat(st, this._fmt(r.id, "–"), L);
     };
     const draw = (): void => {
       draw0();
@@ -605,7 +605,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
         unlocked: un,
         openCount: opn.length,
         home: this._st(where)?.state === "home",
-        carSub: where ? zone() : c.mileage ? this._fmtState(str(c.mileage)) : "",
+        carSub: where ? zone() : c.mileage ? this._fmt(str(c.mileage), "–") : "",
       };
       for (const [t, b] of tabEls) {
         const { icon: tic, sub, cls } = tabLook(t, look, L);
@@ -723,7 +723,7 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
         setText(
           sc.querySelector(".c9foot"),
           [
-            sw && `Software ${this._fmtState(sw)}`,
+            sw && `Software ${this._fmt(sw, "–")}`,
             rc && (this._st(rc)?.state === "on" ? "Online" : "Offline"),
           ]
             .filter(Boolean)

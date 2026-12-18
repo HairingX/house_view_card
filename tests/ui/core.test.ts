@@ -412,25 +412,18 @@ describe("its helpers", () => {
     expect(card._fmt("sensor.n")).toBe("3");
     expect(card._fmt("sensor.x")).toBe("");
     expect(card._fmt("sensor.gone")).toBe("");
-    expect(card._fmtState("sensor.t")).toBe("21.5 °C");
-    expect(card._fmtState("sensor.n")).toBe("3");
-    expect(card._fmtState("sensor.x")).toBe("–");
+    expect(card._fmt("sensor.t", "–")).toBe("21.5 °C");
+    expect(card._fmt("sensor.n", "–")).toBe("3");
+    expect(card._fmt("sensor.x", "–")).toBe("–");
     card._hass = fakeHass({ "sensor.n": "3" }, { formatEntityState: (s) => `#${s.state}` });
     expect(card._fmt("sensor.n")).toBe("#3");
-    expect(card._fmtState("sensor.n")).toBe("#3");
-    card._hass = fakeHass(
-      { "sensor.n": ["3", { unit_of_measurement: "" }] },
-      {
-        formatEntityState: () => {
-          throw new Error("older");
-        },
-      },
-    );
-    expect(card._fmtState("sensor.n")).toBe("3");
+    expect(card._fmt("sensor.n", "–")).toBe("#3");
+    card._hass = fakeHass({ "sensor.n": ["3", { unit_of_measurement: "" }] });
+    expect(card._fmt("sensor.n")).toBe("3");
     card._hass = undefined;
     expect(card._st("sensor.n")).toBeUndefined();
     expect(card._fmt("sensor.n")).toBe("");
-    expect(card._fmtState("sensor.n")).toBe("–");
+    expect(card._fmt("sensor.n", "–")).toBe("–");
   });
 
   it("keeps a preference, and goes on when storage refuses", () => {

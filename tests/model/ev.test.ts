@@ -11,7 +11,6 @@ import {
   chargerNow,
   chargingWindow,
   duration,
-  either,
   evIn,
   groups,
   kwhOf,
@@ -61,8 +60,6 @@ describe("text of values", () => {
     expect(shown("kr")).toBe("kr");
     expect(shown("", "x")).toBe("x");
     expect(shown(undefined)).toBe("");
-    expect(either(0, "b")).toBe("b");
-    expect(either("a", "b")).toBe("a");
   });
 });
 

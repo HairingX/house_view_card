@@ -8,7 +8,7 @@
  */
 
 import { html, svg } from "lit";
-import { either, isYaml, list, yaml, type Yaml } from "../core/values.ts";
+import { or, isYaml, list, yaml, type Yaml } from "../core/values.ts";
 import { signalBars, statusOf } from "../model/windows.ts";
 import type { HouseViewCard } from "./card.ts";
 import { add, nodes, paint } from "./lit.ts";
@@ -97,7 +97,7 @@ function block(c: Ctx, host: HTMLElement, b0: unknown, name: string, w: Yaml): D
       d.open = b.collapse === "open";
       paint(
         d,
-        html`<summary class="cr">${pic(either(b.icon, c.card._ic("section")), "cri")}<span class="crl">${text(either(b.title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
+        html`<summary class="cr">${pic(or(b.icon, c.card._ic("section")), "cri")}<span class="crl">${text(or(b.title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
       );
       el.appendChild(d);
       return B(c, pick(d, ".c9advb"), { ...b, title: b.type === "group" ? null : b.title }, w);
@@ -215,7 +215,7 @@ export function openWindow(
   const keyed = tabs.map((t, i) => [tkey(t, i), t] as const);
   const start = keyed.find(([k]) => k === text(opts.tab)) ?? keyed[0];
   let cur: string | null = start?.[0] ?? null;
-  const body = card._sheet(text(either(w.title, name)), keyOf(cur));
+  const body = card._sheet(text(or(w.title, name)), keyOf(cur));
   // the body is always in the window's box
   const parent: Element | null = body.parentElement;
   const box = parent as HTMLElement;

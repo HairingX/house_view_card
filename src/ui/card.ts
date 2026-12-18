@@ -107,8 +107,8 @@ export class HouseViewCard extends HTMLElement {
   declare _render: () => void;
   declare _st: (id: string | null | undefined) => HassEntity | undefined;
   declare _num: (id: string | null | undefined) => number;
-  declare _fmt: (id: string | null | undefined) => string;
-  declare _fmtState: (id: string | null | undefined) => string;
+  /** An entity's state in Home Assistant's words, or `blank` when it has none. */
+  declare _fmt: (id: string | null | undefined, blank?: string) => string;
   declare _svc: (domain: string, service: string, data?: Yaml) => void;
   declare _moreInfo: (entityId: string | null | undefined) => void;
   declare _devicePage: (entityId: string) => void;

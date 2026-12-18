@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { either, list } from "../core/values.ts";
+import { or, list } from "../core/values.ts";
 import type { CardConfig } from "../config/card.ts";
 import type { ManifestLight } from "../config/manifest.ts";
 
@@ -41,7 +41,7 @@ export function watched(
       [c.battery, c.range, c.charging_state, c.charging_power, c.plugged].forEach(add);
   }
   for (const w of config.warnings.rules)
-    [...list(either(either(w.entities, w.entity), [])), ...list(either(w.done, []))].forEach(add);
+    [...list(or(or(w.entities, w.entity), [])), ...list(or(w.done, []))].forEach(add);
   if (bg.lux_entity) add(bg.lux_entity);
   add(bg.night === "sun" ? "sun.sun" : bg.night);
   more.forEach(add);

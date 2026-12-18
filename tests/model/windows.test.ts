@@ -103,7 +103,7 @@ describe("conditions", () => {
     expect(holdsOne({ condition: "screen" }, e)).toBe(false);
     expect(holdsOne({ condition: "user", users: ["u1"] }, e)).toBe(true);
     expect(holdsOne({ condition: "template", value_template: "yes" }, e)).toBe(true);
-    expect(holdsOne({ condition: "template", template: "no" }, e)).toBe(false);
+    expect(holdsOne({ condition: "template", value_template: "" }, e)).toBe(false);
     expect(holdsOne({ condition: "template" }, e)).toBe(false);
   });
 

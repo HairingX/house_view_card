@@ -540,7 +540,7 @@ export function cardStyles(height: string): string {
         .sheet .row { display: flex; gap: 6px; }
         .sheet .donebtn { position: relative; width: 100%; min-width: 240px; height: 64px; border-radius: 16px; border: 1px solid #ffffff1f; background: #22c55e2e; color: #e9edf2; display: flex; align-items: center; justify-content: center; gap: 10px;
           font: 600 16px/1 var(--ha-font-family-body, Roboto, Noto, sans-serif); cursor: pointer; } .sheet .donebtn.on { background: #ffffff12; } .sheet .donebtn ha-icon { --mdc-icon-size: 26px; }
-        /* room sheet: favourite scenes as big icon buttons, the rest folded away */
+        /* room sheet: favorite scenes as big icon buttons, the rest folded away */
         .sheet .favs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; } .sheet .favs button { min-width: 86px; padding: 6px 14px; white-space: nowrap; } .compact .sheet .favs button { min-width: 74px; height: 66px; padding: 6px 10px; }
         .compact .sheet .frame { height: 110px; } .compact .sheet .wins { gap: 10px; } /* low screens: the whole room fits without scrolling */
         .sheet .favs button { position: relative; height: 74px; border-radius: 16px; border: 1px solid #ffffff14; background: #ffffff1c; color: #e9edf2; display: grid; place-items: center; align-content: center; gap: 5px;

@@ -76,11 +76,11 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     sup: x.supply,
     ext: x.extract,
     exh: x.exhaust,
-    eff: x.efficiency ?? x.value,
+    eff: x.efficiency,
     in: x.inside,
   };
   const effLabel = (): string => {
-    const l = x.efficiency_label ?? x.value_label;
+    const l = x.efficiency_label;
     return l && isEnt(l) && c.st(l) ? c.fmt(l) : text(or(l, wall ? "" : "heat kept"));
   };
   const speeds = entities(x.speeds);
@@ -161,10 +161,10 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       const k0 = String(g.dataset.k);
       const f = /^fan(\d)$/.exec(k0);
       const k = f
-        ? or(or(fans[Number(f[1])]?.rpm, x.direction), x.fan)
+        ? or(fans[Number(f[1])]?.rpm, x.direction)
         : k0 === "eff" && mode
           ? mode.entity
-          : or(id[k0], k0 === "eff" ? or(x.direction, x.fan) : null);
+          : or(id[k0], k0 === "eff" ? x.direction : null);
       if (k) card._moreInfo(text(k));
     });
   // which way the fans blow, by the mode's state: in, out, through (in at one and out at the
@@ -188,15 +188,14 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       })
     : null;
   const drawWall = (): void => {
-    const how0 = text(or(or(dirOf()?.flow, x.default_direction), "through"));
-    const how = how0 === "opposite" ? "through" : how0;
+    const how = text(or(or(dirOf()?.flow, x.default_direction), "through"));
     const alt = how === "alternate";
     const cin = finite(num(id.out)) ? tempColor(num(id.out), x.temp_colors) : "#9aa5b3";
     const cout = finite(num(id.in)) ? tempColor(num(id.in), x.temp_colors) : "#9aa5b3";
     fans.forEach((f, i) => {
       const g = pickSvg(fl, `.wf[data-f="${String(i)}"]`);
       // through the house: in at the first, out at the second
-      const lit = alt || how === "both" ? "bi" : how === "through" ? (i ? "out" : "in") : how;
+      const lit = alt ? "bi" : how === "through" ? (i ? "out" : "in") : how;
       g.classList.toggle("in", lit === "in");
       g.classList.toggle("out", lit === "out");
       g.classList.toggle("bi", lit === "bi");
@@ -355,7 +354,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       const name = or(md.label, c.label(md));
       if (keep) {
         put(".effl", name, 94);
-        put(".eff", v(id.eff, x.efficiency_precision ?? x.value_precision), 128);
+        put(".eff", v(id.eff, x.efficiency_precision), 128);
       } else {
         put(".eff", name, 128);
         put(".effl", or(md.detail, ""), 94);
@@ -393,7 +392,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
         }
       } else {
         put(".effl", id.eff ? effLabel() : "", 94);
-        put(".eff", id.eff ? v(id.eff, x.efficiency_precision ?? x.value_precision) : "", 128);
+        put(".eff", id.eff ? v(id.eff, x.efficiency_precision) : "", 128);
       }
     }
     const ur = pick(fl, ".urows");
@@ -984,7 +983,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       f.style.stroke = col;
     } else if (finite(cur)) {
       f.setAttribute("d", dialArc(A0, ang(cur)));
-      f.style.stroke = tempColor(cur, x.colors);
+      f.style.stroke = tempColor(cur, x.temp_colors);
     } else f.setAttribute("d", "");
     if (shown(cc, finite(cur) && !!cl)) {
       const [px, py] = dialPoint(ang(cur));
@@ -1122,14 +1121,12 @@ function rooms(c: Ctx, el: HTMLElement, x: Yaml): Draw {
 
 /** The pictures a window can have at its top, by the name the YAML gives them. */
 export const HEROES: Readonly<Record<string, Part>> = {
-  // the same picture, by the name of what it shows
+  // ventilation with heat recovery: outside to the rooms, from the rooms out, the heat kept in
+  // the middle; a level under it
   hvac: airflow,
   // ventilation through the walls: an arrow through each wall where a unit sits, in or out as the
   // mode says
   wall: (c, el, x) => airflow(c, el, { ...x, layout: "wall" }),
-  // ventilation with heat recovery: outside to the rooms, from the rooms out, the heat kept in
-  // the middle; a level under it
-  airflow,
   tank,
   timer,
   presence,

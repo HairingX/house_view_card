@@ -527,11 +527,11 @@ describe("what the parts of a window use", () => {
         connection: { subscribeMessage: failing, sendMessagePromise: () => Promise.resolve(null) },
       },
     );
-    expect(c.holds([{ condition: "template", template: "{{ y }}" }], true)).toBe(false);
+    expect(c.holds([{ condition: "template", value_template: "{{ y }}" }], true)).toBe(false);
     await settle();
     expect(warn).toHaveBeenCalledWith("house-view-card: template condition", expect.any(Error));
     card._hass = fakeHass({});
-    expect(c.holds([{ condition: "template", template: "{{ z }}" }], true)).toBe(false);
+    expect(c.holds([{ condition: "template", value_template: "{{ z }}" }], true)).toBe(false);
   });
 
   it("words a choice as Home Assistant translates it, else readably", () => {

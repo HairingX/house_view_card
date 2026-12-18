@@ -82,7 +82,7 @@ export const CONTROL_LOOKS: Readonly<
   Record<string, readonly [IconName, IconName, string, CarTab] | undefined>
 > = {
   climate: ["car_climate", "car_climate_off", "Climate", "climate"],
-  window_heating: ["car_defrost", "car_defrost_off", "Defrost", "climate"],
+  defrost: ["car_defrost", "car_defrost_off", "Defrost", "climate"],
   charging: ["car_charge_stop", "car_charge_start", "Charging", "charging"],
 };
 
@@ -90,7 +90,7 @@ export const CONTROL_LOOKS: Readonly<
 export interface CarControl {
   /** The entity, known to Home Assistant. */
   readonly id: string;
-  /** charging, climate, window_heating or empty. */
+  /** charging, climate, defrost or empty. */
   readonly kind: string;
   readonly tab: string;
   readonly label: string | undefined;
@@ -118,10 +118,7 @@ export function carControls(raw: unknown, pid: (id: unknown) => string | null): 
     const kind = str(x.kind);
     return {
       id,
-      kind:
-        kind === "defrost"
-          ? "window_heating"
-          : or(kind, id.startsWith("climate.") ? "climate" : ""),
+      kind: or(kind, id.startsWith("climate.") ? "climate" : ""),
     };
   });
   return all.map(({ x, id }) => {

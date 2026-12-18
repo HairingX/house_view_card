@@ -13,7 +13,7 @@ import {
   fabricMoves,
   fabricNow,
   fabricTarget,
-  favourites,
+  favorites,
   lastScene,
   moving,
   pointsAttr,
@@ -224,12 +224,12 @@ describe("a room's scenes", () => {
     );
   });
 
-  it("have favourites: scenes Home Assistant has, and lists of actions", () => {
+  it("have favorites: scenes Home Assistant has, and lists of actions", () => {
     const r = {
       favorites: ["scene.den_evening", "scene.gone", { items: ["light.den"] }, { scene: 3 }, 5],
     };
-    expect(favourites(r, s)).toEqual([{ scene: "scene.den_evening" }, { items: ["light.den"] }]);
-    expect(favourites({}, s)).toEqual([]);
+    expect(favorites(r, s)).toEqual([{ scene: "scene.den_evening" }, { items: ["light.den"] }]);
+    expect(favorites({}, s)).toEqual([]);
   });
 });
 

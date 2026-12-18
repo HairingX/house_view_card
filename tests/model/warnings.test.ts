@@ -177,7 +177,7 @@ describe("rules", () => {
     });
   });
 
-  it("matches the states written, and anything but the states of not_state", () => {
+  it("matches the states written, and anything but the states of state_not", () => {
     const h = hass([
       ent("sensor.mode", "fault"),
       ent("sensor.gone", "unavailable"),
@@ -188,9 +188,9 @@ describe("rules", () => {
       h,
       rules(
         { entity: "sensor.mode", state: ["fault", "alarm"], name: "Mode" },
-        { entity: "sensor.gone", not_state: "ok" },
-        { entity: "sensor.ok", not_state: ["ok"] },
-        { entity: "sensor.err", not_state: "ok", icon: "mdi:x" },
+        { entity: "sensor.gone", state_not: "ok" },
+        { entity: "sensor.ok", state_not: ["ok"] },
+        { entity: "sensor.err", state_not: "ok", icon: "mdi:x" },
       ),
     );
     expect(warnings(ctx).map((w) => [w.text, w.icon])).toEqual([

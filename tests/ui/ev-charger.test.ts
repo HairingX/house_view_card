@@ -15,7 +15,7 @@ describe("the charger's marker", () => {
     const { card } = await mountEv(
       { charger: CHARGER, cars: [CAR] },
       { "sensor.wb_status": "charging", "sensor.wb_power": "7400" },
-      [{ type: "ev", show: "charger", at, label: "left" }],
+      [{ type: "ev", show: "charger", at, label_position: "left" }],
     );
     const [m] = card._evs;
     expect(m?.t.className).toContain("evc");
@@ -35,8 +35,8 @@ describe("the charger's marker", () => {
 
   it("puts its label where the YAML says, up by default", async () => {
     const { card } = await mountEv({ charger: CHARGER, cars: [] }, {}, [
-      { type: "ev", show: "charger", at, label: "right" },
-      { type: "ev", show: "charger", at, label: "down" },
+      { type: "ev", show: "charger", at, label_position: "right" },
+      { type: "ev", show: "charger", at, label_position: "down" },
       { type: "ev", show: "charger", at, label: "sideways", icon: "mdi:flash" },
     ]);
     expect(card._evs.map((e) => q(e.t, ".evlab").className)).toEqual([

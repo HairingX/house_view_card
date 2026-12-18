@@ -133,7 +133,7 @@ describe("controls and settings", () => {
       },
       {
         id: "switch.d",
-        kind: "window_heating",
+        kind: "defrost",
         tab: "climate",
         label: "Front",
         icon: "mdi:x",

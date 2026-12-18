@@ -171,8 +171,8 @@ export function roomState(r: CoverRoomItem, states: States, covers: readonly Cov
   return ct > bt + CUSTOM_AFTER_MS ? "Custom" : sceneName(best, states, r);
 }
 
-/** A room's favourites: a scene's id, `{ scene, name, icon }` or `{ items, name, icon }`. */
-export function favourites(r: Yaml, states: States): Yaml[] {
+/** A room's favorites: a scene's id, `{ scene, name, icon }` or `{ items, name, icon }`. */
+export function favorites(r: Yaml, states: States): Yaml[] {
   return list(r.favorites)
     .map((x) => (typeof x === "string" ? { scene: x } : isYaml(x) ? x : {}))
     .filter((x) => !!x.items || (typeof x.scene === "string" && !!states[x.scene]));

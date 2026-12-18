@@ -30,7 +30,7 @@ export const SAM = "person.sam";
 export const SP_ALEX = "media_player.spotify_alex";
 export const SP_SAM = "media_player.spotify_sam";
 
-/** The Sonos favourites every room lists. */
+/** The Sonos favorites every room lists. */
 export const FAVOURITES = ["Morning Mix", "Jazz FM", "Sam Hits", "Line-in"];
 
 /** `music:` for the house. */
@@ -48,7 +48,7 @@ export const MUSIC: Record<string, unknown> = {
     { person: ALEX, spotify: SP_ALEX, sonos_account: 3 },
     { person: SAM, spotify: SP_SAM, sonos_account: "5" },
   ],
-  favourites: { "Morning Mix": ALEX, "Sam Hits": SAM, "Jazz FM": "shared" },
+  favorites: { "Morning Mix": ALEX, "Sam Hits": SAM, "Jazz FM": "shared" },
   link_account: ALEX,
   stop_all: ["rooms", "speakers", "stereo"],
 };
@@ -297,7 +297,7 @@ function play(
   }
 }
 
-/** The websocket's answers: the Sonos favourites, the Spotify library, a queue, signed paths. */
+/** The websocket's answers: the Sonos favorites, the Spotify library, a queue, signed paths. */
 function defaultAnswer(msg: HassMessage): unknown {
   if (msg.type === "auth/sign_path") return { path: `${String(msg.path)}?authSig=x` };
   if (msg.type === "call_service")

@@ -997,7 +997,7 @@ function folderHolds(o: Opened, items: Record<string, unknown>[]): void {
 }
 
 describe("Play music: whose music and where", () => {
-  it("opens on the person who uses the tablet, else the first person, else the shared favourites", async () => {
+  it("opens on the person who uses the tablet, else the first person, else the shared favorites", async () => {
     const away = (sim: { more: Record<string, unknown> }): void => {
       sim.more = { user: { id: "someone" } };
     };
@@ -1058,10 +1058,10 @@ describe("Play music: whose music and where", () => {
     expect(o.text(`#music [data-act="pspk"][data-e="${DEN}"] .c3`)).toBe("· Alex is playing");
   });
 
-  it("says no one has favourites when the person is no one", async () => {
+  it("says no one has favorites when the person is no one", async () => {
     const o = await openMusic(MUSIC, house());
     act(o, "pperson", { p: "person.gone" });
-    expect(o.text("#music .note2")).toBe("No Sonos favourites for .");
+    expect(o.text("#music .note2")).toBe("No Sonos favorites for .");
   });
 });
 

@@ -71,12 +71,12 @@ describe("controlShown", () => {
     expect(controlShown({}, "lights")).toBe(true);
   });
 
-  it("shows only on the tabs it names, by tab or layer", () => {
+  it("shows only on the tabs it names", () => {
     expect(controlShown({ tab: "lights" }, "lights")).toBe(true);
     expect(controlShown({ tab: ["a", "b"] }, "b")).toBe(true);
     expect(controlShown({ tab: "a" }, "b")).toBe(false);
-    expect(controlShown({ layer: "a" }, "a")).toBe(true);
-    expect(controlShown({ layer: "a" }, undefined)).toBe(false);
+    expect(controlShown({ tab: "a" }, undefined)).toBe(false);
+    expect(controlShown({}, "a")).toBe(true);
   });
 });
 

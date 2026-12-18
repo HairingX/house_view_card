@@ -19,7 +19,7 @@ import {
   fabricMoves,
   fabricNow,
   fabricTarget,
-  favourites,
+  favorites,
   lastScene,
   moving,
   pointsAttr,
@@ -225,7 +225,7 @@ const methods: Pick<
   },
 
   _sceneSheet(r) {
-    // the favourite scenes, every curtain in the room, the protected ones apart, all scenes folded
+    // the favorite scenes, every curtain in the room, the protected ones apart, all scenes folded
     const body = this._sheet(r.name, `scenes:${r.id}`);
     const sub = el("span", "sub");
     body.parentElement?.querySelector("h3 span")?.appendChild(sub);
@@ -236,7 +236,7 @@ const methods: Pick<
       const btns = favs.map((fv) => {
         const b = document.createElement("button");
         b.type = "button";
-        this._icon(b, nonEmpty(fv.icon) ?? this._ic("favourite"));
+        this._icon(b, nonEmpty(fv.icon) ?? this._ic("favorite"));
         const l = document.createElement("span");
         const scene = str(fv.scene);
         l.textContent = nonEmpty(fv.name) ?? (scene ? this._sceneName(scene, r) : "Scene");
@@ -285,7 +285,7 @@ const methods: Pick<
   },
 
   _favs(r) {
-    return favourites(r, this._hass?.states ?? {});
+    return favorites(r, this._hass?.states ?? {});
   },
 
   _roomLast(r) {

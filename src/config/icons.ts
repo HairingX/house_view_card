@@ -75,7 +75,7 @@ export const DEFAULT_ICONS = {
   volume: "mdi:volume-high",
   muted: "mdi:volume-off",
   power: "mdi:power",
-  favourite: "mdi:star-outline",
+  favorite: "mdi:star-outline",
   action: "mdi:play",
   // warnings
   warning: "mdi:alert-outline",

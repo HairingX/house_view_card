@@ -148,7 +148,7 @@ export function holdsOne(q: unknown, env: ConditionEnv): boolean {
     case "sun":
       return sunHolds(q, env);
     case "template": {
-      const tpl = q.value_template ?? q.template;
+      const tpl = q.value_template;
       return tpl ? env.template(text(tpl)) : false;
     }
     default:

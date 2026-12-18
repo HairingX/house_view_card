@@ -225,12 +225,13 @@ const methods: Pick<
     let timer: ReturnType<typeof setTimeout> | undefined;
     let held = false;
     let down = false;
+    // Read when used, as what a marker does can be changed while it is shown.
     const tap = (): void => {
-      if (tapAction) this._runAction(el, entityId, it, tapAction, "tap");
+      if (it.tap_action) this._runAction(el, entityId, it, it.tap_action, "tap");
       else this._toggle(entityId);
     };
     const hold = (): void => {
-      if (holdAction) this._runAction(el, entityId, it, holdAction, "hold");
+      if (it.hold_action) this._runAction(el, entityId, it, it.hold_action, "hold");
       else if (it.history) void this._openHistory(entityId, it, false);
       else this._moreInfo(entityId);
     };

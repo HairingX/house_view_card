@@ -77,7 +77,7 @@ afterEach(() => {
 });
 
 describe("a room's window", () => {
-  it("shows its favourites, runs a scene or a list, and marks the scene that ran last", async () => {
+  it("shows its favorites, runs a scene or a list, and marks the scene that ran last", async () => {
     const h = await house(WITH_FAVS);
     h.card._sceneSheet(chip(h.card));
     const s = sheet(h.card);
@@ -122,7 +122,7 @@ describe("a room's window", () => {
     });
   });
 
-  it("calls them just scenes without favourites, and says nothing more when no scene ran", async () => {
+  it("calls them just scenes without favorites, and says nothing more when no scene ran", async () => {
     const h = await house(ITEMS, {
       ...STATES,
       "scene.living_cosy": ["unknown", { friendly_name: "Living room cosy" }],

@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 describe("Play music on a tablet", () => {
-  it("offers where it plays, whose music, and the person's Sonos favourites with their pictures", async () => {
+  it("offers where it plays, whose music, and the person's Sonos favorites with their pictures", async () => {
     const { all, text, $ } = await openMusic();
     expect(all('#music [data-act="ptarget"]').map((b) => b.textContent)).toEqual([
       "Sonos",
@@ -54,12 +54,12 @@ describe("Play music on a tablet", () => {
     expect(text("#music .tile .ts")).toBe("Alex's Spotify");
     expect($("#music .tile img").getAttribute("src")).toBe("/api/media_proxy/mix.jpg?authSig=x");
     expect(all('#music [data-act="ptab"]').map((b) => b.textContent.trim())).toEqual([
-      "Sonos favourites",
+      "Sonos favorites",
       "Spotify",
     ]);
   });
 
-  it("plays a favourite in the chosen room, and shows it playing there", async () => {
+  it("plays a favorite in the chosen room, and shows it playing there", async () => {
     const { sim, tap, text } = await openMusic();
     await tap('#music [data-act="pfav"]');
     expect(sim.of("media_player.select_source")).toEqual([
@@ -70,7 +70,7 @@ describe("Play music on a tablet", () => {
     expect(text("#list .grow.sel .gc")).toBe("Morning Mix");
   });
 
-  it("shows a favourite starting until the room plays it", async () => {
+  it("shows a favorite starting until the room plays it", async () => {
     const { sim, tap, text, $ } = await openMusic();
     sim.act = false;
     await tap('#music [data-act="pfav"]');
@@ -83,7 +83,7 @@ describe("Play music on a tablet", () => {
     expect(text("#list .grow.sel .gt")).toBe("Not playing");
   });
 
-  it("shows the shared favourites and another person's", async () => {
+  it("shows the shared favorites and another person's", async () => {
     const { tap, all, text } = await openMusic();
     await tap('#music [data-act="pperson"][data-p="shared"]');
     expect(all("#music .tile .tn").map((e) => e.textContent)).toEqual(["Jazz FM"]);
@@ -96,24 +96,24 @@ describe("Play music on a tablet", () => {
     expect(localStorage.getItem("house-music:lastPerson")).toBe(JSON.stringify(SAM));
   });
 
-  it("says when a person has no favourites", async () => {
-    const { tap, text } = await openMusic({ ...MUSIC, favourites: { "Jazz FM": SAM } });
-    expect(text("#music .note2")).toBe("No Sonos favourites for Alex.");
+  it("says when a person has no favorites", async () => {
+    const { tap, text } = await openMusic({ ...MUSIC, favorites: { "Jazz FM": SAM } });
+    expect(text("#music .note2")).toBe("No Sonos favorites for Alex.");
     await tap('#music [data-act="pperson"][data-p="shared"]');
     expect(text("#music .tile .tn")).toBe("Morning Mix");
-    const shared = await openMusic({ ...MUSIC, favourites: {} });
+    const shared = await openMusic({ ...MUSIC, favorites: {} });
     expect(shared.all('#music [data-act="pperson"]')).toHaveLength(3);
   });
 
-  it("says when there is no shared favourite", async () => {
+  it("says when there is no shared favorite", async () => {
     const { all, page } = await openMusic({
       ...MUSIC,
-      favourites: { "Morning Mix": ALEX, "Jazz FM": SAM, "Sam Hits": SAM },
+      favorites: { "Morning Mix": ALEX, "Jazz FM": SAM, "Sam Hits": SAM },
     });
     expect(all('#music [data-act="pperson"]')).toHaveLength(2);
     if (page.pl) page.pl.person = "shared";
     page.render(true);
-    expect(all("#music .note2")[0]?.textContent).toBe("No shared favourites.");
+    expect(all("#music .note2")[0]?.textContent).toBe("No shared favorites.");
   });
 
   it("asks for a room when none is chosen, and groups the rooms chosen", async () => {
@@ -217,7 +217,7 @@ describe("Play music on a tablet", () => {
     expect(text("#music .hint")).toBe("Pick a Google speaker.");
     expect(all('#music [data-act="pspk"]').map((b) => b.textContent)).toEqual(["Den speaker"]);
     expect($('#music [data-act="ptab"][data-t="fav"]').textContent.trim()).toBe(
-      "Sonos favourites · Sonos only",
+      "Sonos favorites · Sonos only",
     );
     await tap(`#music [data-act="pspk"][data-e="${DEN}"]`);
     expect($(`#music [data-act="pspk"]`).getAttribute("aria-checked")).toBe("true");
@@ -324,13 +324,13 @@ describe("Play music on a tablet", () => {
   it("offers Spotify on Sonos only to the linked account when Music Assistant can't play there", async () => {
     const { tap, all } = await openMusic({ ...MUSIC, play_through: ["sonos"] });
     expect(all('#music [data-act="ptab"]').map((b) => b.textContent.trim())).toEqual([
-      "Sonos favourites",
+      "Sonos favorites",
       "Spotify",
     ]);
     await tap('#music [data-act="ptab"][data-t="sp"]');
     await tap(`#music [data-act="pperson"][data-p="${SAM}"]`);
     expect(all('#music [data-act="ptab"]').map((b) => b.textContent.trim())).toEqual([
-      "Sonos favourites",
+      "Sonos favorites",
     ]);
   });
 
@@ -347,10 +347,10 @@ describe("Play music on a tablet", () => {
     const { all, text } = await openMusic(m);
     expect(all('#music [data-act="ptarget"]')).toHaveLength(0);
     expect(all('#music [data-act="pvia"]')).toHaveLength(0);
-    expect(text("#music .note2")).toBe("No Sonos favourites for Alex.");
+    expect(text("#music .note2")).toBe("No Sonos favorites for Alex.");
   });
 
-  it("gets the favourites again after ten minutes, and later after a failure", async () => {
+  it("gets the favorites again after ten minutes, and later after a failure", async () => {
     const { sim, page } = await openMusic();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const n = sim.ws.length;
@@ -376,7 +376,7 @@ describe("Play music on a tablet", () => {
     expect(await page._sign("/y.jpg")).toBe("/y.jpg");
   });
 
-  it("gets no favourites while no room answers", async () => {
+  it("gets no favorites while no room answers", async () => {
     const states = house();
     for (const id of [KITCHEN, LOUNGE, PORCH, STUDY]) states[id] = ["unavailable", {}];
     const { sim } = await openMusic(MUSIC, states);

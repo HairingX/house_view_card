@@ -52,8 +52,8 @@ export interface MusicConfig {
   readonly assistant: boolean;
   readonly stereo: MusicStereo | null;
   readonly people: readonly MusicPersonConfig[];
-  /** Whose account each Sonos favourite plays from, by the favourite's name. */
-  readonly favourites: Yaml;
+  /** Whose account each Sonos favorite plays from, by the favorite's name. */
+  readonly favorites: Yaml;
   /** The person whose Spotify Sonos plays links with. */
   readonly link_account: string | null;
   /** What Stop all music stops: rooms, speakers, stereo. */
@@ -134,7 +134,7 @@ export function normMusic(value: unknown): MusicConfig | null {
         account:
           p.sonos_account === undefined || p.sonos_account === null ? null : text(p.sonos_account),
       })),
-    favourites: yaml(c.favourites),
+    favorites: yaml(c.favorites),
     link_account: nonEmpty(c.link_account),
     stop_all: c.stop_all ? strings(c.stop_all) : ["rooms", "speakers"],
     paused_minutes: num(c.paused_minutes) ?? 30,

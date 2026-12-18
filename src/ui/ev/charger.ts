@@ -166,7 +166,11 @@ const methods: Pick<
       t.tabIndex = 0;
       this._at(t, it.at, it.phone_at);
       const side =
-        it.label === "left" || it.label === "right" || it.label === "down" ? it.label : "up";
+        it.label_position === "left" ||
+        it.label_position === "right" ||
+        it.label_position === "down"
+          ? it.label_position
+          : "up";
       paint(
         t,
         html`<span class="ai"></span><div class="evlab ${side}"><i></i><b></b><small></small></div>`,

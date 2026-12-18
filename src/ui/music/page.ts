@@ -1326,7 +1326,7 @@ export class MusicPage {
     return { person, reach, spOk, spLabel, spks };
   }
 
-  /** The Sonos favourites, the same in every room, and whose account each plays from. */
+  /** The Sonos favorites, the same in every room, and whose account each plays from. */
   _favs(
     md: MusicModel,
   ): { n: string; p: MusicPerson | null; radio: boolean; img: string | null }[] {
@@ -1337,7 +1337,7 @@ export class MusicPage {
       .filter((n): n is string => typeof n === "string")
       .filter((n) => !["TV", "Line-in"].includes(n));
     return names.map((n) => {
-      const o = this.m.favourites[n];
+      const o = this.m.favorites[n];
       const p = o && o !== "shared" ? (md.people.find((x) => x.person === o) ?? null) : null;
       return { n, p, radio: !!this.fav.radio[n], img: this.fav.img[n] ?? null };
     });
@@ -1445,7 +1445,7 @@ export class MusicPage {
     const tabs =
       noReach || noSp
         ? ""
-        : html`<div class="tabs" role="tablist" aria-label="What to play"><button type="button" role="tab" id="tfav" aria-controls="tpan" aria-selected="${String(pl.tab === "fav")}" aria-disabled=${favDis ? "true" : nothing} data-act="ptab" data-t="fav">Sonos favourites${favDis ? " · Sonos only" : ""}</button>
+        : html`<div class="tabs" role="tablist" aria-label="What to play"><button type="button" role="tab" id="tfav" aria-controls="tpan" aria-selected="${String(pl.tab === "fav")}" aria-disabled=${favDis ? "true" : nothing} data-act="ptab" data-t="fav">Sonos favorites${favDis ? " · Sonos only" : ""}</button>
       ${spLabel ? html`<button type="button" role="tab" id="tsp" aria-controls="tpan" aria-selected="${String(pl.tab === "sp")}" aria-disabled=${spOk ? nothing : "true"} data-act="ptab" data-t="sp">${spLabel}</button>` : ""}</div>`;
     const canPlay =
       pl.target === "stereo" ? !!reach : pl.target === "speaker" ? !!pl.spk : pl.rooms.size > 0;
@@ -1467,7 +1467,7 @@ export class MusicPage {
               f.p ? `${poss(f.p.name)} Spotify` : f.radio ? "Radio" : "Shared",
             ),
           )}</div>`
-        : html`<p class="note2">${pl.person === "shared" ? "No shared favourites." : `No Sonos favourites for ${person?.name ?? ""}.`}</p>`;
+        : html`<p class="note2">${pl.person === "shared" ? "No shared favorites." : `No Sonos favorites for ${person?.name ?? ""}.`}</p>`;
     } else if (person) panel = this._spHtml(md, person, canPlay);
     const whereName =
       pl.target === "stereo"
@@ -1746,7 +1746,7 @@ export class MusicPage {
     return s?.coord === id && this.busy?.has(s.key) ? or(s.what, "music") : null;
   }
 
-  /** A favourite that plays now: what Sonos says (its playlist or radio), or what started here. */
+  /** A favorite that plays now: what Sonos says (its playlist or radio), or what started here. */
   _favNow(md: MusicModel, name: string): Group | null {
     return (
       md.listed.find(
@@ -3279,7 +3279,7 @@ export class MusicPage {
     }
   }
 
-  /** The pictures of the Sonos favourites, and which are radio, every 10 minutes at most. */
+  /** The pictures of the Sonos favorites, and which are radio, every 10 minutes at most. */
   async _loadFav(): Promise<void> {
     if (Date.now() - this.fav.at < 600000 || this.fav.busy) return;
     this.fav.busy = true;
@@ -3311,7 +3311,7 @@ export class MusicPage {
       this.fav.at = Date.now();
       this.render();
     } catch (e) {
-      console.warn("house-view-card music: favourites", e);
+      console.warn("house-view-card music: favorites", e);
       this.fav.at = Date.now() - 540000;
     } finally {
       this.fav.busy = false;

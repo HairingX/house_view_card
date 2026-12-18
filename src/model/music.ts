@@ -356,7 +356,7 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
         : { status: "unknown", why: "connect" };
     }
     if (radio) return { status: "unknown", why: "radio" };
-    // a Sonos favourite or the Sonos app: the account number is in what plays
+    // a Sonos favorite or the Sonos app: the account number is in what plays
     const sn = /[?&]sn=(\d+)/.exec(id)?.[1];
     const p = sn ? byAcc.get(sn) : undefined;
     if (p) return { p, status: "known", why: /spotify/i.test(id) ? "spotify" : "sonos" };

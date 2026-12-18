@@ -754,7 +754,7 @@ describe("the thermostat hero", () => {
 
   it("names the wall unit's state without measuring when there is no canvas", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    const w = await hero({ fans: [{ name: "A" }], value_label: "Named" }, {}, "wall");
+    const w = await hero({ fans: [{ name: "A" }], efficiency_label: "Named" }, {}, "wall");
     expect(w.q(".eff").textContent).toBe("Named");
     expect(w.q(".eff").style.fontSize).toBe("");
   });
@@ -831,7 +831,7 @@ describe("the airflow hero", () => {
   const air = (
     x: Record<string, unknown>,
     states: Record<string, StateSpec> = temps,
-    type = "airflow",
+    type = "hvac",
   ): Promise<Opened> => hero({ ...unit, ...x }, states, type);
   const txt = (w: Opened, sel: string): string | null =>
     w.sheet.querySelector(sel)?.textContent ?? null;
@@ -882,11 +882,11 @@ describe("the airflow hero", () => {
     expect(w.q(".nilflow").classList.contains("hasic")).toBe(false);
     expect(w.q(".nilflow").classList.contains("off")).toBe(false);
     expect(w.all(".house").length).toBe(0);
-    const v = await air({ icon: "mdi:fan", value: undefined, efficiency: undefined }, temps);
+    const v = await air({ icon: "mdi:fan", efficiency: undefined }, temps);
     expect(v.q(".mic ha-icon").getAttribute("icon")).toBe("mdi:fan");
     expect(txt(v, ".eff")).toBe("");
     expect(txt(v, ".effl")).toBe("");
-    const u = await air({ efficiency: undefined, value: "sensor.eff", value_label: "Kept" }, temps);
+    const u = await air({ efficiency: "sensor.eff", efficiency_label: "Kept" }, temps);
     expect(txt(u, ".effl")).toBe("Kept");
   });
 
@@ -921,10 +921,7 @@ describe("the airflow hero", () => {
   });
 
   it("opens the entity of what is tapped", async () => {
-    const w = await air(
-      { direction: "sensor.dir", fan: "sensor.fanmode" },
-      { ...temps, "sensor.dir": "x" },
-    );
+    const w = await air({ direction: "sensor.dir" }, { ...temps, "sensor.dir": "x" });
     const more = spyMore(w);
     for (const k of ["out", "sup", "ext", "exh", "eff"])
       w.q(`[data-k="${k}"]`).dispatchEvent(new MouseEvent("click"));
@@ -937,7 +934,7 @@ describe("the airflow hero", () => {
     ]);
   });
 
-  it("opens the direction or the fan for the unit when there is no efficiency, and nothing when nothing is given", async () => {
+  it("opens the direction for the unit when there is no efficiency, and nothing when nothing is given", async () => {
     const w = await air(
       { efficiency: undefined, outside: undefined, direction: "sensor.dir" },
       temps,
@@ -946,10 +943,6 @@ describe("the airflow hero", () => {
     w.q('[data-k="eff"]').dispatchEvent(new MouseEvent("click"));
     w.q('[data-k="out"]').dispatchEvent(new MouseEvent("click"));
     expect(more.mock.calls.map((c) => c[0])).toEqual(["sensor.dir"]);
-    const v = await air({ efficiency: undefined, outside: undefined, fan: "sensor.fm" }, temps);
-    const more2 = spyMore(v);
-    v.q('[data-k="eff"]').dispatchEvent(new MouseEvent("click"));
-    expect(more2).toHaveBeenCalledWith("sensor.fm");
   });
 
   it("draws the level of the fans under the unit", async () => {
@@ -1003,7 +996,7 @@ describe("the airflow hero's modes", () => {
     return hero(
       { ...base, modes: [{ entity: "binary_sensor.defrost", ...m }], ...x },
       { ...states, ...more },
-      "airflow",
+      "hvac",
     );
   };
   const row = (w: Opened): string[] => w.all(".ur").map((r) => r.textContent);
@@ -1166,8 +1159,7 @@ describe("the wall hero", () => {
       in: "in",
       out: { flow: "out", icon: "mdi:arrow-left" },
       swap: "alternate",
-      all: "both",
-      opp: "opposite",
+      opp: "through",
     },
     outside: "sensor.out",
     inside: "sensor.in",
@@ -1200,7 +1192,7 @@ describe("the wall hero", () => {
     expect(w.all(".tout").length).toBe(0);
   });
 
-  it("blows the way the direction's state says, and alternates or goes both ways", async () => {
+  it("blows the way the direction's state says, and alternates", async () => {
     const w = await wall();
     w.set({ "sensor.dir": "in" });
     expect(flow(w)).toEqual(["wf in", "wf in"]);
@@ -1208,8 +1200,6 @@ describe("the wall hero", () => {
     expect(flow(w)).toEqual(["wf out", "wf out"]);
     expect(w.q(".mic ha-icon").getAttribute("icon")).toBe("mdi:arrow-left");
     w.set({ "sensor.dir": "swap" });
-    expect(flow(w)).toEqual(["wf bi", "wf bi"]);
-    w.set({ "sensor.dir": "all" });
     expect(flow(w)).toEqual(["wf bi", "wf bi"]);
     w.set({ "sensor.dir": "other" });
     expect(flow(w)).toEqual(["wf in", "wf out"]);
@@ -1229,7 +1219,7 @@ describe("the wall hero", () => {
   });
 
   it("names its state in the unit when there is no number, fitting a long name", async () => {
-    const w = await wall({ value_label: "Ventilation" });
+    const w = await wall({ efficiency_label: "Ventilation" });
     expect(w.q(".nilflow").classList.contains("named")).toBe(true);
     expect(w.q(".eff").textContent).toBe("Ventilation");
     expect(w.q(".mic ha-icon").getAttribute("icon")).toBeTruthy();
@@ -1248,7 +1238,7 @@ describe("the wall hero", () => {
       fontWeight: "700",
       fontFamily: "Test",
     } as CSSStyleDeclaration);
-    const w = await wall({ value_label: "A very long name indeed" });
+    const w = await wall({ efficiency_label: "A very long name indeed" });
     expect(cx.font).toBe("700 20px Test");
     expect(w.q(".eff").style.fontSize).toBe("8px");
   });
@@ -1258,7 +1248,7 @@ describe("the wall hero", () => {
     cx.measureText.mockReturnValue({ width: 10 });
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(cx as never);
     vi.spyOn(window, "getComputedStyle").mockReturnValue({} as CSSStyleDeclaration);
-    const w = await wall({ speeds: undefined, value_label: "Short" });
+    const w = await wall({ speeds: undefined, efficiency_label: "Short" });
     expect(w.q(".nilflow").style.getPropertyValue("--fs")).toBe("2s");
     expect(cx.font).toBe("600 21px sans-serif");
   });
@@ -1286,9 +1276,9 @@ describe("the wall hero", () => {
     expect(w.q(".mic ha-icon").getAttribute("icon")).toBeTruthy();
   });
 
-  it("opens the fan entity when a fan has no speed of its own, and the level is drawn without bars", async () => {
+  it("opens the direction when a fan has no speed of its own, and the level is drawn without bars", async () => {
     const w = await wall(
-      { direction: undefined, fan: "sensor.fanmode", level: "select.lv" },
+      { direction: "sensor.fanmode", level: "select.lv" },
       { "select.lv": ["a", { options: ["a", "b"] }] },
     );
     const more = spyMore(w);
@@ -1296,8 +1286,8 @@ describe("the wall hero", () => {
     expect(more).toHaveBeenCalledWith("sensor.fanmode");
   });
 
-  it("is the airflow hero with the wall layout", async () => {
-    const w = await hero({ ...x, layout: "wall" }, states, "airflow");
+  it("is the hvac hero with the wall layout", async () => {
+    const w = await hero({ ...x, layout: "wall" }, states, "hvac");
     expect(w.q(".nilflow").classList.contains("wall")).toBe(true);
   });
 });
@@ -1329,7 +1319,7 @@ describe("heroes whose states have no usable time", () => {
 
   it("shows a mode without a time of its own when it cannot tell how long it has run", async () => {
     const w = await withBadTime(
-      "airflow",
+      "hvac",
       { outside: "sensor.out", modes: [{ entity: "binary_sensor.m" }] },
       { "binary_sensor.m": "on", "sensor.out": "1" },
     );
@@ -1348,7 +1338,7 @@ describe("more of the airflow hero's modes", () => {
     return hero(
       { outside: "sensor.out", modes: [{ entity: "binary_sensor.m", ...m }] },
       { "binary_sensor.m": "on", "sensor.out": "1", ...more },
-      "airflow",
+      "hvac",
     );
   };
   const rows = (w: Opened): string[] => w.all(".ur").map((r) => r.textContent);

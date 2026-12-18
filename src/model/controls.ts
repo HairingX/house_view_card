@@ -37,7 +37,7 @@ export function controlActions(ctl: Yaml): Yaml[] {
 
 /** Whether the control shows on the tab: on every tab when it names none. */
 export function controlShown(ctl: Yaml, mode: string | undefined): boolean {
-  const tabs = ctl.tab ?? ctl.layer;
+  const tabs = ctl.tab;
   return !tabs || list(tabs).includes(mode);
 }
 

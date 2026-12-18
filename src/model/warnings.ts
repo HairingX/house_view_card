@@ -167,10 +167,10 @@ function ruleWarning(ctx: WarningContext, w: Yaml, k: number): Warning | undefin
         (!given(w.below) || v < Number(w.below)) &&
         (!given(w.above) || v > Number(w.above))
       );
-    if (given(w.not_state))
+    if (given(w.state_not))
       return (
         !["unavailable", "unknown"].includes(s.state) &&
-        !list(w.not_state).map(String).includes(s.state)
+        !list(w.state_not).map(String).includes(s.state)
       );
     return list(w.state ?? "on")
       .map(String)

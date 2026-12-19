@@ -7,6 +7,7 @@
 
 import { nonEmpty, point, type Point } from "../core/values.ts";
 import type { LightItem } from "../config/card.ts";
+import { readWindow } from "../config/windows.ts";
 import type { RoomPack } from "../config/manifest.ts";
 import * as model from "../model/rooms.ts";
 import { HouseView } from "./card.ts";
@@ -367,7 +368,7 @@ const methods: Methods & ThisType<HouseView> = {
     (await this._win()).openWindow(
       this,
       r.id,
-      {
+      readWindow({
         title: this._roomName(r),
         blocks: [
           {
@@ -376,7 +377,7 @@ const methods: Methods & ThisType<HouseView> = {
             items: l.map((it) => ({ entity: it.entity, name: this._itemName(it), icon: it.icon })),
           },
         ],
-      },
+      }),
       nonEmpty(first.entity),
       { key: () => `lights:${r.id}` },
     );

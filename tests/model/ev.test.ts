@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HassEntity } from "../../src/core/hass.ts";
 import type { Ev } from "../../src/config/card.ts";
+import { readWindow, readWindows } from "../../src/config/windows.ts";
 import {
   capacity,
   carAt,
@@ -611,28 +612,30 @@ describe("the charging window", () => {
       }),
       {},
     );
-    expect(w).toEqual({
-      title: "EV",
-      picture: "/p.png",
-      tabs: [
-        {
-          key: "charger",
-          title: "Garage",
-          badge: "charger",
-          hero: { type: "charger" },
-          blocks: [
-            { type: "charger_session" },
-            { type: "prices" },
-            { type: "charge_mode" },
-            { type: "charging_cost" },
-            { type: "charger_settings" },
-            { type: "charger_more" },
-          ],
-        },
-        { key: "0", car: 0, title: "A", badge: "car", blocks: [{ type: "car", car: 0 }] },
-        { key: "1", car: 1, title: "Car", badge: "car", blocks: [{ type: "car", car: 1 }] },
-      ],
-    });
+    expect(w).toEqual(
+      readWindow({
+        title: "EV",
+        picture: "/p.png",
+        tabs: [
+          {
+            key: "charger",
+            title: "Garage",
+            badge: "charger",
+            hero: { type: "charger" },
+            blocks: [
+              { type: "charger_session" },
+              { type: "prices" },
+              { type: "charge_mode" },
+              { type: "charging_cost" },
+              { type: "charger_settings" },
+              { type: "charger_more" },
+            ],
+          },
+          { key: "0", car: 0, title: "A", badge: "car", blocks: [{ type: "car", car: 0 }] },
+          { key: "1", car: 1, title: "Car", badge: "car", blocks: [{ type: "car", car: 1 }] },
+        ],
+      }),
+    );
     const bare = chargingWindow(ev({ charger: {}, window: "missing" }), {});
     expect(bare.title).toBe("Charging");
     expect(JSON.stringify(bare.tabs)).not.toContain('"prices"');
@@ -645,23 +648,16 @@ describe("the charging window", () => {
       title: "Mine",
       tabs: ["x", { car: null }, { car: 1, key: "k" }, { car: "1" }, { car: "B" }, { title: "t" }],
     };
-    const w = chargingWindow(ev({ cars: [{ name: "A" }, { name: "B" }], window: "ev" }), {
-      ev: named,
-    });
-    expect(w).toEqual({
-      title: "Mine",
-      tabs: [
-        "x",
-        { car: null },
-        { car: 1, key: "k" },
-        { car: "1", key: "1" },
-        { car: "B", key: "1" },
-        { title: "t" },
-      ],
-    });
-    expect(chargingWindow(ev({ window: "ev" }), { ev: { title: "No tabs" } })).toEqual({
-      title: "No tabs",
-      tabs: [],
-    });
+    const cars = [{ name: "A" }, { name: "B" }];
+    const w = chargingWindow(
+      ev({ cars, window: "ev" }),
+      readWindows({ ev: named }, { window: "ev", cars }),
+    );
+    expect(w.title).toBe("Mine");
+    expect(w.tabs.map((t) => t.key)).toEqual(["0", "k", "1", "1", "4"]);
+    expect(readWindow(named).tabs.map((t) => t.key)).toEqual(["0", "k", "1", "B", "4"]);
+    expect(chargingWindow(ev({ window: "ev" }), readWindows({ ev: { title: "No tabs" } }))).toEqual(
+      readWindow({ title: "No tabs" }),
+    );
   });
 });

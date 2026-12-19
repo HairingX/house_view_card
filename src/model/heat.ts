@@ -14,6 +14,7 @@
 
 import type { HassEntity, HassMessage } from "../core/hass.ts";
 import { isYaml, list, nonEmpty, num, str, yaml, type Yaml } from "../core/values.ts";
+import { heatSource, type HeatSource } from "../config/windows.ts";
 
 /** An hour, in milliseconds. */
 export const HOUR = 3600000;
@@ -99,15 +100,6 @@ export function avg(xs: readonly (number | null | undefined)[]): number | null {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
 
-/** A state whose time in a value is counted from the recorder's history. */
-export interface HeatSource {
-  readonly entity: string;
-  /** The attribute holding the value; the state when absent. */
-  readonly attr?: string | null;
-  /** The value that counts. */
-  readonly is: unknown;
-}
-
 /** Where a climate's numbers come from. */
 export interface HeatIds {
   readonly time: string | null;
@@ -123,23 +115,6 @@ export interface HeatIds {
 export interface HeatUnit {
   readonly id: string;
   readonly ids: HeatIds;
-}
-
-/**
- * A source of heating or of a limit as the YAML writes it: an entity, or `{ entity, attribute, is }`;
- * `is` is one value or a list, `on` for a binary sensor and `is` here for anything else.
- */
-export function heatSource(v: unknown, is: string): HeatSource | null {
-  if (v == null) return null;
-  if (typeof v === "string") return { entity: v, is: v.startsWith("binary_sensor.") ? "on" : is };
-  const o = yaml(v);
-  const entity = nonEmpty(o.entity);
-  if (!entity) return null;
-  return {
-    entity,
-    attr: nonEmpty(o.attribute),
-    is: o.is ?? (entity.startsWith("binary_sensor.") ? "on" : is),
-  };
 }
 
 /** Whether a value is one a source counts. */

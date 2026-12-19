@@ -8,7 +8,8 @@
 
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { attr } from "../../core/hass.ts";
-import { or, isYaml, list, yaml, type Yaml } from "../../core/values.ts";
+import { isYaml, list, or, yaml } from "../../core/values.ts";
+import type { HistoryBlock, HistoryLine } from "../../config/windows.ts";
 import {
   buckets,
   periodName,
@@ -21,11 +22,10 @@ import {
   type Sample,
 } from "../../model/windows.ts";
 import { paint } from "../lit.ts";
-import { ent, pick, text, type Ctx, type Draw } from "./kit.ts";
+import { pick, text, type Ctx, type Draw } from "./kit.ts";
 import { warn } from "../../core/log.ts";
 
 const finite = Number.isFinite;
-const PAL = ["#eef2f6", "#ff9f6b", "#5cc8ff", "#b39dfa", "#7ee0a8"];
 
 interface Point {
   readonly t: number;
@@ -36,30 +36,25 @@ interface Point {
  * The history block: `entities:` as lines, `hours:` or a choice of `periods:`, and `shade:` (an
  * entity, the states that count, a label, a colour, and `list:` for the times it held).
  */
-export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
+export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
   const { st, nf, set } = c;
-  const ln = list(b.entities)
-    .map(ent)
-    .filter((x): x is Yaml => !!x?.entity);
-  const sh = b.shade ? (typeof b.shade === "string" ? { entity: b.shade } : yaml(b.shade)) : null;
+  const ln = b.entities;
+  const sh = b.shade;
   const first = ln[0];
   if (!first) return null;
-  // the period: hours: (default a day); periods: a choice of them over the chart
-  const per = list(b.periods)
-    .map(Number)
-    .filter((h) => h > 0);
-  let H = Number(b.hours) || or(per[0], 24);
-  const col = (x: Yaml, i: number): string => text(or(x.color, PAL[i % PAL.length]));
-  const shc = text(or(sh?.color, "#f2b45c55"));
+  // periods: a choice of them over the chart
+  const per = b.periods;
+  let H = b.hours;
+  const shc = sh?.color;
   paint(
     el,
     html`<div class="hist"><div class="hh"><b></b><small></small></div>${per.length > 1 ? html`<div class="hper" role="group">${per.map((h) => html`<button type="button" data-h=${h}>${periodName(h)}</button>`)}</div>` : nothing}<div class="hw"><div class="charts"><div class="none">Loading…</div></div><i class="cur" hidden></i><div class="tip" hidden></div></div><div class="hk"></div>${sh?.list ? html`<div class="hlist"></div>` : nothing}</div>`,
   );
-  const unit = (x: Yaml): string =>
+  const unit = (x: HistoryLine): string =>
     text(or(x.unit, or(attr(st(x.entity), "unit_of_measurement"), "")));
   paint(
     pick(el, ".hk"),
-    html`${ln.map((x, i) => html`<span><i style="background:${col(x, i)}"></i>${c.label(x)}</span>`)}${sh ? html`<span><i class="sq" style="background:${shc}"></i>${text(or(sh.label, "Heating"))}</span>` : nothing}`,
+    html`${ln.map((x) => html`<span><i style="background:${x.color}"></i>${c.label(x)}</span>`)}${sh ? html`<span><i class="sq" style="background:${shc}"></i>${sh.label}</span>` : nothing}`,
   );
   const data = new Map<string, Point[]>();
   let loaded = false;
@@ -181,13 +176,13 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
       if (s) add(id, Math.max(Date.parse(s.last_changed), t0), s.state);
     }
     // a value with no unit goes with the first chart
-    const groups = new Map<string, [Yaml, number][]>();
+    const groups = new Map<string, HistoryLine[]>();
     const u0 = unit(first);
-    ln.forEach((x, i) => {
+    ln.forEach((x) => {
       const u = unit(x) || u0;
       const g = groups.get(u) ?? [];
       groups.set(u, g);
-      g.push([x, i]);
+      g.push(x);
     });
     const W = Math.max(260, Math.round(charts.getBoundingClientRect().width) || 520);
     const G = 30;
@@ -200,17 +195,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
     if (k === key) return;
     key = k;
     // the shading: when the state held (heating), from the history of its entity
-    const shades = sh
-      ? shadeSpans(
-          pts0(sh.entity),
-          (v) =>
-            list(sh.is ?? (String(sh.entity).startsWith("binary_sensor.") ? "on" : "heating"))
-              .map(String)
-              .includes(String(v)),
-          t0,
-          t1,
-        )
-      : [];
+    const shades = sh ? shadeSpans(pts0(sh.entity), (v) => sh.is.includes(String(v)), t0, t1) : [];
     const out: TemplateResult[] = [];
     geo = [];
     const { step: stp0, ticks } = timeTicks(t0, t1, W - G);
@@ -224,9 +209,8 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
     // a unit with no number in its history has no chart: the first and the last are of those drawn
     const drawn = [...groups.entries()]
       .map(([u, rows]) => {
-        const pts = rows.map(([x, i]) => ({
+        const pts = rows.map((x) => ({
           x,
-          i,
           a: pts0(x.entity)
             .map((p): Sample => ({ t: Math.max(p.t, t0), v: parseFloat(String(p.v)) }))
             .filter((p) => finite(p.v)),
@@ -258,10 +242,10 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
             g.push(
               svg`<text class="xl" x=${X(h).toFixed(1)} y=${H0 - 3} text-anchor="middle">${tl(h)}</text>`,
             );
-      pts.forEach(({ x, i, a: a0 }) => {
+      pts.forEach(({ x, a: a0 }) => {
         let a = a0;
         if (!a.length) return;
-        const step: unknown = x.step;
+        const step = x.step;
         // more points than the chart has room for (a week of a fridge's power): the mean every
         // 2 px as the line, its range as a band
         const slot = (2 * (t1 - t0)) / (W - G);
@@ -278,7 +262,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
               .map(([q, e]) => `L${mid(q)},${Y(e.lo).toFixed(1)}`)
               .join("") +
             "Z";
-          g.push(svg`<path class="band" style="fill:${col(x, i)}" d=${d}/>`);
+          g.push(svg`<path class="band" style="fill:${x.color}" d=${d}/>`);
         }
         const d =
           a
@@ -290,7 +274,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
                 : `M${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`,
             )
             .join("") + `H${X(t1).toFixed(1)}`;
-        g.push(svg`<path class="ln${x.dash ? " dash" : ""}" style="stroke:${col(x, i)}" d=${d}/>`);
+        g.push(svg`<path class="ln${x.dash ? " dash" : ""}" style="stroke:${x.color}" d=${d}/>`);
       });
       out.push(html`<svg viewBox="0 0 ${W} ${H0}" data-u=${u}>${g}</svg>`);
       geo.push({ G, t0, t1 });
@@ -320,7 +304,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
           hour12: c.hour12(),
         });
       const rows = shades.slice().reverse();
-      const L = text(or(sh?.label, "Heating"));
+      const L = text(sh?.label);
       const period = periodTitle(H).toLowerCase();
       hl.classList.toggle("none", !rows.length);
       paint(

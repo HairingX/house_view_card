@@ -34,6 +34,7 @@ import {
   valueText,
 } from "../../model/ev.ts";
 import type { States } from "../../model/ev.ts";
+import { readWindow } from "../../config/windows.ts";
 import { HouseView } from "../card.ts";
 import { paint } from "../lit.ts";
 import * as windows from "../windows.ts";
@@ -307,7 +308,7 @@ const methods: Pick<
 
   _evWindow() {
     const ev = this._config.ev;
-    return ev ? chargingWindow(ev, this._config.windows) : {};
+    return ev ? chargingWindow(ev, this._config.windows) : readWindow({});
   },
 
   _win() {

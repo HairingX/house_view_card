@@ -82,7 +82,7 @@
                                   "data": {},
                                   "delay": {},
                                   "do": {
-                                    "$ref": "#/definitions/s15"
+                                    "$ref": "#/definitions/s16"
                                   },
                                   "entity": {},
                                   "from": {},
@@ -107,7 +107,7 @@
                                 "data": {},
                                 "delay": {},
                                 "do": {
-                                  "$ref": "#/definitions/s15"
+                                  "$ref": "#/definitions/s16"
                                 },
                                 "entity": {},
                                 "from": {},
@@ -162,11 +162,11 @@
                         },
                         "then": {
                           "items": {
-                            "$ref": "#/definitions/s16"
+                            "$ref": "#/definitions/s17"
                           }
                         },
                         "else": {
-                          "$ref": "#/definitions/s16"
+                          "$ref": "#/definitions/s17"
                         }
                       },
                       "targets": {
@@ -194,7 +194,7 @@
                                         "data": {},
                                         "delay": {},
                                         "do": {
-                                          "$ref": "#/definitions/s15"
+                                          "$ref": "#/definitions/s16"
                                         },
                                         "entity": {},
                                         "from": {},
@@ -219,7 +219,7 @@
                                       "data": {},
                                       "delay": {},
                                       "do": {
-                                        "$ref": "#/definitions/s15"
+                                        "$ref": "#/definitions/s16"
                                       },
                                       "entity": {},
                                       "from": {},
@@ -266,11 +266,11 @@
                         },
                         "then": {
                           "items": {
-                            "$ref": "#/definitions/s16"
+                            "$ref": "#/definitions/s17"
                           }
                         },
                         "else": {
-                          "$ref": "#/definitions/s16"
+                          "$ref": "#/definitions/s17"
                         }
                       }
                     }
@@ -330,7 +330,7 @@
                                 "data": {},
                                 "delay": {},
                                 "do": {
-                                  "$ref": "#/definitions/s15"
+                                  "$ref": "#/definitions/s16"
                                 },
                                 "entity": {},
                                 "from": {},
@@ -355,7 +355,7 @@
                               "data": {},
                               "delay": {},
                               "do": {
-                                "$ref": "#/definitions/s15"
+                                "$ref": "#/definitions/s16"
                               },
                               "entity": {},
                               "from": {},
@@ -410,11 +410,11 @@
                       },
                       "then": {
                         "items": {
-                          "$ref": "#/definitions/s16"
+                          "$ref": "#/definitions/s17"
                         }
                       },
                       "else": {
-                        "$ref": "#/definitions/s16"
+                        "$ref": "#/definitions/s17"
                       }
                     },
                     "targets": {
@@ -442,7 +442,7 @@
                                       "data": {},
                                       "delay": {},
                                       "do": {
-                                        "$ref": "#/definitions/s15"
+                                        "$ref": "#/definitions/s16"
                                       },
                                       "entity": {},
                                       "from": {},
@@ -467,7 +467,7 @@
                                     "data": {},
                                     "delay": {},
                                     "do": {
-                                      "$ref": "#/definitions/s15"
+                                      "$ref": "#/definitions/s16"
                                     },
                                     "entity": {},
                                     "from": {},
@@ -514,11 +514,11 @@
                       },
                       "then": {
                         "items": {
-                          "$ref": "#/definitions/s16"
+                          "$ref": "#/definitions/s17"
                         }
                       },
                       "else": {
-                        "$ref": "#/definitions/s16"
+                        "$ref": "#/definitions/s17"
                       }
                     }
                   }
@@ -658,11 +658,11 @@
                         },
                         "then": {
                           "items": {
-                            "$ref": "#/definitions/s29"
+                            "$ref": "#/definitions/s30"
                           }
                         },
                         "else": {
-                          "$ref": "#/definitions/s29"
+                          "$ref": "#/definitions/s30"
                         }
                       },
                       "name": {},
@@ -709,11 +709,11 @@
                                   },
                                   "then": {
                                     "items": {
-                                      "$ref": "#/definitions/s6"
+                                      "$ref": "#/definitions/s7"
                                     }
                                   },
                                   "else": {
-                                    "$ref": "#/definitions/s6"
+                                    "$ref": "#/definitions/s7"
                                   }
                                 },
                                 "tab": {},
@@ -738,11 +738,11 @@
                                 },
                                 "then": {
                                   "items": {
-                                    "$ref": "#/definitions/s6"
+                                    "$ref": "#/definitions/s7"
                                   }
                                 },
                                 "else": {
-                                  "$ref": "#/definitions/s6"
+                                  "$ref": "#/definitions/s7"
                                 }
                               },
                               "tab": {},
@@ -884,11 +884,11 @@
                       },
                       "then": {
                         "items": {
-                          "$ref": "#/definitions/s29"
+                          "$ref": "#/definitions/s30"
                         }
                       },
                       "else": {
-                        "$ref": "#/definitions/s29"
+                        "$ref": "#/definitions/s30"
                       }
                     },
                     "name": {},
@@ -935,11 +935,11 @@
                                 },
                                 "then": {
                                   "items": {
-                                    "$ref": "#/definitions/s6"
+                                    "$ref": "#/definitions/s7"
                                   }
                                 },
                                 "else": {
-                                  "$ref": "#/definitions/s6"
+                                  "$ref": "#/definitions/s7"
                                 }
                               },
                               "tab": {},
@@ -964,11 +964,11 @@
                               },
                               "then": {
                                 "items": {
-                                  "$ref": "#/definitions/s6"
+                                  "$ref": "#/definitions/s7"
                                 }
                               },
                               "else": {
-                                "$ref": "#/definitions/s6"
+                                "$ref": "#/definitions/s7"
                               }
                             },
                             "tab": {},
@@ -1108,11 +1108,11 @@
                     },
                     "then": {
                       "items": {
-                        "$ref": "#/definitions/s29"
+                        "$ref": "#/definitions/s30"
                       }
                     },
                     "else": {
-                      "$ref": "#/definitions/s29"
+                      "$ref": "#/definitions/s30"
                     }
                   },
                   "name": {},
@@ -1376,11 +1376,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s14"
+                      "$ref": "#/definitions/s15"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s14"
+                    "$ref": "#/definitions/s15"
                   }
                 },
                 "media": {
@@ -1428,11 +1428,11 @@
                 },
                 "then": {
                   "items": {
-                    "$ref": "#/definitions/s14"
+                    "$ref": "#/definitions/s15"
                   }
                 },
                 "else": {
-                  "$ref": "#/definitions/s14"
+                  "$ref": "#/definitions/s15"
                 }
               },
               "media": {
@@ -1485,11 +1485,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s14"
+                      "$ref": "#/definitions/s15"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s14"
+                    "$ref": "#/definitions/s15"
                   }
                 },
                 "name": {}
@@ -1516,11 +1516,11 @@
                 },
                 "then": {
                   "items": {
-                    "$ref": "#/definitions/s14"
+                    "$ref": "#/definitions/s15"
                   }
                 },
                 "else": {
-                  "$ref": "#/definitions/s14"
+                  "$ref": "#/definitions/s15"
                 }
               },
               "name": {}
@@ -1850,17 +1850,17 @@
             "then": {
               "properties": {
                 "blocks": {
-                  "$ref": "#/definitions/s28"
+                  "$ref": "#/definitions/s29"
                 },
                 "hero": {
-                  "$ref": "#/definitions/s27"
+                  "$ref": "#/definitions/s28"
                 },
                 "picture": {},
                 "signal": {
-                  "$ref": "#/definitions/s25"
+                  "$ref": "#/definitions/s26"
                 },
                 "status": {
-                  "$ref": "#/definitions/s26"
+                  "$ref": "#/definitions/s27"
                 },
                 "tabs": {
                   "if": {
@@ -1875,18 +1875,18 @@
                         "properties": {
                           "badge": {},
                           "blocks": {
-                            "$ref": "#/definitions/s28"
+                            "$ref": "#/definitions/s29"
                           },
                           "car": {},
                           "hero": {
-                            "$ref": "#/definitions/s27"
+                            "$ref": "#/definitions/s28"
                           },
                           "key": {},
                           "signal": {
-                            "$ref": "#/definitions/s25"
+                            "$ref": "#/definitions/s26"
                           },
                           "status": {
-                            "$ref": "#/definitions/s26"
+                            "$ref": "#/definitions/s27"
                           },
                           "title": {}
                         },
@@ -1905,18 +1905,18 @@
                       "properties": {
                         "badge": {},
                         "blocks": {
-                          "$ref": "#/definitions/s28"
+                          "$ref": "#/definitions/s29"
                         },
                         "car": {},
                         "hero": {
-                          "$ref": "#/definitions/s27"
+                          "$ref": "#/definitions/s28"
                         },
                         "key": {},
                         "signal": {
-                          "$ref": "#/definitions/s25"
+                          "$ref": "#/definitions/s26"
                         },
                         "status": {
-                          "$ref": "#/definitions/s26"
+                          "$ref": "#/definitions/s27"
                         },
                         "title": {}
                       },
@@ -2056,11 +2056,11 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s10"
+                "$ref": "#/definitions/s11"
               }
             },
             "else": {
-              "$ref": "#/definitions/s10"
+              "$ref": "#/definitions/s11"
             }
           },
           "hours": {},
@@ -2078,11 +2078,11 @@
       },
       "then": {
         "items": {
-          "$ref": "#/definitions/s7"
+          "$ref": "#/definitions/s8"
         }
       },
       "else": {
-        "$ref": "#/definitions/s7"
+        "$ref": "#/definitions/s8"
       }
     },
     "s5": {
@@ -2136,7 +2136,13 @@
         "properties": {
           "entity": {},
           "icon": {},
-          "label": {}
+          "label": {},
+          "precision": {},
+          "secondary": {},
+          "secondary_label": {},
+          "warn_if": {
+            "$ref": "#/definitions/s2"
+          }
         },
         "patternProperties": {
           "^(x-|_)": {}
@@ -2145,6 +2151,22 @@
       }
     },
     "s7": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entity": {},
+          "icon": {},
+          "label": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s8": {
       "if": {
         "type": "object"
       },
@@ -2165,7 +2187,7 @@
         "additionalProperties": false
       }
     },
-    "s8": {
+    "s9": {
       "if": {
         "type": "object"
       },
@@ -2185,7 +2207,7 @@
         "additionalProperties": false
       }
     },
-    "s9": {
+    "s10": {
       "if": {
         "type": "object"
       },
@@ -2200,7 +2222,7 @@
         "additionalProperties": false
       }
     },
-    "s10": {
+    "s11": {
       "if": {
         "type": "object"
       },
@@ -2219,7 +2241,7 @@
         "additionalProperties": false
       }
     },
-    "s11": {
+    "s12": {
       "if": {
         "type": "object"
       },
@@ -2235,7 +2257,7 @@
         "additionalProperties": false
       }
     },
-    "s12": {
+    "s13": {
       "if": {
         "type": "object"
       },
@@ -2245,7 +2267,7 @@
           "data": {},
           "delay": {},
           "do": {
-            "$ref": "#/definitions/s15"
+            "$ref": "#/definitions/s16"
           },
           "entity": {},
           "target": {}
@@ -2256,7 +2278,7 @@
         "additionalProperties": false
       }
     },
-    "s13": {
+    "s14": {
       "if": {
         "type": "object"
       },
@@ -2274,7 +2296,7 @@
           "items": {},
           "label": {},
           "manual": {
-            "$ref": "#/definitions/s18"
+            "$ref": "#/definitions/s19"
           },
           "names": {},
           "options": {},
@@ -2306,11 +2328,11 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s17"
+                "$ref": "#/definitions/s18"
               }
             },
             "else": {
-              "$ref": "#/definitions/s17"
+              "$ref": "#/definitions/s18"
             }
           },
           "stopped_if": {
@@ -2343,55 +2365,30 @@
             },
             "then": {
               "properties": {
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s6"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s6"
+                  }
+                },
                 "items": {
                   "if": {
                     "type": "array"
                   },
                   "then": {
                     "items": {
-                      "if": {
-                        "type": "object"
-                      },
-                      "then": {
-                        "properties": {
-                          "entity": {},
-                          "icon": {},
-                          "label": {},
-                          "precision": {},
-                          "secondary": {},
-                          "secondary_label": {},
-                          "warn_if": {
-                            "$ref": "#/definitions/s2"
-                          }
-                        },
-                        "patternProperties": {
-                          "^(x-|_)": {}
-                        },
-                        "additionalProperties": false
-                      }
+                      "$ref": "#/definitions/s6"
                     }
                   },
                   "else": {
-                    "if": {
-                      "type": "object"
-                    },
-                    "then": {
-                      "properties": {
-                        "entity": {},
-                        "icon": {},
-                        "label": {},
-                        "precision": {},
-                        "secondary": {},
-                        "secondary_label": {},
-                        "warn_if": {
-                          "$ref": "#/definitions/s2"
-                        }
-                      },
-                      "patternProperties": {
-                        "^(x-|_)": {}
-                      },
-                      "additionalProperties": false
-                    }
+                    "$ref": "#/definitions/s6"
                   }
                 }
               }
@@ -2416,7 +2413,7 @@
                 "entity": {},
                 "label": {},
                 "manual": {
-                  "$ref": "#/definitions/s18"
+                  "$ref": "#/definitions/s19"
                 },
                 "names": {},
                 "speeds": {
@@ -2425,11 +2422,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s17"
+                      "$ref": "#/definitions/s18"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s17"
+                    "$ref": "#/definitions/s18"
                   }
                 },
                 "stopped_if": {
@@ -2505,11 +2502,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s6"
+                      "$ref": "#/definitions/s7"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s6"
+                    "$ref": "#/definitions/s7"
                   }
                 },
                 "items": {
@@ -2518,11 +2515,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s6"
+                      "$ref": "#/definitions/s7"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s6"
+                    "$ref": "#/definitions/s7"
                   }
                 },
                 "room": {}
@@ -2548,11 +2545,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s7"
+                      "$ref": "#/definitions/s8"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s7"
+                    "$ref": "#/definitions/s8"
                   }
                 },
                 "items": {
@@ -2561,11 +2558,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s7"
+                      "$ref": "#/definitions/s8"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s7"
+                    "$ref": "#/definitions/s8"
                   }
                 }
               }
@@ -2593,11 +2590,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s7"
+                      "$ref": "#/definitions/s8"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s7"
+                    "$ref": "#/definitions/s8"
                   }
                 },
                 "items": {
@@ -2606,11 +2603,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s7"
+                      "$ref": "#/definitions/s8"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s7"
+                    "$ref": "#/definitions/s8"
                   }
                 }
               }
@@ -2635,11 +2632,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s8"
+                      "$ref": "#/definitions/s9"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s8"
+                    "$ref": "#/definitions/s9"
                   }
                 },
                 "items": {
@@ -2648,11 +2645,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s8"
+                      "$ref": "#/definitions/s9"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s8"
+                    "$ref": "#/definitions/s9"
                   }
                 }
               }
@@ -2677,11 +2674,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s6"
+                      "$ref": "#/definitions/s7"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s6"
+                    "$ref": "#/definitions/s7"
                   }
                 },
                 "items": {
@@ -2690,11 +2687,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s6"
+                      "$ref": "#/definitions/s7"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s6"
+                    "$ref": "#/definitions/s7"
                   }
                 }
               }
@@ -2719,11 +2716,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s9"
+                      "$ref": "#/definitions/s10"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s9"
+                    "$ref": "#/definitions/s10"
                   }
                 },
                 "items": {
@@ -2732,11 +2729,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s9"
+                      "$ref": "#/definitions/s10"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s9"
+                    "$ref": "#/definitions/s10"
                   }
                 }
               }
@@ -2761,11 +2758,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s10"
+                      "$ref": "#/definitions/s11"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s10"
+                    "$ref": "#/definitions/s11"
                   }
                 },
                 "hours": {},
@@ -2924,7 +2921,7 @@
         ]
       }
     },
-    "s14": {
+    "s15": {
       "if": {
         "type": "object"
       },
@@ -2936,11 +2933,11 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s24"
+                "$ref": "#/definitions/s25"
               }
             },
             "else": {
-              "$ref": "#/definitions/s24"
+              "$ref": "#/definitions/s25"
             }
           },
           "at": {},
@@ -2960,11 +2957,11 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s12"
+                "$ref": "#/definitions/s13"
               }
             },
             "else": {
-              "$ref": "#/definitions/s12"
+              "$ref": "#/definitions/s13"
             }
           },
           "co2": {},
@@ -3014,11 +3011,11 @@
                       },
                       "then": {
                         "items": {
-                          "$ref": "#/definitions/s12"
+                          "$ref": "#/definitions/s13"
                         }
                       },
                       "else": {
-                        "$ref": "#/definitions/s12"
+                        "$ref": "#/definitions/s13"
                       }
                     },
                     "name": {},
@@ -3045,11 +3042,11 @@
                     },
                     "then": {
                       "items": {
-                        "$ref": "#/definitions/s12"
+                        "$ref": "#/definitions/s13"
                       }
                     },
                     "else": {
-                      "$ref": "#/definitions/s12"
+                      "$ref": "#/definitions/s13"
                     }
                   },
                   "name": {},
@@ -3120,11 +3117,11 @@
                     "air": {},
                     "floor": {},
                     "limited": {
-                      "$ref": "#/definitions/s11"
+                      "$ref": "#/definitions/s12"
                     },
                     "limited_time": {},
                     "state": {
-                      "$ref": "#/definitions/s11"
+                      "$ref": "#/definitions/s12"
                     },
                     "target": {},
                     "time": {}
@@ -3145,11 +3142,11 @@
                   "air": {},
                   "floor": {},
                   "limited": {
-                    "$ref": "#/definitions/s11"
+                    "$ref": "#/definitions/s12"
                   },
                   "limited_time": {},
                   "state": {
-                    "$ref": "#/definitions/s11"
+                    "$ref": "#/definitions/s12"
                   },
                   "target": {},
                   "time": {}
@@ -3183,11 +3180,11 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s12"
+                "$ref": "#/definitions/s13"
               }
             },
             "else": {
-              "$ref": "#/definitions/s12"
+              "$ref": "#/definitions/s13"
             }
           },
           "picture": {},
@@ -3246,11 +3243,11 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s25"
+                "$ref": "#/definitions/s26"
               }
             },
             "else": {
-              "$ref": "#/definitions/s25"
+              "$ref": "#/definitions/s26"
             }
           },
           "size": {},
@@ -3428,11 +3425,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s24"
+                      "$ref": "#/definitions/s25"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s24"
+                    "$ref": "#/definitions/s25"
                   }
                 },
                 "at": {},
@@ -3448,11 +3445,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s13"
+                      "$ref": "#/definitions/s14"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s13"
+                    "$ref": "#/definitions/s14"
                   }
                 },
                 "bottom": {},
@@ -3479,11 +3476,11 @@
                           "air": {},
                           "floor": {},
                           "limited": {
-                            "$ref": "#/definitions/s11"
+                            "$ref": "#/definitions/s12"
                           },
                           "limited_time": {},
                           "state": {
-                            "$ref": "#/definitions/s11"
+                            "$ref": "#/definitions/s12"
                           },
                           "target": {},
                           "time": {}
@@ -3504,11 +3501,11 @@
                         "air": {},
                         "floor": {},
                         "limited": {
-                          "$ref": "#/definitions/s11"
+                          "$ref": "#/definitions/s12"
                         },
                         "limited_time": {},
                         "state": {
-                          "$ref": "#/definitions/s11"
+                          "$ref": "#/definitions/s12"
                         },
                         "target": {},
                         "time": {}
@@ -3543,11 +3540,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s25"
+                      "$ref": "#/definitions/s26"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s25"
+                    "$ref": "#/definitions/s26"
                   }
                 },
                 "tap_action": {
@@ -3589,11 +3586,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s12"
+                      "$ref": "#/definitions/s13"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s12"
+                    "$ref": "#/definitions/s13"
                   }
                 },
                 "co2": {},
@@ -3623,11 +3620,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s12"
+                      "$ref": "#/definitions/s13"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s12"
+                    "$ref": "#/definitions/s13"
                   }
                 },
                 "protect": {},
@@ -3691,11 +3688,11 @@
                             },
                             "then": {
                               "items": {
-                                "$ref": "#/definitions/s12"
+                                "$ref": "#/definitions/s13"
                               }
                             },
                             "else": {
-                              "$ref": "#/definitions/s12"
+                              "$ref": "#/definitions/s13"
                             }
                           },
                           "name": {},
@@ -3722,11 +3719,11 @@
                           },
                           "then": {
                             "items": {
-                              "$ref": "#/definitions/s12"
+                              "$ref": "#/definitions/s13"
                             }
                           },
                           "else": {
-                            "$ref": "#/definitions/s12"
+                            "$ref": "#/definitions/s13"
                           }
                         },
                         "name": {},
@@ -4098,11 +4095,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s13"
+                      "$ref": "#/definitions/s14"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s13"
+                    "$ref": "#/definitions/s14"
                   }
                 },
                 "bottom": {},
@@ -4197,7 +4194,7 @@
         ]
       }
     },
-    "s15": {
+    "s16": {
       "if": {
         "type": "object"
       },
@@ -4212,7 +4209,7 @@
         "additionalProperties": false
       }
     },
-    "s16": {
+    "s17": {
       "if": {
         "type": "object"
       },
@@ -4220,7 +4217,7 @@
         "properties": {
           "color": {},
           "do": {
-            "$ref": "#/definitions/s15"
+            "$ref": "#/definitions/s16"
           },
           "icon": {},
           "id": {},
@@ -4230,30 +4227,14 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s12"
+                "$ref": "#/definitions/s13"
               }
             },
             "else": {
-              "$ref": "#/definitions/s12"
+              "$ref": "#/definitions/s13"
             }
           },
           "name": {}
-        },
-        "patternProperties": {
-          "^(x-|_)": {}
-        },
-        "additionalProperties": false
-      }
-    },
-    "s17": {
-      "if": {
-        "type": "object"
-      },
-      "then": {
-        "properties": {
-          "entity": {},
-          "label": {},
-          "precision": {}
         },
         "patternProperties": {
           "^(x-|_)": {}
@@ -4269,7 +4250,7 @@
         "properties": {
           "entity": {},
           "label": {},
-          "option": {}
+          "precision": {}
         },
         "patternProperties": {
           "^(x-|_)": {}
@@ -4279,18 +4260,34 @@
     },
     "s19": {
       "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entity": {},
+          "label": {},
+          "option": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s20": {
+      "if": {
         "type": "array"
       },
       "then": {
         "items": {
-          "$ref": "#/definitions/s17"
+          "$ref": "#/definitions/s18"
         }
       },
       "else": {
-        "$ref": "#/definitions/s17"
+        "$ref": "#/definitions/s18"
       }
     },
-    "s20": {
+    "s21": {
       "if": {
         "type": "array"
       },
@@ -4327,7 +4324,7 @@
         }
       }
     },
-    "s21": {
+    "s22": {
       "if": {
         "type": "array"
       },
@@ -4402,7 +4399,7 @@
         }
       }
     },
-    "s22": {
+    "s23": {
       "if": {
         "type": "array"
       },
@@ -4443,7 +4440,7 @@
         }
       }
     },
-    "s23": {
+    "s24": {
       "if": {
         "type": "object"
       },
@@ -4468,7 +4465,7 @@
         }
       }
     },
-    "s24": {
+    "s25": {
       "if": {
         "type": "object"
       },
@@ -4485,7 +4482,7 @@
         "additionalProperties": false
       }
     },
-    "s25": {
+    "s26": {
       "if": {
         "type": "object"
       },
@@ -4502,7 +4499,7 @@
         "additionalProperties": false
       }
     },
-    "s26": {
+    "s27": {
       "if": {
         "type": "array"
       },
@@ -4571,7 +4568,7 @@
         }
       }
     },
-    "s27": {
+    "s28": {
       "if": {
         "type": "object"
       },
@@ -4583,11 +4580,11 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s24"
+                "$ref": "#/definitions/s25"
               }
             },
             "else": {
-              "$ref": "#/definitions/s24"
+              "$ref": "#/definitions/s25"
             }
           },
           "buttons": {
@@ -4635,7 +4632,7 @@
           "dew_point": {},
           "direction": {},
           "directions": {
-            "$ref": "#/definitions/s23"
+            "$ref": "#/definitions/s24"
           },
           "done_hours": {},
           "efficiency": {},
@@ -4648,18 +4645,18 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s9"
+                "$ref": "#/definitions/s10"
               }
             },
             "else": {
-              "$ref": "#/definitions/s9"
+              "$ref": "#/definitions/s10"
             }
           },
           "entity": {},
           "exhaust": {},
           "extract": {},
           "fans": {
-            "$ref": "#/definitions/s20"
+            "$ref": "#/definitions/s21"
           },
           "finishing": {},
           "finishing_label": {},
@@ -4667,7 +4664,7 @@
           "from": {},
           "from_to_label": {},
           "heating": {
-            "$ref": "#/definitions/s11"
+            "$ref": "#/definitions/s12"
           },
           "house": {},
           "humidity": {},
@@ -4678,10 +4675,10 @@
           "level": {},
           "level_label": {},
           "level_manual": {
-            "$ref": "#/definitions/s18"
+            "$ref": "#/definitions/s19"
           },
           "limited": {
-            "$ref": "#/definitions/s11"
+            "$ref": "#/definitions/s12"
           },
           "low": {},
           "low_text": {},
@@ -4689,7 +4686,7 @@
           "min": {},
           "mode": {},
           "modes": {
-            "$ref": "#/definitions/s21"
+            "$ref": "#/definitions/s22"
           },
           "occupancy": {},
           "off_if": {
@@ -4738,7 +4735,7 @@
           },
           "picture": {},
           "readings": {
-            "$ref": "#/definitions/s22"
+            "$ref": "#/definitions/s23"
           },
           "remote": {},
           "remote_off_text": {},
@@ -4749,15 +4746,15 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s9"
+                "$ref": "#/definitions/s10"
               }
             },
             "else": {
-              "$ref": "#/definitions/s9"
+              "$ref": "#/definitions/s10"
             }
           },
           "speeds": {
-            "$ref": "#/definitions/s19"
+            "$ref": "#/definitions/s20"
           },
           "state": {},
           "state_text": {},
@@ -4794,7 +4791,7 @@
                 "default_direction": {},
                 "direction": {},
                 "directions": {
-                  "$ref": "#/definitions/s23"
+                  "$ref": "#/definitions/s24"
                 },
                 "efficiency": {},
                 "efficiency_label": {},
@@ -4802,7 +4799,7 @@
                 "exhaust": {},
                 "extract": {},
                 "fans": {
-                  "$ref": "#/definitions/s20"
+                  "$ref": "#/definitions/s21"
                 },
                 "house": {},
                 "icon": {},
@@ -4811,17 +4808,17 @@
                 "level": {},
                 "level_label": {},
                 "level_manual": {
-                  "$ref": "#/definitions/s18"
+                  "$ref": "#/definitions/s19"
                 },
                 "modes": {
-                  "$ref": "#/definitions/s21"
+                  "$ref": "#/definitions/s22"
                 },
                 "outside": {},
                 "readings": {
-                  "$ref": "#/definitions/s22"
+                  "$ref": "#/definitions/s23"
                 },
                 "speeds": {
-                  "$ref": "#/definitions/s19"
+                  "$ref": "#/definitions/s20"
                 },
                 "stopped_if": {
                   "$ref": "#/definitions/s2"
@@ -4847,7 +4844,7 @@
                 "default_direction": {},
                 "direction": {},
                 "directions": {
-                  "$ref": "#/definitions/s23"
+                  "$ref": "#/definitions/s24"
                 },
                 "efficiency": {},
                 "efficiency_label": {},
@@ -4855,7 +4852,7 @@
                 "exhaust": {},
                 "extract": {},
                 "fans": {
-                  "$ref": "#/definitions/s20"
+                  "$ref": "#/definitions/s21"
                 },
                 "house": {},
                 "icon": {},
@@ -4864,17 +4861,17 @@
                 "level": {},
                 "level_label": {},
                 "level_manual": {
-                  "$ref": "#/definitions/s18"
+                  "$ref": "#/definitions/s19"
                 },
                 "modes": {
-                  "$ref": "#/definitions/s21"
+                  "$ref": "#/definitions/s22"
                 },
                 "outside": {},
                 "readings": {
-                  "$ref": "#/definitions/s22"
+                  "$ref": "#/definitions/s23"
                 },
                 "speeds": {
-                  "$ref": "#/definitions/s19"
+                  "$ref": "#/definitions/s20"
                 },
                 "stopped_if": {
                   "$ref": "#/definitions/s2"
@@ -5028,11 +5025,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s9"
+                      "$ref": "#/definitions/s10"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s9"
+                    "$ref": "#/definitions/s10"
                   }
                 }
               }
@@ -5057,11 +5054,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s24"
+                      "$ref": "#/definitions/s25"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s24"
+                    "$ref": "#/definitions/s25"
                   }
                 },
                 "co2": {},
@@ -5072,11 +5069,11 @@
                 "entity": {},
                 "floor": {},
                 "heating": {
-                  "$ref": "#/definitions/s11"
+                  "$ref": "#/definitions/s12"
                 },
                 "humidity": {},
                 "limited": {
-                  "$ref": "#/definitions/s11"
+                  "$ref": "#/definitions/s12"
                 },
                 "max": {},
                 "min": {},
@@ -5105,11 +5102,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s9"
+                      "$ref": "#/definitions/s10"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s9"
+                    "$ref": "#/definitions/s10"
                   }
                 },
                 "mode": {},
@@ -5155,20 +5152,20 @@
         ]
       }
     },
-    "s28": {
+    "s29": {
       "if": {
         "type": "array"
       },
       "then": {
         "items": {
-          "$ref": "#/definitions/s13"
+          "$ref": "#/definitions/s14"
         }
       },
       "else": {
-        "$ref": "#/definitions/s13"
+        "$ref": "#/definitions/s14"
       }
     },
-    "s29": {
+    "s30": {
       "if": {
         "type": "object"
       },

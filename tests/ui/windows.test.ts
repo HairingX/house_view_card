@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount, settle } from "../fixtures/card.ts";
 import { hold, open, press } from "../fixtures/windows.ts";
 import { openWindow, registerParts } from "../../src/ui/windows.ts";
+import { readWindow } from "../../src/config/windows.ts";
 import { HouseView } from "../../src/ui/card.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { fillPics, kit, optText, pic } from "../../src/ui/windows/kit.ts";
@@ -45,11 +46,17 @@ describe("a window", () => {
 
   it("takes classes for its box and the address of its tabs from whoever opens it", async () => {
     const { card } = await mount({ tabs: [{ id: "a", items: [] }] });
-    openWindow(card, "x", { tabs: [{ title: "One" }, { title: "Two", key: "b" }] }, null, {
-      cls: ["big", "wide"],
-      key: (k) => `mine:${String(k)}`,
-      tab: "b",
-    });
+    openWindow(
+      card,
+      "x",
+      readWindow({ tabs: [{ title: "One" }, { title: "Two", key: "b" }] }),
+      null,
+      {
+        cls: ["big", "wide"],
+        key: (k) => `mine:${String(k)}`,
+        tab: "b",
+      },
+    );
     const box = card.shadowRoot?.querySelector(".box");
     expect(box?.classList.contains("big")).toBe(true);
     expect(box?.classList.contains("wide")).toBe(true);

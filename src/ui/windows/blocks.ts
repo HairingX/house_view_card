@@ -7,22 +7,12 @@
 
 import { html, nothing } from "lit";
 import { attr } from "../../core/hass.ts";
-import { or, list, yaml, type Yaml } from "../../core/values.ts";
+import { or, list, type Yaml } from "../../core/values.ts";
+import type { Block, ControlRow, CustomBlock, Levels } from "../../config/windows.ts";
 import { levelOptions, stepValue } from "../../model/windows.ts";
 import { add, paint } from "../lit.ts";
 import { history } from "./history.ts";
-import {
-  CHEV,
-  ent,
-  optText,
-  pic,
-  pick,
-  pickButton,
-  text,
-  type Ctx,
-  type Draw,
-  type Part,
-} from "./kit.ts";
+import { CHEV, optText, pic, pick, pickButton, text, type Ctx, type Draw } from "./kit.ts";
 
 const finite = Number.isFinite;
 
@@ -48,25 +38,15 @@ function numberText(c: Ctx, v: number, a: Yaml): string {
  * Rising bars, one tap per level: a select's options, a number's steps, or a climate entity's fan
  * modes. Its draw takes whether the air moves at all.
  */
-export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) => void {
+export function levels(c: Ctx, host: HTMLElement, x: Levels): (moving?: boolean) => void {
   const { card, st, set } = c;
   const id = text(x.entity);
   const dom = id.replace(/\..*/s, "");
-  const speeds = list(x.speeds)
-    .map(ent)
-    .filter((s): s is Yaml => s !== null);
-  // manual: { option, entity }: the choice that means "the speed set by hand" is not a bar but a
-  // slider of its own, the number it sets; moving it also makes that choice
-  const m0 = yaml(x.manual);
-  const man =
-    x.manual && m0.entity
-      ? {
-          option: text(m0.option ?? "manual"),
-          entity: text(m0.entity),
-          label: text(or(m0.label, "Manual")),
-        }
-      : null;
-  const name = text(or(x.label, "Level"));
+  const speeds = x.speeds;
+  // the choice that means "the speed set by hand" is not a bar but a slider of its own, the
+  // number it sets; moving it also makes that choice
+  const man = x.manual;
+  const name = x.label;
   const opts = (): string[] => levelOptions(dom, st(id)?.attributes ?? {}, man?.option ?? null);
   const now = (): unknown => {
     const s = st(id);
@@ -120,10 +100,9 @@ export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) =
     const lock = c.holds(x.disabled_if, false);
     if (bars.dataset.k !== key) {
       bars.dataset.k = key;
-      const names = yaml(x.names);
       paint(
         bars,
-        html`${o.map((y, i) => html`<button type="button" role="radio" data-o=${y} aria-label="${name} ${y}"><i style="--h:${Math.round(18 + (82 * i) / Math.max(1, o.length - 1))}%"></i><span>${text(names[y] ?? optText(c, id, y))}</span></button>`)}`,
+        html`${o.map((y, i) => html`<button type="button" role="radio" data-o=${y} aria-label="${name} ${y}"><i style="--h:${Math.round(18 + (82 * i) / Math.max(1, o.length - 1))}%"></i><span>${x.names.get(y) ?? optText(c, id, y)}</span></button>`)}`,
       );
     }
     bars.querySelectorAll<HTMLButtonElement>("button").forEach((b, i) => {
@@ -168,7 +147,7 @@ export function levels(c: Ctx, host: HTMLElement, x: Yaml): (moving?: boolean) =
  * One control row: a select as a row of choices, a number with − and +, a switch; greyed while
  * its `disabled_if:` conditions hold.
  */
-function controlRow(c: Ctx, host: HTMLElement, x: Yaml, dflt?: string): Draw {
+function controlRow(c: Ctx, host: HTMLElement, x: ControlRow, dflt?: string): Draw {
   const { card, st, on, ok, set } = c;
   const id = text(x.entity);
   const dom = id.replace(/\..*/s, "");
@@ -201,14 +180,13 @@ function controlRow(c: Ctx, host: HTMLElement, x: Yaml, dflt?: string): Draw {
         // of one row, never wrapped
         g.classList.toggle("many", l.length > 6);
         g.classList.toggle("few", l.length <= 4);
-        const names = yaml(x.options);
         paint(
           g,
-          html`${l.map((v) => html`<button type="button" role="radio" data-o=${v}>${text(names[v] ?? optText(c, id, v))}</button>`)}`,
+          html`${l.map((v) => html`<button type="button" role="radio" data-o=${v}>${x.options.get(v) ?? optText(c, id, v)}</button>`)}`,
         );
       }
       // the choices that mean nothing is on: shown chosen, but not lit
-      const quiet = list(x.quiet ?? ["off", "none"]).map(String);
+      const quiet = x.quiet;
       for (const b of g.querySelectorAll<HTMLButtonElement>("button")) {
         const sel = b.dataset.o === s?.state;
         b.classList.toggle("on", sel);
@@ -278,12 +256,6 @@ function fitLine(e: HTMLElement): void {
     e.style.fontSize = `${String(Math.max(12, Math.floor((parseFloat(getComputedStyle(e).fontSize) * e.clientWidth) / e.scrollWidth)))}px`;
 }
 
-/** A block's rows: each an entity, written as its id or with `entity:`. */
-const items = (b: Yaml): Yaml[] =>
-  list(b.items ?? b.entities)
-    .map(ent)
-    .filter((x): x is Yaml => x !== null && typeof x.entity === "string");
-
 /** Runs every draw. */
 const all =
   (ds: readonly Draw[]): Draw =>
@@ -301,13 +273,25 @@ function box(el: HTMLElement, cls: string, tag = "div"): HTMLElement {
   return w;
 }
 
+/** A block the card builds itself. */
+type OwnBlock = Exclude<Block, CustomBlock>;
+
+/** What builds each block the card builds itself, by its type. */
+type Builders = {
+  readonly [K in OwnBlock["type"]]: (
+    c: Ctx,
+    el: HTMLElement,
+    b: Extract<OwnBlock, { readonly type: K }>,
+  ) => Draw | null | undefined;
+};
+
 /** The blocks a window can be built of, by the name the YAML gives them. */
-export const BLOCKS: Readonly<Record<string, Part>> = {
+const BLOCKS: Builders = {
   // icon, number and label; secondary: a second value under it (a timestamp as "29 h ago");
   // warn_if: yellow
   tiles(c, el, b) {
     const g = box(el, "c9stats");
-    const ts = items(b).map((x) => {
+    const ts = b.items.map((x) => {
       const t = document.createElement("button");
       t.type = "button";
       t.className = "c9s";
@@ -317,7 +301,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
       );
       g.appendChild(t);
       t.addEventListener("click", () => {
-        c.card._moreInfo(text(x.entity));
+        c.card._moreInfo(x.entity);
       });
       return { x, t, b: pick(t, "b"), k: { v: "" } };
     });
@@ -358,7 +342,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
   // while one is on; and the way into the room (room: its id)
   lamps(c, el, b) {
     const { card, st, on, ok } = c;
-    const its = items(b);
+    const its = b.items;
     const room = card._rooms?.find((r) => r.id === b.room);
     const bar = box(el, "lmpbar");
     const off = document.createElement("button");
@@ -385,7 +369,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
     }
     const g = box(el, "lmps");
     const ts = its.map((x) => {
-      const id = text(x.entity);
+      const id = x.entity;
       const t = document.createElement("button");
       t.type = "button";
       t.className = "lmp";
@@ -436,24 +420,22 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
   },
   switches(c, el, b) {
     const w = box(el, "wgrp");
-    return all(items(b).map((x) => controlRow(c, w, x, "switch")));
+    return all(b.items.map((x) => controlRow(c, w, x, "switch")));
   },
   // a group of controls under one heading (a washer's program): each row as its entity suits, or
   // as: options | stepper | switch
   group(c, el, b) {
     const w = box(el, "wgrp");
     if (b.title) add(w, html`<div class="wbh">${text(b.title)}</div>`);
-    return all(
-      items(b).map((x) => controlRow(c, w, { ...x, disabled_if: x.disabled_if ?? b.disabled_if })),
-    );
+    return all(b.items.map((x) => controlRow(c, w, x)));
   },
   // big buttons: a switch on or off, a button pressed, a script run; protect: true needs a hold,
   // for what can't be undone
   buttons(c, el, b) {
     const { card, on, set } = c;
     const w = box(el, "wbtns");
-    const bs = items(b).map((x) => {
-      const id = text(x.entity);
+    const bs = b.items.map((x) => {
+      const id = x.entity;
       const t = document.createElement("button");
       t.type = "button";
       t.className = "qs" + (x.protect ? " hold" : "");
@@ -492,7 +474,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
   // rows: a name and its value; a tap opens it
   list(c, el, b) {
     const w = box(el, "c3list wlist");
-    const rs = items(b).map((x) => {
+    const rs = b.items.map((x) => {
       const r = document.createElement("button");
       r.type = "button";
       r.className = "cr";
@@ -502,7 +484,7 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
       );
       w.appendChild(r);
       r.addEventListener("click", () => {
-        c.card._moreInfo(text(x.entity));
+        c.card._moreInfo(x.entity);
       });
       return { x, r };
     });
@@ -519,11 +501,11 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
     const det = box(el, "c9adv pnset", "details");
     paint(
       det,
-      html`<summary class="cr">${pic(or(b.icon, c.card._ic("settings")), "cri")}<span class="crl">${text(or(b.title, "Settings"))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"><div class="c3list"></div></div>`,
+      html`<summary class="cr">${pic(or(b.icon, c.card._ic("settings")), "cri")}<span class="crl">${b.title}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"><div class="c3list"></div></div>`,
     );
     const list0 = pick(det, ".c3list");
-    const rows = items(b).map((x) => {
-      const id = text(x.entity);
+    const rows = b.items.map((x) => {
+      const id = x.entity;
       const dom = id.replace(/\..*/s, "");
       const isNum = dom.includes("number");
       const isSw = /switch|input_boolean/.test(dom);
@@ -616,13 +598,43 @@ export const BLOCKS: Readonly<Record<string, Part>> = {
     w.className = "c3list";
     paint(
       w,
-      html`<button type="button" class="cr"><ha-icon class="cri" icon=${c.card._ic("all_values")}></ha-icon><span class="crl">${text(or(b.label, "All values"))}</span><span class="crv"></span>${CHEV}</button>`,
+      html`<button type="button" class="cr"><ha-icon class="cri" icon=${c.card._ic("all_values")}></ha-icon><span class="crl">${b.label}</span><span class="crv"></span>${CHEV}</button>`,
     );
     el.appendChild(w);
     pick(w, "button").addEventListener("click", () => {
       c.card._drill();
-      c.card._openDevice(text(b.entity), { readOnly: b.read_only === true });
+      c.card._openDevice(text(b.entity), { readOnly: b.read_only });
     });
     return null;
   },
 };
+
+/** Builds a block the card builds itself in its element, and returns what draws it on every update. */
+export function drawBlock(c: Ctx, el: HTMLElement, b: OwnBlock): Draw | null | undefined {
+  switch (b.type) {
+    case "tiles":
+      return BLOCKS.tiles(c, el, b);
+    case "levels":
+      return BLOCKS.levels(c, el, b);
+    case "options":
+      return BLOCKS.options(c, el, b);
+    case "stepper":
+      return BLOCKS.stepper(c, el, b);
+    case "lamps":
+      return BLOCKS.lamps(c, el, b);
+    case "switches":
+      return BLOCKS.switches(c, el, b);
+    case "group":
+      return BLOCKS.group(c, el, b);
+    case "buttons":
+      return BLOCKS.buttons(c, el, b);
+    case "list":
+      return BLOCKS.list(c, el, b);
+    case "settings":
+      return BLOCKS.settings(c, el, b);
+    case "history":
+      return BLOCKS.history(c, el, b);
+    case "device":
+      return BLOCKS.device(c, el, b);
+  }
+}

@@ -5,6 +5,7 @@
  */
 
 import type { Yaml } from "../../core/values.ts";
+import type { WindowPane, WindowTab } from "../../config/windows.ts";
 import type { Ctx } from "../windows.ts";
 
 export type {
@@ -57,10 +58,10 @@ export interface Shared {
 }
 
 /** A hero or a block of a window. */
-export type PartFn = (c: Ctx, el: HTMLElement, x: Yaml, tab?: Yaml) => Redraw | null;
+export type PartFn = (c: Ctx, el: HTMLElement, x: Yaml, tab?: WindowPane) => Redraw | null;
 
 /** What a tab says beside its title: the dot's class and a value. */
-export type BadgeFn = (c: Ctx, tab: Yaml) => readonly [string, string] | null;
+export type BadgeFn = (c: Ctx, tab: WindowTab) => readonly [string, string] | null;
 
 /** The parts the charging window is built of. */
 export interface EvParts {

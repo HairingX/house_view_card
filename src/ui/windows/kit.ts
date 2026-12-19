@@ -8,6 +8,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { attr, type Hass, type HassEntity } from "../../core/hass.ts";
 import { or, isYaml, type Yaml } from "../../core/values.ts";
+import type { EntityRow, WindowPane, WindowTab } from "../../config/windows.ts";
 import {
   agoText,
   holds,
@@ -25,15 +26,16 @@ import { warn } from "../../core/log.ts";
 export type Draw = () => void;
 
 /**
- * A hero or a block: it builds itself in its element and returns what draws it on every update,
- * or nothing when it draws only once. The last argument is what holds it: the window or the tab.
+ * A hero or a block the card adds of its own: it builds itself in its element from its YAML and
+ * returns what draws it on every update, or nothing when it draws only once. The last argument is
+ * what holds it: the window or the tab.
  */
-export type Part = (c: Ctx, el: HTMLElement, x: Yaml, w: Yaml) => Draw | null | undefined;
+export type Part = (c: Ctx, el: HTMLElement, x: Yaml, w: WindowPane) => Draw | null | undefined;
 
 /** What a tab says beside its title: its dot's class ('' a grey dot, 'none' none) and a value. */
 export type Badge = (
   c: Ctx,
-  tab: Yaml,
+  tab: WindowTab,
 ) => readonly [string | null | undefined, string] | null | undefined;
 
 /** Parts the card adds of its own: heroes, blocks, and badges. */
@@ -76,7 +78,7 @@ export interface Ctx {
   /** A timestamp's state as how long ago it was; anything else as Home Assistant words it. */
   readonly show: (id: unknown) => string;
   /** A row's label: its own, else its entity's name, else its entity. */
-  readonly label: (x: Yaml) => string;
+  readonly label: (x: EntityRow) => string;
   /** Whether conditions hold; none given is the default. */
   readonly holds: (q: unknown, dflt: boolean) => boolean;
   /** Sets what draws every part again. */
@@ -153,12 +155,6 @@ export function fillPics(c: Ctx, root: ParentNode): void {
   }
 }
 
-/** An entity written as its id alone, or a mapping with `entity:`; null for anything else. */
-export function ent(x: unknown): Yaml | null {
-  if (typeof x === "string") return { entity: x };
-  return isYaml(x) ? x : null;
-}
-
 interface Template {
   v: boolean;
   unsub?: () => Promise<void> | void;
@@ -204,7 +200,7 @@ export function kit(card: HouseView): Ctx {
     const s = st(id);
     return s?.attributes.device_class === "timestamp" ? ago(s.state) : fmt(id);
   };
-  const label = (x: Yaml): string => {
+  const label = (x: EntityRow): string => {
     const l = x.label ?? attr(st(x.entity), "friendly_name") ?? x.entity;
     return l == null ? "" : text(l);
   };

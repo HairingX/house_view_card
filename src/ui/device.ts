@@ -19,7 +19,7 @@ import {
   showsSince,
 } from "../model/device.ts";
 import { climateWindow, motionId, motionWindow } from "../model/markers.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 import type { StateIcon } from "./types.ts";
 
@@ -35,7 +35,7 @@ interface DeviceRow {
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_openWindow"
   | "_climateWindow"
   | "_motionWindow"
@@ -46,7 +46,7 @@ const methods: Pick<
   | "_devicePage"
   | "_moreInfo"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   async _openWindow(name, entityId, tab) {
     const w = this._config.windows[name];
     (await this._win()).openWindow(this, name, isYaml(w) ? w : undefined, entityId, {
@@ -258,4 +258,4 @@ const methods: Pick<
       );
   },
 };
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

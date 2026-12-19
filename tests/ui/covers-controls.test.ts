@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MANIFEST, mount } from "../fixtures/card.ts";
 import type { StateSpec } from "../fixtures/hass.ts";
 import { HeatHistory } from "../../src/ui/heat.ts";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 
 const COVERS = [
   { type: "cover", entity: "cover.south", at: [0.2, 0.8] },
@@ -71,13 +71,13 @@ async function card(
   return { card: m.card, calls: () => m.hass.calls };
 }
 
-function fab(c: HouseViewCard, i: number): HTMLButtonElement {
+function fab(c: HouseView, i: number): HTMLButtonElement {
   const f = c._ctls[i]?.fab;
   if (!f) throw new Error(`no control ${String(i)}`);
   return f;
 }
 
-function panel(c: HouseViewCard): HTMLElement {
+function panel(c: HouseView): HTMLElement {
   const p = c._cpanel?.el;
   if (!p) throw new Error("no panel");
   return p;
@@ -475,7 +475,7 @@ describe("the house beside a panel", () => {
     c._roomOpen = { id: "x", items: [], outline: [], pack: {} };
     c._panFor();
     expect(c._stage.style.translate).toBe("");
-    const bare = Object.create(c) as HouseViewCard;
+    const bare = Object.create(c) as HouseView;
     Object.defineProperty(bare, "_stage", { value: undefined });
     bare._panFor();
   });

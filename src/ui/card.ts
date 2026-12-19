@@ -1,5 +1,5 @@
 /**
- * The card's element, `house-view-card`: what it holds while it runs, and the contract of every
+ * The house the card shows, `hv-house`: what it holds while it runs, and the contract of every
  * member its parts implement.
  *
  * The members stay one surface on the element, named as they are, because the browser cases and
@@ -25,9 +25,9 @@ import type {
   MotionItem,
   WasteItem,
 } from "../config/card.ts";
-import { DEFAULT_ICONS, type IconMap, type IconName } from "../config/icons.ts";
+import type { IconName } from "../config/icons.ts";
 import type { ActionConfig } from "../config/actions.ts";
-import { configForm, STUB_CONFIG, type ConfigForm } from "./editor.ts";
+import type { LoadedHouse } from "./load.ts";
 import type {
   AppMarker,
   CamTile,
@@ -55,7 +55,7 @@ import type {
   Warning,
 } from "./types.ts";
 import type * as Windows from "./windows.ts";
-import type { MusicPage, MusicMemory } from "./music/page.ts";
+import type { MusicMemory } from "./music/page.ts";
 import type { HeatHistory } from "./heat.ts";
 import type { TapLog } from "./tap-log.ts";
 import type { ScreenFit } from "./fit.ts";
@@ -71,19 +71,14 @@ export { CARD_TAG } from "../core/log.ts";
  * A picture of the house with live, configurable layers on top. Everything it shows comes from
  * its configuration; it knows nothing about any particular house.
  */
-export class HouseViewCard extends HTMLElement {
-  // ---------- the card and Home Assistant (card.ts) ----------
-  /** The card's own configuration, as the dashboard gives it. */
-  _inline: Yaml | undefined;
+export class HouseView extends HTMLElement {
+  // ---------- the house and Home Assistant (core.ts) ----------
   _hass: Hass | undefined;
   declare _config: CardConfig;
   declare _m: Manifest;
   /** The folder of the house pack, where its pictures are. */
   declare _base: string;
   _built = false;
-  _loading = false;
-  /** The configuration the last load was for: it is loaded once, whether it loads or fails. */
-  _loadedConfig: Yaml | undefined;
   /** The keys in the configuration the card does not know, each as a line to read. */
   _cfgIssues: string[] = [];
   /** Every entity the house shows: a change to any of them draws it again. */
@@ -98,13 +93,9 @@ export class HouseViewCard extends HTMLElement {
   _lift: (() => void) | undefined;
   _day: number | undefined;
   _bg: { night: number[]; day: number[] } | undefined;
-  declare setConfig: (config: Yaml) => void;
-  declare getCardSize: () => number;
-  declare getGridOptions: () => Yaml;
   declare _update: (old: Hass | null, hass: Hass) => void;
-  /** Loads the configuration unless it is loaded, loading or was tried already. */
-  declare _loadNew: () => void;
-  declare _load: (config: Yaml) => Promise<void>;
+  /** Builds and draws the house its configuration and pack describe. */
+  declare _start: (pack: LoadedHouse) => void;
   declare _watched: (h?: Hass) => string[];
   declare _changed: (a: Hass, b: Hass) => boolean;
   declare _img: (name: string) => string;
@@ -121,21 +112,6 @@ export class HouseViewCard extends HTMLElement {
   declare _devicePage: (entityId: string) => void;
   declare _pref: (key: string, value?: string) => string | null | undefined;
 
-  /** The icons the card picks by itself, by name. */
-  static get icons(): IconMap {
-    return { ...DEFAULT_ICONS };
-  }
-
-  /** The configuration a card added from the card picker starts with. */
-  static getStubConfig(): Yaml {
-    return { ...STUB_CONFIG };
-  }
-
-  /** The visual editor's form. */
-  static getConfigForm(): ConfigForm {
-    return configForm();
-  }
-
   constructor() {
     super();
     // The same function is added and removed as the window's listener.
@@ -143,19 +119,17 @@ export class HouseViewCard extends HTMLElement {
     this._onNavigate = this._onNavigate.bind(this);
   }
 
+  /** Shows the house a loaded configuration describes, with Home Assistant when it is there. */
+  show(pack: LoadedHouse, hass?: Hass): void {
+    if (hass) this._hass = hass;
+    this._start(pack);
+  }
+
   /** Home Assistant's state, given anew on every change. */
   set hass(hass: Hass) {
     const old = this._hass;
     this._hass = hass;
-    if (this._inline?.page === "music") {
-      if (this._musicPage) this._musicPage.hass = hass;
-      else this._loadNew();
-      return;
-    }
-    if (!this._built) {
-      this._loadNew();
-      return;
-    }
+    if (!this._built) return;
     // Nothing is rebuilt under a finger: a tap whose button is replaced is lost.
     if (this._down) {
       this._held = this._held ?? old ?? true;
@@ -166,7 +140,6 @@ export class HouseViewCard extends HTMLElement {
   }
 
   connectedCallback(): void {
-    this._musicPage?.resume();
     if (this._sf)
       requestAnimationFrame(() => {
         this._fitHeight();
@@ -179,7 +152,6 @@ export class HouseViewCard extends HTMLElement {
 
   disconnectedCallback(): void {
     this._sf?.stop();
-    this._musicPage?.pause();
     clearInterval(this._brandIv);
     clearTimeout(this._wtT);
     this._brandAsk = false;
@@ -593,7 +565,6 @@ export class HouseViewCard extends HTMLElement {
   // ---------- the bins and the Music link, the tap log, the heating history ----------
   _mlink: (HTMLButtonElement & { _k?: string }) | undefined;
   _muMem: MusicMemory = {};
-  _musicPage: MusicPage | undefined;
   _tapLog: TapLog | undefined;
   declare _buildMusicLink: () => void;
   declare _renderMusicLink: () => void;

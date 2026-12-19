@@ -14,7 +14,7 @@
 
 import { html } from "lit";
 import { list, nonEmpty, str, yaml } from "../core/values.ts";
-import type { HouseViewCard } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 
 const KEEP = 200;
@@ -125,7 +125,7 @@ const EVENT_TIMING: PerformanceObserverInit & { durationThreshold: number } = {
 /** The tap log of a card: it notes the card's taps and what came of them, and lists them. */
 export class TapLog {
   /** The card it notes. */
-  readonly card: HouseViewCard;
+  readonly card: HouseView;
   /** The taps, the newest first. */
   taps: Tap[] = [];
   /** The long frames, the newest first. */
@@ -139,7 +139,7 @@ export class TapLog {
   /** Draws the list again while it is open. */
   render: (() => void) | null = null;
 
-  constructor(card: HouseViewCard) {
+  constructor(card: HouseView) {
     this.card = card;
     const root = card.shadowRoot;
     if (root && !root.getElementById("dgstyle")) {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MANIFEST, mount, settle } from "../fixtures/card.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { mountRooms } from "../fixtures/rooms.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import { ScreenFit } from "../../src/ui/fit.ts";
 import { TapLog } from "../../src/ui/tap-log.ts";
 import type { CardConfig, Item } from "../../src/config/card.ts";
@@ -44,12 +44,12 @@ function boxAt(el: Element, left: number, top: number, width: number, height: nu
 }
 
 /** The card's configuration with these changes. */
-function withConfig(card: HouseViewCard, change: Partial<CardConfig>): void {
+function withConfig(card: HouseView, change: Partial<CardConfig>): void {
   card._config = { ...card._config, ...change };
 }
 
 /** The card's ui options with these changes. */
-function withUi(card: HouseViewCard, change: Partial<CardConfig["ui"]>): void {
+function withUi(card: HouseView, change: Partial<CardConfig["ui"]>): void {
   withConfig(card, { ui: { ...card._config.ui, ...change } });
 }
 
@@ -65,7 +65,7 @@ function pointer(type: string, x = 0, y = 0): PointerEvent {
 }
 
 /** The room of the made-up house with its own picture. */
-function kitchenOf(card: HouseViewCard): Room {
+function kitchenOf(card: HouseView): Room {
   const r = card._rooms?.find((x) => x.id === "kitchen");
   if (!r) throw new Error("no kitchen");
   return r;
@@ -85,12 +85,9 @@ describe("building the house", () => {
       "_buildEv",
     ] as const;
     const spies = Object.fromEntries(
-      names.map((n) => [
-        n,
-        vi.spyOn(HouseViewCard.prototype, n).mockImplementation(() => undefined),
-      ]),
+      names.map((n) => [n, vi.spyOn(HouseView.prototype, n).mockImplementation(() => undefined)]),
     );
-    vi.spyOn(HouseViewCard.prototype, "_startCams").mockImplementation(() => undefined);
+    vi.spyOn(HouseView.prototype, "_startCams").mockImplementation(() => undefined);
     const at = [0.5, 0.5];
     const items = [
       { type: "light", entity: "light.a", at },
@@ -537,7 +534,7 @@ describe("the position tool", () => {
 describe("the card's height", () => {
   it("fits the screen only once built, when fit and no height is asked", async () => {
     const fit = vi.spyOn(ScreenFit.prototype, "fit").mockImplementation(() => undefined);
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._fitHeight();
     const m = await mount({ tabs: ONE });
     fit.mockClear();
@@ -556,7 +553,7 @@ describe("the card's height", () => {
 
 describe("places on the card", () => {
   it("places a part in a corner, or centred along an edge", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     const el = document.createElement("div");
     card._place(el, "bottom-right");
     expect([el.style.bottom, el.style.right, el.style.left]).toEqual(["12px", "12px", ""]);
@@ -582,7 +579,7 @@ describe("places on the card", () => {
   });
 
   it("places a marker where the phone wants it on a small screen", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     const el = document.createElement("div") as HTMLElement & MarkerEl;
     card._at(el, [0.1, 0.2]);
     expect(el._hvAt).toBeUndefined();
@@ -834,11 +831,11 @@ describe("laying the house out", () => {
     const { card } = await mount({ tabs: ONE });
     boxAt(card._card, 0, 0, 1400, 900);
     const pan = vi.spyOn(card, "_panFor").mockImplementation(() => undefined);
-    card._cpanel = { heat: false } as unknown as NonNullable<HouseViewCard["_cpanel"]>;
+    card._cpanel = { heat: false } as unknown as NonNullable<HouseView["_cpanel"]>;
     card._layout();
     runFrames();
     expect(pan).toHaveBeenCalledTimes(1);
-    card._cpanel = { heat: true } as unknown as NonNullable<HouseViewCard["_cpanel"]>;
+    card._cpanel = { heat: true } as unknown as NonNullable<HouseView["_cpanel"]>;
     card._layout();
     runFrames();
     expect(pan).toHaveBeenCalledTimes(1);
@@ -1112,10 +1109,8 @@ describe("tabs and idle", () => {
   };
 
   it("starts the cameras on their tab and stops them on leaving it", async () => {
-    const start = vi
-      .spyOn(HouseViewCard.prototype, "_startCams")
-      .mockImplementation(() => undefined);
-    const stop = vi.spyOn(HouseViewCard.prototype, "_stopCams").mockImplementation(() => undefined);
+    const start = vi.spyOn(HouseView.prototype, "_startCams").mockImplementation(() => undefined);
+    const stop = vi.spyOn(HouseView.prototype, "_stopCams").mockImplementation(() => undefined);
     const { card } = await mount(CAMS);
     const pin = document.createElement("i");
     card._wpins = [pin];
@@ -1152,7 +1147,7 @@ describe("tabs and idle", () => {
   });
 
   it("goes back to the home tab once idle, later while a camera is full screen", async () => {
-    vi.spyOn(HouseViewCard.prototype, "_startCams").mockImplementation(() => undefined);
+    vi.spyOn(HouseView.prototype, "_startCams").mockImplementation(() => undefined);
     const { card } = await mount({ ...CAMS, ui: { idle: { seconds: 10, camera_seconds: 20 } } });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     card._setMode("motion");

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import type { StateSpec } from "../fixtures/hass.ts";
 import { CONFIG, STATES, mountRooms } from "../fixtures/rooms.ts";
 
@@ -41,7 +41,7 @@ async function open(
   sheet: Readonly<Record<string, unknown>> = SHEET,
   states: Readonly<Record<string, StateSpec>> = {},
 ): Promise<{
-  card: HouseViewCard;
+  card: HouseView;
   body: HTMLElement;
   calls: () => unknown[];
   give: (s: Readonly<Record<string, StateSpec>>) => void;

@@ -18,7 +18,7 @@ import {
   sinceText,
   toggleService,
 } from "../model/markers.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 
 const TARGET = html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg>`;
@@ -49,7 +49,7 @@ function onEnter(el: HTMLElement, action: () => void): void {
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_buildLight"
   | "_buildEntity"
   | "_buildClimate"
@@ -66,7 +66,7 @@ const methods: Pick<
   | "_sinceOf"
   | "_itemOf"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _buildLight(it, own) {
     const b = own(document.createElement("button"));
     b.className += " ico";
@@ -340,4 +340,4 @@ const methods: Pick<
     return this._els.find(({ el }) => el._hv?.entity === entityId)?.el._hv;
   },
 };
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import "../../src/index.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseViewCard } from "../../src/ui/host.ts";
 
 describe("the card's bundle", () => {
   it("leaves the registry alone when the card is already defined", async () => {

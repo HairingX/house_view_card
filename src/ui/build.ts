@@ -11,7 +11,7 @@ import type { Item, LightItem } from "../config/card.ts";
 import { box, cropBounds, cropWindow } from "../model/crop.ts";
 import { hexRgb } from "../model/day.ts";
 import { declutter, type Spot } from "../model/declutter.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { ScreenFit } from "./fit.ts";
 import { add, paint } from "./lit.ts";
 import { layerAt } from "./layers.ts";
@@ -23,7 +23,7 @@ import type { MarkerEl, Own } from "./types.ts";
  * Builds an item's marker with the member its type names; other types have none. A room's own
  * items show only in its picture, so a room has no cameras and no bins.
  */
-function buildItem(card: HouseViewCard, it: Item, own: Own, room: boolean): void {
+function buildItem(card: HouseView, it: Item, own: Own, room: boolean): void {
   switch (it.type) {
     case "light":
       card._buildLight(it, own);
@@ -71,7 +71,7 @@ function xy(a: readonly number[]): string {
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_build"
   | "_posTool"
   | "_cfgNote"
@@ -90,7 +90,7 @@ const methods: Pick<
   | "_armIdle"
   | "_at"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _build() {
     const m = this._m;
     const cfg = this._config;
@@ -778,4 +778,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

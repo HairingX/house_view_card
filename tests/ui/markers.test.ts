@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MANIFEST, mount } from "../fixtures/card.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { find, findAll, hold, key, leave, moreInfos, tabOf, tap } from "../fixtures/markers.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 
 const AT = [0.5, 0.5];
 
@@ -582,7 +582,7 @@ describe("since when a thing has had its state", () => {
   });
 
   it("is not said, and no device counted, without Home Assistant", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     expect(card._sinceText("light.a")).toBe("");
     expect(card._devUses("dev1")).toBe(0);
     card._drawApps();

@@ -12,7 +12,7 @@ import type { HassEntity } from "../../core/hass.ts";
 import type { Yaml } from "../../core/values.ts";
 import { isYaml, list, nonEmpty, num, or, yaml } from "../../core/values.ts";
 import { groups, scalar, shown } from "../../model/ev.ts";
-import { HouseViewCard } from "../card.ts";
+import { HouseView } from "../card.ts";
 import { nodes, paint } from "../lit.ts";
 import type { Ctx } from "../windows.ts";
 import { langOf, statesOf } from "./charger.ts";
@@ -32,7 +32,7 @@ function pad(n: number): string {
 const STATE_KINDS = ["lock", "cable", "open", "onoff", "yes", "plug", "online"];
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_evGroups"
   | "_evMore"
   | "_evShared"
@@ -44,7 +44,7 @@ const methods: Pick<
   | "_evPartSettings"
   | "_evPartMore"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _evGroups(more) {
     return groups(more);
   },
@@ -341,7 +341,7 @@ const methods: Pick<
       b.hidden = v === undefined || v === null || v === false || can[m] === false;
       b.toggleAttribute("disabled", v === "soon");
     }
-    const plan = (): ReturnType<HouseViewCard["_evPlan"]> => this._evPlan();
+    const plan = (): ReturnType<HouseView["_evPlan"]> => this._evPlan();
     // Charge to: the % this charge aims at. With ready_percent the card only shows and sets that
     // %; without it the card works it out from the charger's energy and writes the energy itself
     const goNow = (): {
@@ -785,4 +785,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

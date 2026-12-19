@@ -20,7 +20,7 @@ import {
   type Warning,
 } from "../model/warnings.ts";
 import { motionState } from "../model/motion.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { keepPlace } from "./fit.ts";
 import { add, paint } from "./lit.ts";
 
@@ -40,7 +40,7 @@ function built<E extends Element>(el: E): E | undefined {
 }
 
 /** Opens what a warning asks for: its bins, its done switch, or what it is about. */
-function openWarning(card: HouseViewCard, w: Warning): void {
+function openWarning(card: HouseView, w: Warning): void {
   if (w.waste) card._wasteSheet(w.waste);
   else if (w.done) card._doneSheet(w);
   else card._warnOpen(w);
@@ -54,7 +54,7 @@ function button(className: string): HTMLButtonElement {
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_referenced"
   | "_warnings"
   | "_warnBtn"
@@ -67,7 +67,7 @@ const methods: Pick<
   | "_warnSheet"
   | "_renderMotion"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _referenced() {
     this._refs ??= referenced(this._config, this._ids);
     return this._refs;
@@ -350,4 +350,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

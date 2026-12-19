@@ -10,7 +10,7 @@ import { html } from "lit";
 import { attr, type HassEntity } from "../core/hass.ts";
 import { nonEmpty, str, strings, yaml } from "../core/values.ts";
 import { mediaSources } from "../model/media.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 
 function make<K extends keyof HTMLElementTagNameMap>(
@@ -27,9 +27,9 @@ function make<K extends keyof HTMLElementTagNameMap>(
 /** An input pulses from its tap until the receiver has switched to it, at most this long. */
 const PENDING_MS = 20000;
 
-type Methods = Pick<HouseViewCard, "_mediaSheet">;
+type Methods = Pick<HouseView, "_mediaSheet">;
 
-const methods: Methods & ThisType<HouseViewCard> = {
+const methods: Methods & ThisType<HouseView> = {
   _mediaSheet(m) {
     const R = str(m?.receiver);
     if (!m || !R) return;
@@ -287,4 +287,4 @@ const methods: Methods & ThisType<HouseViewCard> = {
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

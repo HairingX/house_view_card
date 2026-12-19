@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ITEMS, STATES, house, pointer } from "../fixtures/covers.ts";
 import type { StateSpec } from "../fixtures/hass.ts";
 import type { CoverItem } from "../../src/config/card.ts";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import type { RoomChip } from "../../src/ui/types.ts";
 
 const ROOM = {
@@ -38,7 +38,7 @@ function qb(root: ParentNode, sel: string): HTMLButtonElement {
   return e;
 }
 
-function chip(card: HouseViewCard): RoomChip {
+function chip(card: HouseView): RoomChip {
   const r = card._roomItems[0];
   if (!r) throw new Error("no room");
   return r;

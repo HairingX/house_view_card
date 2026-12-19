@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import type { Room } from "../../src/ui/types.ts";
 import { settle } from "../fixtures/card.ts";
 import { CONFIG, mountRooms } from "../fixtures/rooms.ts";
 
-const room = (card: HouseViewCard, id: string): Room => {
+const room = (card: HouseView, id: string): Room => {
   const r = card._rooms?.find((x) => x.id === id);
   if (!r) throw new Error(`no room ${id}`);
   return r;
@@ -141,7 +141,7 @@ describe("the address", () => {
 
   it("is left alone by a card that has not drawn its house or has left the page", async () => {
     const replace = vi.spyOn(history, "replaceState");
-    const fresh = new HouseViewCard();
+    const fresh = new HouseView();
     fresh._syncNav();
     fresh._rooms = [];
     fresh._fromUrl(false);

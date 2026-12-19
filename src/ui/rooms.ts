@@ -9,7 +9,7 @@ import { nonEmpty, point, type Point } from "../core/values.ts";
 import type { LightItem } from "../config/card.ts";
 import type { RoomPack } from "../config/manifest.ts";
 import * as model from "../model/rooms.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { SVGNS } from "./glyphs.ts";
 import { layerAt } from "./layers.ts";
 import type { Room } from "./types.ts";
@@ -39,7 +39,7 @@ function reflow(el: HTMLElement): number {
 }
 
 type Methods = Pick<
-  HouseViewCard,
+  HouseView,
   | "_buildRooms"
   | "_polyBox"
   | "_inRoom"
@@ -79,7 +79,7 @@ type Methods = Pick<
   | "_roomExtra"
 >;
 
-const methods: Methods & ThisType<HouseViewCard> = {
+const methods: Methods & ThisType<HouseView> = {
   _buildRooms(nightFilter) {
     const packs = new Map((this._m.rooms ?? []).map((r) => [r.id, r]));
     this._rooms = this._config.rooms
@@ -666,4 +666,4 @@ const methods: Methods & ThisType<HouseViewCard> = {
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

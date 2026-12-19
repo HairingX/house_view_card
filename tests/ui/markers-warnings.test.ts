@@ -3,7 +3,7 @@ import { mount } from "../fixtures/card.ts";
 import { fakeHass, type StateSpec } from "../fixtures/hass.ts";
 import { find, findAll, moreInfos, tabOf } from "../fixtures/markers.ts";
 import { mountRooms, CONFIG as ROOMS_CONFIG, STATES as ROOM_STATES } from "../fixtures/rooms.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import type { Warning } from "../../src/model/warnings.ts";
 
 const PUMP = { entity: "switch.pump", name: "Pump running", critical: true, at: [0.2, 0.2] };
@@ -44,7 +44,7 @@ async function house(
 }
 
 /** Shows the list as on a tablet, wide enough for it. */
-function wide(card: HouseViewCard): void {
+function wide(card: HouseView): void {
   card._compact = false;
   card._warnKey = undefined;
   card._renderWarnings();
@@ -187,7 +187,7 @@ describe("the warnings at the side", () => {
   });
 
   it("are not drawn before the card is built, nor without Home Assistant", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._renderWarnings();
     expect(card._warnings()).toEqual([]);
     card._renderMotion();

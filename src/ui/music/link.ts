@@ -6,12 +6,11 @@
 
 import { html } from "lit";
 import { musicModel, musicPath } from "../../model/music.ts";
-import { HouseViewCard } from "../card.ts";
+import { HouseView } from "../card.ts";
 import { paint } from "../lit.ts";
 import { icon } from "./icons.ts";
 
-const methods: Pick<HouseViewCard, "_buildMusicLink" | "_renderMusicLink"> &
-  ThisType<HouseViewCard> = {
+const methods: Pick<HouseView, "_buildMusicLink" | "_renderMusicLink"> & ThisType<HouseView> = {
   _buildMusicLink() {
     const mu = this._config.music;
     const path = mu?.path;
@@ -75,4 +74,4 @@ const methods: Pick<HouseViewCard, "_buildMusicLink" | "_renderMusicLink"> &
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { serve, settle } from "../fixtures/card.ts";
-import { fakeHass } from "../fixtures/hass.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseViewCard } from "../../src/ui/host.ts";
 
 // A YAML reader that throws what is no error.
 vi.mock("js-yaml", () => ({
@@ -21,9 +20,9 @@ describe("a configuration file the YAML reader cannot read", () => {
     serve({ "/local/house.yaml": "a: 1\n" });
     const card = new HouseViewCard();
     card.setConfig({ config: "/local/house.yaml" });
-    card.hass = fakeHass();
+    document.body.append(card);
     await settle();
-    expect(card.querySelector("ha-card div")?.textContent).toBe(
+    expect(card.shadowRoot?.querySelector("ha-card div")?.textContent).toBe(
       "house-view-card: /local/house.yaml: unreadable",
     );
   });

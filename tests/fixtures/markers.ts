@@ -5,7 +5,7 @@
  */
 
 import { vi } from "vitest";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import * as windows from "../../src/ui/windows.ts";
 
 function pointer(el: EventTarget, type: string): void {
@@ -38,7 +38,7 @@ export function key(el: EventTarget, k: string): void {
 
 /** The element of the card's shadow root the selector finds; the test fails without one. */
 export function find<E extends Element = HTMLElement>(
-  card: HouseViewCard,
+  card: HouseView,
   selector: string,
   type?: abstract new () => E,
 ): E {
@@ -48,7 +48,7 @@ export function find<E extends Element = HTMLElement>(
 }
 
 /** Every element of the card's shadow root the selector finds. */
-export function findAll(card: HouseViewCard, selector: string): HTMLElement[] {
+export function findAll(card: HouseView, selector: string): HTMLElement[] {
   return [...(card.shadowRoot?.querySelectorAll<HTMLElement>(selector) ?? [])];
 }
 
@@ -58,7 +58,7 @@ export function tabOf(items: readonly unknown[], more: Readonly<Record<string, u
 }
 
 /** The entity ids of every dialog of Home Assistant's the card asks for, from now on. */
-export function moreInfos(card: HouseViewCard): string[] {
+export function moreInfos(card: HouseView): string[] {
   const ids: string[] = [];
   card.addEventListener("hass-more-info", (e) => {
     const d: unknown = e instanceof CustomEvent ? e.detail : null;
@@ -68,7 +68,7 @@ export function moreInfos(card: HouseViewCard): string[] {
 }
 
 /** Puts a spy in place of the card's opening of a window, and gives it. */
-export function fakeWin(card: HouseViewCard) {
+export function fakeWin(card: HouseView) {
   const openWindow = vi.fn();
   card._winMod = { ...windows, openWindow };
   return openWindow;

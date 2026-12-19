@@ -16,7 +16,7 @@ import {
   truthy,
   type ConditionEnv,
 } from "../../model/windows.ts";
-import type { HouseViewCard } from "../card.ts";
+import type { HouseView } from "../card.ts";
 import type { Shared } from "../ev/types.ts";
 import { paint } from "../lit.ts";
 import { warn } from "../../core/log.ts";
@@ -51,7 +51,7 @@ export interface WindowShared {
 
 /** What every part of a window uses. */
 export interface Ctx {
-  readonly card: HouseViewCard;
+  readonly card: HouseView;
   readonly h: () => Hass;
   /** The language to word numbers and times in. */
   readonly L: () => string | never[];
@@ -165,7 +165,7 @@ interface Template {
 }
 
 /** What every part of a window on this card uses. */
-export function kit(card: HouseViewCard): Ctx {
+export function kit(card: HouseView): Ctx {
   const h = (): Hass => {
     const hass = card._hass;
     if (!hass) throw new Error("house-view-card: a window without Home Assistant");

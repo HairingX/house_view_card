@@ -34,19 +34,19 @@ import {
   valueText,
 } from "../../model/ev.ts";
 import type { States } from "../../model/ev.ts";
-import { HouseViewCard } from "../card.ts";
+import { HouseView } from "../card.ts";
 import { paint } from "../lit.ts";
 import * as windows from "../windows.ts";
 import { one } from "./dom.ts";
 import type { EvParts, PartFn } from "./types.ts";
 
 /** Home Assistant's states, or none before it has given them. */
-export function statesOf(card: HouseViewCard): States {
+export function statesOf(card: HouseView): States {
   return card._hass?.states ?? {};
 }
 
 /** The user's language, for numbers and times; the browser's when the profile gives none. */
-export function langOf(card: HouseViewCard): Intl.LocalesArgument {
+export function langOf(card: HouseView): Intl.LocalesArgument {
   return nonEmpty(card._hass?.locale?.language) ?? [];
 }
 
@@ -58,7 +58,7 @@ function onEnter(el: HTMLElement, open: () => void): void {
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_evCar"
   | "_carNow"
   | "_chgNow"
@@ -86,7 +86,7 @@ const methods: Pick<
   | "_evVal"
   | "_carImage"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _evCar(i) {
     return carAt(this._config.ev?.cars ?? [], i);
   },
@@ -417,4 +417,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

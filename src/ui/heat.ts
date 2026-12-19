@@ -38,7 +38,7 @@ import {
   type Metric,
   type Period,
 } from "../model/heat.ts";
-import type { HouseViewCard } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 import type { Room } from "./types.ts";
 import { warn } from "../core/log.ts";
@@ -116,7 +116,7 @@ interface HeatView {
 /** The heating history, opened from a control with `type: history` on the climate tab. */
 export class HeatHistory {
   /** The card it shows on. */
-  readonly card: HouseViewCard;
+  readonly card: HouseView;
   /** The period shown. */
   per: Period = "week";
   /** How many periods back. */
@@ -138,7 +138,7 @@ export class HeatHistory {
   /** Called when it closes, unless it closes quietly. */
   onclose: (() => void) | undefined;
 
-  constructor(card: HouseViewCard) {
+  constructor(card: HouseView) {
     this.card = card;
   }
 

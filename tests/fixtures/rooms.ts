@@ -7,7 +7,7 @@
  */
 
 import type { Hass } from "../../src/core/hass.ts";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import { MANIFEST, mount, settle } from "./card.ts";
 import { fakeHass, type StateSpec } from "./hass.ts";
 
@@ -137,7 +137,7 @@ export async function mountRooms(
   registries: Partial<Hass> = REGISTRIES,
   manifest: unknown = ROOMS_MANIFEST,
 ): Promise<{
-  card: HouseViewCard;
+  card: HouseView;
   hass: () => ReturnType<typeof fakeHass>;
   give: (s: Readonly<Record<string, StateSpec>>) => void;
 }> {

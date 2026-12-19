@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import { mount } from "../fixtures/card.ts";
 
 const TABS = { tabs: [{ id: "a", items: [] }] };
@@ -20,7 +20,7 @@ describe("an icon without Home Assistant's icon elements", () => {
   });
 
   it("is looked for nowhere on a card not yet built", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._fillBrands();
     expect(card.shadowRoot).toBeNull();
   });

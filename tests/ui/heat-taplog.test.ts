@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import { TapLog, type Tap } from "../../src/ui/tap-log.ts";
 import { mount, settle } from "../fixtures/card.ts";
 
@@ -282,7 +282,7 @@ describe("the tap log", () => {
   });
 
   it("is back at the outermost call after one of the card's calls fails", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._card = document.createElement("div");
     card._ui = document.createElement("div");
     Reflect.set(card, "_pickMode", () => {
@@ -366,14 +366,14 @@ describe("the tap log", () => {
 
 describe("a tap, in words", () => {
   const log = (): TapLog => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._card = document.createElement("div");
     card._ui = document.createElement("div");
     return new TapLog(card);
   };
 
   it("works on a card not drawn yet, wrapping only what the card does", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._card = document.createElement("div");
     card._ui = document.createElement("div");
     Reflect.set(card, "_camMax", 1);

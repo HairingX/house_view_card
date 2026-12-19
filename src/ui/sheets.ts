@@ -7,7 +7,7 @@
 
 import { html, nothing } from "lit";
 import { isYaml, nonEmpty } from "../core/values.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { keepPlace } from "./fit.ts";
 import { paint } from "./lit.ts";
 
@@ -17,10 +17,10 @@ const HOLD_MS = 500;
 const BACK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>`;
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   "_ok" | "_hold" | "_drill" | "_sheet" | "_keepPlace" | "_closeSheet"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _ok(el) {
     // a ripple from where the finger touched, then a short green edge
     if (!el?.isConnected) return;
@@ -182,4 +182,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

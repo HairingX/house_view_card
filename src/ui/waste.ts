@@ -17,12 +17,12 @@ import {
   wasteState,
   ymd,
 } from "../model/waste.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 import type { StateIcon } from "./types.ts";
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_buildWaste"
   | "_ymd"
   | "_wasteBins"
@@ -32,7 +32,7 @@ const methods: Pick<
   | "_renderWaste"
   | "_wasteSheet"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _buildWaste(it, own) {
     const el = own(document.createElement("div"));
     el.className += " waste";
@@ -159,4 +159,4 @@ const methods: Pick<
     this._sheetRenders.push(draw);
   },
 };
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

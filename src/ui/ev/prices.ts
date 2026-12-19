@@ -18,7 +18,7 @@ import {
   priceUnit,
 } from "../../model/prices.ts";
 import type { PricePoint } from "../../model/prices.ts";
-import { HouseViewCard } from "../card.ts";
+import { HouseView } from "../card.ts";
 import { nodes, paint } from "../lit.ts";
 import { langOf } from "./charger.ts";
 import { all, one, oneOf } from "./dom.ts";
@@ -30,10 +30,10 @@ function hh(t: number): string {
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   "_priceSeries" | "_priceTxt" | "_evCheapest" | "_evSpark" | "_evPrices"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _priceSeries(st) {
     return priceSeries(st);
   },
@@ -339,4 +339,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { HassConnection } from "../../src/core/hass.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import type { HaIcon } from "../../src/ui/types.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { mount, settle } from "../fixtures/card.ts";
@@ -97,7 +97,7 @@ describe("an icon or a picture", () => {
     const { card } = await mount(TABS);
     card._picEls = undefined;
     card._fillPics();
-    const hassless = new HouseViewCard();
+    const hassless = new HouseView();
     hassless._picEls = new Set([document.createElement("span")]);
     hassless._fillPics();
     expect(hassless._picEls.size).toBe(1);
@@ -291,7 +291,7 @@ describe("an icon Home Assistant does not know", () => {
     card.shadowRoot?.append(other);
     card._iconCheck();
     expect(card._icSeen?.has(hi)).toBe(false);
-    const detached = new HouseViewCard();
+    const detached = new HouseView();
     detached._iconCheck();
     expect(detached._icSeen).toBeDefined();
   });

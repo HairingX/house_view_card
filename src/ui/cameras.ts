@@ -10,7 +10,7 @@ import type { Hass } from "../core/hass.ts";
 import { attrStr } from "../core/hass.ts";
 import { nonEmpty, point, str, yaml, type Yaml } from "../core/values.ts";
 import { fixedAspect } from "../model/cameras.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 import { SVGNS } from "./glyphs.ts";
 
@@ -37,7 +37,7 @@ function fresh(p: string): string {
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_buildCam"
   | "_camView"
   | "_fixedAspect"
@@ -52,7 +52,7 @@ const methods: Pick<
   | "_fitCamFull"
   | "_camClose"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _buildCam(c, own) {
     const tile = yaml(c.tile);
     const tileOwn = point(tile.at);
@@ -298,4 +298,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

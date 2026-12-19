@@ -1,22 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import type { MarkerEl, Room } from "../../src/ui/types.ts";
 import { settle } from "../fixtures/card.ts";
 import { CONFIG, KITCHEN_PACK, ROOMS_MANIFEST, mountRooms } from "../fixtures/rooms.ts";
 
-const root = (card: HouseViewCard): ShadowRoot => {
+const root = (card: HouseView): ShadowRoot => {
   const r = card.shadowRoot;
   if (!r) throw new Error("no shadow root");
   return r;
 };
 
-const room = (card: HouseViewCard, id: string): Room => {
+const room = (card: HouseView, id: string): Room => {
   const r = card._rooms?.find((x) => x.id === id);
   if (!r) throw new Error(`no room ${id}`);
   return r;
 };
 
-const marker = (card: HouseViewCard, entity: string): MarkerEl => {
+const marker = (card: HouseView, entity: string): MarkerEl => {
   const e = card._els.find(({ el }) => el._hv?.entity === entity && !el._roomItem);
   if (!e) throw new Error(`no marker ${entity}`);
   return e.el;
@@ -149,7 +149,7 @@ describe("the rooms on the plan", () => {
 });
 
 /** The card mounted while the timers are fake: its own promises run with the timers moved on. */
-async function mountRoomsWithTimers(): Promise<{ card: HouseViewCard }> {
+async function mountRoomsWithTimers(): Promise<{ card: HouseView }> {
   vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 1 });
   const { card } = await mountRooms();
   return { card };
@@ -757,7 +757,7 @@ describe("markers spread in a room, more", () => {
   });
 
   /** The world is 1000 by 1000; a marker is narrow and tall, so that the way out is sideways. */
-  function tall(card: HouseViewCard): void {
+  function tall(card: HouseView): void {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
       this: Element,
     ) {

@@ -11,7 +11,7 @@ import { html, svg } from "lit";
 import { or, isYaml, list, yaml, type Yaml } from "../core/values.ts";
 import { signalBars, statusOf } from "../model/windows.ts";
 import { readAction } from "../config/actions.ts";
-import type { HouseViewCard } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { add, nodes, paint } from "./lit.ts";
 import { BLOCKS } from "./windows/blocks.ts";
 import { HEROES } from "./windows/heroes.ts";
@@ -186,7 +186,7 @@ function statusLine(c: Ctx, host: HTMLElement, rules: unknown): Draw {
  * opens Home Assistant's dialog of the entity given.
  */
 export function openWindow(
-  card: HouseViewCard,
+  card: HouseView,
   name: string,
   w0: unknown,
   fallbackId: string | null | undefined,

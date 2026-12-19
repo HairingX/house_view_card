@@ -12,7 +12,7 @@
  */
 
 import { isYaml, num } from "../core/values.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 
 /** The address's key for the open room. */
 export const ROOM = "hv-room";
@@ -21,16 +21,16 @@ export const ROOM = "hv-room";
 export const WINDOW = "hv-window";
 
 /** Whether the card has drawn its house yet: its parts exist only from then on. */
-function built(card: HouseViewCard): boolean {
+function built(card: HouseView): boolean {
   return "_card" in card;
 }
 
 type Methods = Pick<
-  HouseViewCard,
+  HouseView,
   "_navParse" | "_navSoon" | "_syncNav" | "_onPop" | "_onNavigate" | "_fromUrl" | "_openKey"
 >;
 
-const methods: Methods & ThisType<HouseViewCard> = {
+const methods: Methods & ThisType<HouseView> = {
   _navParse() {
     const p = new URLSearchParams(location.hash.slice(1));
     return { room: p.get(ROOM), sheet: p.get(WINDOW) };
@@ -183,4 +183,4 @@ const methods: Methods & ThisType<HouseViewCard> = {
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

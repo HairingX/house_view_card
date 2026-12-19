@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MANIFEST, mount, serve, settle } from "../fixtures/card.ts";
 import { entity, fakeHass } from "../fixtures/hass.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
+import { HouseViewCard } from "../../src/ui/host.ts";
 import { DEFAULT_ICONS } from "../../src/config/icons.ts";
 import { ScreenFit } from "../../src/ui/fit.ts";
 import type { EntityItem, LightItem } from "../../src/config/card.ts";
@@ -17,7 +18,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** A card given this configuration and files, then Home Assistant, and left to load. */
+/** The card given this configuration and files, put on the page with Home Assistant, and loaded. */
 async function loaded(
   config: Record<string, unknown>,
   files: Record<string, unknown>,
@@ -32,7 +33,14 @@ async function loaded(
 }
 
 const errorOf = (card: HouseViewCard): string | undefined =>
-  card.querySelector("ha-card div")?.textContent;
+  card.shadowRoot?.querySelector("ha-card div")?.textContent ?? undefined;
+
+/** The house a card shows. */
+const houseOf = (card: HouseViewCard): HouseView => {
+  const house = card.house;
+  if (!house) throw new Error("no house");
+  return house;
+};
 
 describe("loading the configuration", () => {
   it("refuses a configuration that names neither a file nor tabs", () => {
@@ -56,7 +64,7 @@ describe("loading the configuration", () => {
   it("shows the address and status of a configuration file that cannot be fetched", async () => {
     const card = await loaded({ config: "/local/house.yaml" }, {});
     expect(errorOf(card)).toBe("house-view-card: /local/house.yaml: HTTP 404");
-    expect(card._loading).toBe(false);
+    expect(card.house).toBeUndefined();
   });
 
   it("shows the first line of a YAML error in the configuration file", async () => {
@@ -88,7 +96,7 @@ describe("loading the configuration", () => {
     );
     const card = new HouseViewCard();
     card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
-    card.hass = fakeHass();
+    document.body.append(card);
     await settle();
     expect(errorOf(card)).toBe("house-view-card: down");
   });
@@ -102,10 +110,11 @@ describe("loading the configuration", () => {
         "/local/m.json": MANIFEST,
       },
     );
-    expect(card._config.ui.fit).toBe(false);
-    expect(card._config.ui.height).toBe("300px");
-    expect(card._config.tabs.map((t) => t.id)).toEqual(["a"]);
-    expect(card._base).toBe("/local/");
+    const house = houseOf(card);
+    expect(house._config.ui.fit).toBe(false);
+    expect(house._config.ui.height).toBe("300px");
+    expect(house._config.tabs.map((t) => t.id)).toEqual(["a"]);
+    expect(house._base).toBe("/local/");
   });
 
   it("takes the card's ui options alone when the file has none", async () => {
@@ -116,7 +125,7 @@ describe("loading the configuration", () => {
         "/local/m.json": MANIFEST,
       },
     );
-    expect(card._config.ui.fit).toBe(false);
+    expect(houseOf(card)._config.ui.fit).toBe(false);
   });
 
   it("reads a flat plan's size from its picture when the manifest gives none", async () => {
@@ -147,15 +156,27 @@ describe("loading the configuration", () => {
     expect(errorOf(card)).toBe("house-view-card: /local/house.yaml: HTTP 404");
   });
 
-  it("fetches a music page's configuration that failed once, however often Home Assistant updates", async () => {
-    const card = await loaded(
-      { config: "/local/house.yaml", page: "music" },
-      { "/local/house.yaml": "a: 1\n" },
-    );
-    card.hass = fakeHass();
+  it("loads a configuration before Home Assistant is there, and only once", async () => {
+    serve({ "/local/m.json": MANIFEST });
+    const card = new HouseViewCard();
+    card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
+    document.body.append(card);
     await settle();
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1);
-    expect(errorOf(card)).toBe("house-view-card: page: music needs music: in the configuration");
+    expect(houseOf(card)._built).toBe(true);
+    expect(houseOf(card)._hass).toBeUndefined();
+    const h = fakeHass();
+    card.hass = h;
+    expect(houseOf(card)._hass).toBe(h);
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts the house with Home Assistant when it is there before the house loads", async () => {
+    const card = await loaded(
+      { tabs: ONE, background: { manifest: "/local/m.json" } },
+      { "/local/m.json": MANIFEST },
+    );
+    expect(houseOf(card)._hass).toBeDefined();
   });
 
   it("loads a new configuration given after a load failed", async () => {
@@ -163,47 +184,67 @@ describe("loading the configuration", () => {
     serve({ "/local/m.json": MANIFEST });
     card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
     await settle();
-    expect(card._built).toBe(true);
+    expect(errorOf(card)).toBeUndefined();
+    expect(houseOf(card)._built).toBe(true);
   });
 
-  it("loads a configuration given while a failing load is under way, once that load ends", async () => {
+  it("loads a configuration given while a load is under way, once that load ends", async () => {
     serve({ "/local/m.json": MANIFEST });
     const card = new HouseViewCard();
     card.setConfig({ tabs: ONE, background: { manifest: "/local/gone.json" } });
-    card.hass = fakeHass();
     card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
+    document.body.append(card);
     await settle();
-    expect(card._built).toBe(true);
+    expect(errorOf(card)).toBeUndefined();
+    expect(houseOf(card)._built).toBe(true);
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(2);
-  });
-
-  it("waits for Home Assistant before loading a configuration", async () => {
-    serve({ "/local/m.json": MANIFEST });
-    const card = new HouseViewCard();
-    card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
-    await settle();
-    expect(vi.mocked(globalThis.fetch)).not.toHaveBeenCalled();
   });
 
   it("waits for a configuration before loading", async () => {
     serve({});
     const card = new HouseViewCard();
     card.hass = fakeHass();
+    document.body.append(card);
     await settle();
     expect(vi.mocked(globalThis.fetch)).not.toHaveBeenCalled();
     expect(errorOf(card)).toBeUndefined();
+    expect(card.house).toBeUndefined();
   });
 
-  it("loads once while a load is under way", async () => {
-    serve({ "/local/m.json": MANIFEST });
-    const fetch = vi.mocked(globalThis.fetch);
-    const card = new HouseViewCard();
-    card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
-    card.hass = fakeHass();
-    card.hass = fakeHass();
+  it("keeps its house when given a configuration that says the same", async () => {
+    const config = { tabs: ONE, background: { manifest: "/local/m.json" } };
+    const card = await loaded(config, { "/local/m.json": MANIFEST });
+    const house = card.house;
+    card.setConfig(structuredClone(config));
     await settle();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(card._built).toBe(true);
+    expect(card.house).toBe(house);
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a new house for a new configuration, and takes the old one down", async () => {
+    const card = await loaded(
+      { tabs: ONE, background: { manifest: "/local/m.json" } },
+      { "/local/m.json": MANIFEST },
+    );
+    const old = houseOf(card);
+    const off = vi.spyOn(window, "removeEventListener");
+    card.setConfig({
+      tabs: [{ id: "b", name: "B", items: [] }],
+      background: { manifest: "/local/m.json" },
+    });
+    await settle();
+    const now = houseOf(card);
+    expect(now).not.toBe(old);
+    expect(now._config.tabs.map((t) => t.id)).toEqual(["b"]);
+    expect(now.isConnected).toBe(true);
+    expect(old.isConnected).toBe(false);
+    expect(off).toHaveBeenCalledWith("popstate", old._onPop);
+  });
+
+  it("asks for the whole width of the dashboard and eight rows", () => {
+    const card = new HouseViewCard();
+    expect(card.getCardSize()).toBe(8);
+    expect(card.getGridOptions()).toEqual({ columns: "full", min_columns: 6 });
   });
 });
 
@@ -218,8 +259,9 @@ describe("the music page", () => {
       { page: "music", tabs: ONE, music: {}, ui: { idle: { seconds: 9 } } },
       {},
     );
-    const page = card._musicPage;
+    const page = card.musicPage;
     expect(page).toBeDefined();
+    expect(page?.idleSec).toBe(9);
     const h = fakeHass();
     card.hass = h;
     expect(page?.hass).toBe(h);
@@ -228,9 +270,26 @@ describe("the music page", () => {
   it("is made without Home Assistant when it loads before Home Assistant is given", async () => {
     serve({});
     const card = new HouseViewCard();
-    await card._load({ page: "music", tabs: ONE, music: {} });
-    expect(card._musicPage).toBeDefined();
-    expect(card._hass).toBeUndefined();
+    card.setConfig({ page: "music", tabs: ONE, music: {} });
+    await settle();
+    expect(card.musicPage).toBeDefined();
+    expect(card.musicPage?._h).toBeUndefined();
+  });
+
+  it("pauses while off the page and goes on once back, and stops for a new configuration", async () => {
+    const card = await loaded({ page: "music", tabs: ONE, music: {} }, {});
+    const page = card.musicPage;
+    if (!page) throw new Error("no music page");
+    const pause = vi.spyOn(page, "pause");
+    const resume = vi.spyOn(page, "resume");
+    card.remove();
+    expect(pause).toHaveBeenCalledTimes(1);
+    document.body.append(card);
+    expect(resume).toHaveBeenCalledTimes(1);
+    card.setConfig({ page: "music", tabs: ONE, music: { players: [] } });
+    await settle();
+    expect(pause).toHaveBeenCalledTimes(2);
+    expect(card.musicPage).not.toBe(page);
   });
 });
 
@@ -239,12 +298,6 @@ describe("the element", () => {
     const icons = HouseViewCard.icons;
     expect(icons).toEqual(DEFAULT_ICONS);
     expect(icons).not.toBe(HouseViewCard.icons);
-  });
-
-  it("asks for the whole width of the dashboard and eight rows", () => {
-    const card = new HouseViewCard();
-    expect(card.getCardSize()).toBe(8);
-    expect(card.getGridOptions()).toEqual({ columns: "full", min_columns: 6 });
   });
 
   it("keeps Home Assistant's updates while a finger is down, and draws the first once it lifts", async () => {
@@ -285,7 +338,7 @@ describe("the element", () => {
   });
 
   it("holds true when the first Home Assistant comes under a finger", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._built = true;
     card._down = true;
     card.hass = fakeHass();
@@ -318,7 +371,7 @@ describe("the element", () => {
   });
 
   it("draws what Home Assistant gives once built, when none was given before", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._built = true;
     const update = vi.spyOn(card, "_update").mockImplementation(() => undefined);
     vi.spyOn(card, "_fillPics").mockImplementation(() => undefined);
@@ -328,7 +381,7 @@ describe("the element", () => {
   });
 
   it("takes nothing down that it never set up", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     document.body.append(card);
     const off = vi.spyOn(window, "removeEventListener");
     card.remove();
@@ -366,7 +419,7 @@ describe("what it watches", () => {
     const panel = vi.spyOn(card, "_renderRoomPanel").mockImplementation(() => undefined);
     const sheet = vi.fn();
     card._sheetRender = sheet;
-    card._roomOpen = { id: "x" } as unknown as NonNullable<HouseViewCard["_roomOpen"]>;
+    card._roomOpen = { id: "x" } as unknown as NonNullable<HouseView["_roomOpen"]>;
     const h = card._hass;
     if (!h) throw new Error("no hass");
     card._update(h, { ...h, states: { ...h.states } });
@@ -494,7 +547,7 @@ describe("its helpers", () => {
   });
 
   it("keeps a preference, and goes on when storage refuses", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     expect(card._pref("k", "v")).toBe("v");
     expect(card._pref("k")).toBe("v");
     expect(localStorage.getItem("house-view-card.k")).toBe("v");
@@ -518,18 +571,18 @@ describe("its helpers", () => {
   });
 
   it("is day without Home Assistant", () => {
-    expect(new HouseViewCard()._dayFactor()).toBe(1);
+    expect(new HouseView()._dayFactor()).toBe(1);
   });
 
   it("colours nothing before the house is built", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     expect(() => {
       card._applyBg();
     }).not.toThrow();
   });
 
   it("draws nothing before the house is built", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card.hass = fakeHass();
     card._built = false;
     expect(() => {
@@ -776,7 +829,7 @@ describe("drawing the house", () => {
     });
     const motion = vi.spyOn(card, "_renderMotion");
     const panel = vi.spyOn(card, "_renderRoomPanel").mockImplementation(() => undefined);
-    card._roomOpen = { id: "x" } as unknown as NonNullable<HouseViewCard["_roomOpen"]>;
+    card._roomOpen = { id: "x" } as unknown as NonNullable<HouseView["_roomOpen"]>;
     card._render();
     expect(motion).toHaveBeenCalled();
     expect(panel).toHaveBeenCalled();

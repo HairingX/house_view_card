@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "../fixtures/card.ts";
 import { find, hold, moreInfos, tabOf, tap } from "../fixtures/markers.ts";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 
 const AT = [0.5, 0.5];
 
@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 /** The hass-action events the card fires, as Home Assistant receives them. */
-function hassActions(card: HouseViewCard): unknown[] {
+function hassActions(card: HouseView): unknown[] {
   const got: unknown[] = [];
   card.addEventListener("hass-action", (e) => {
     got.push(e instanceof CustomEvent ? e.detail : null);

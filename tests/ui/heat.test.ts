@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HassConnection, HassMessage } from "../../src/core/hass.ts";
 import { HOUR, heatRange } from "../../src/model/heat.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import { HeatHistory } from "../../src/ui/heat.ts";
 import { mount } from "../fixtures/card.ts";
 import { fakeHass, type StateSpec } from "../fixtures/hass.ts";
@@ -159,13 +159,13 @@ async function openHeat(
   return { ...m, heat, conn };
 }
 
-const root = (card: HouseViewCard): ShadowRoot => {
+const root = (card: HouseView): ShadowRoot => {
   const r = card.shadowRoot;
   if (!r) throw new Error("no shadow root");
   return r;
 };
-const panel = (card: HouseViewCard) => root(card).querySelector<HTMLElement>(".hpanel");
-const rows = (card: HouseViewCard) =>
+const panel = (card: HouseView) => root(card).querySelector<HTMLElement>(".hpanel");
+const rows = (card: HouseView) =>
   [...root(card).querySelectorAll(".hpanel .hrow")].map(
     (r) =>
       `${r.querySelector(".hn")?.textContent ?? ""} = ${r.querySelector(".hv")?.textContent ?? ""}`,
@@ -174,7 +174,7 @@ const click = (el: Element | null | undefined) => {
   if (!(el instanceof HTMLElement || el instanceof SVGElement)) throw new Error("nothing to click");
   el.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
 };
-const button = (card: HouseViewCard, a: string, v?: string) =>
+const button = (card: HouseView, a: string, v?: string) =>
   root(card).querySelector(`.hpanel [data-a=${a}]${v ? `[data-v="${v}"]` : ""}`);
 
 beforeEach(() => {
@@ -483,7 +483,7 @@ describe("the heating history", () => {
   });
 
   it("opens nothing on a card not drawn yet", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._card = document.createElement("div");
     const heat = new HeatHistory(card);
     heat.open({ type: "history" });
@@ -491,7 +491,7 @@ describe("the heating history", () => {
   });
 
   it("measures by heating before it has numbers, when floor-limited time is asked for", () => {
-    const heat = new HeatHistory(new HouseViewCard());
+    const heat = new HeatHistory(new HouseView());
     heat.metric = "limited";
     expect(heat._val({ hours: 2 } as Parameters<HeatHistory["_val"]>[0])).toBe(2);
     expect(heat.metric).toBe("heat");

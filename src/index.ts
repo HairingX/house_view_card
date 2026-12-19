@@ -5,7 +5,8 @@
  * @packageDocumentation
  */
 
-import { CARD_TAG, HouseViewCard } from "./ui/card.ts";
+import { CARD_TAG, HouseView } from "./ui/card.ts";
+import { HOUSE_TAG, HouseViewCard } from "./ui/host.ts";
 import "./ui/core.ts";
 import "./ui/build.ts";
 import "./ui/icons.ts";
@@ -46,6 +47,7 @@ declare global {
 export const CARD_VERSION = __CARD_VERSION__;
 
 if (!customElements.get(CARD_TAG)) {
+  customElements.define(HOUSE_TAG, HouseView);
   customElements.define(CARD_TAG, HouseViewCard);
   window.customCards = window.customCards ?? [];
   window.customCards.push({

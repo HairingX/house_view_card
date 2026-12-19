@@ -1,59 +1,23 @@
 /**
- * The card and Home Assistant: its configuration loaded, what it watches, its state read and
- * drawn, services called.
+ * The house and Home Assistant: what it watches, its state read and drawn, services called.
  *
  * @packageDocumentation
  */
 
-import { load as loadYaml } from "js-yaml";
-import { html } from "lit";
-import { isYaml, toNum, yaml, type Yaml } from "../core/values.ts";
-import { idleUi, normalize } from "../config/card.ts";
-import { HOUSE, MANIFEST } from "../config/house-schema.ts";
-import { readManifest } from "../config/manifest.ts";
-import { normMusic } from "../config/music.ts";
-import { issueText, unknownKeys } from "../config/schema.ts";
+import { toNum, type Yaml } from "../core/values.ts";
 import { climateReading, entityLabel, entityOn } from "../model/climate.ts";
 import { backgroundColor, dayFactor } from "../model/day.ts";
 import { musicEntities, resolveMusic } from "../model/music.ts";
 import { watched } from "../model/watched.ts";
-import { HouseViewCard } from "./card.ts";
-import { paint } from "./lit.ts";
-import { MusicPage } from "./music/page.ts";
-import { warn } from "../core/log.ts";
+import { HouseView } from "./card.ts";
 
 /** The colour of a light that does not give its own. */
 const WARM = [1, 0.73, 0.45];
 
-/** A message for the card's error box: the first line of what went wrong. */
-function firstLine(e: unknown): string {
-  const message = e instanceof Error ? e.message : String(e);
-  const end = message.indexOf("\n");
-  return end < 0 ? message : message.slice(0, end);
-}
-
-/** Reads a configuration file of the house: YAML, or nothing. */
-async function fetchConfig(url: string): Promise<Yaml> {
-  const r = await fetch(url, { cache: "no-cache" });
-  if (!r.ok) throw new Error(`${url}: HTTP ${String(r.status)}`);
-  const text = await r.text();
-  let file: unknown;
-  try {
-    file = loadYaml(text);
-  } catch (e) {
-    throw new Error(`${url}: ${firstLine(e)}`, { cause: e });
-  }
-  return isYaml(file) ? file : {};
-}
-
 const methods: Pick<
-  HouseViewCard,
-  | "setConfig"
-  | "getCardSize"
-  | "getGridOptions"
+  HouseView,
   | "_update"
-  | "_loadNew"
-  | "_load"
+  | "_start"
   | "_watched"
   | "_changed"
   | "_img"
@@ -67,26 +31,7 @@ const methods: Pick<
   | "_applyBg"
   | "_render"
 > &
-  ThisType<HouseViewCard> = {
-  setConfig(config) {
-    if (!config.config && !config.tabs)
-      throw new Error("Add config: /local/.../house.yaml or tabs: to the card");
-    if (config.config !== undefined && typeof config.config !== "string")
-      throw new Error("config: must be the path of a YAML file");
-    if (config.tabs !== undefined && !Array.isArray(config.tabs))
-      throw new Error("tabs: must be a list");
-    this._inline = config;
-    if (this._hass) this._loadNew();
-  },
-
-  getCardSize() {
-    return 8;
-  },
-
-  getGridOptions() {
-    return { columns: "full", min_columns: 6 };
-  },
-
+  ThisType<HouseView> = {
   _update(old, hass) {
     // Home Assistant replaces a state object only when that entity changes.
     if (old && !this._changed(old, hass)) {
@@ -100,68 +45,11 @@ const methods: Pick<
     this._render();
   },
 
-  _loadNew() {
-    const config = this._inline;
-    if (config && !this._built && !this._musicPage && this._loadedConfig !== config)
-      void this._load(config);
-  },
-
-  async _load(inline) {
-    if (this._loading) return;
-    this._loading = true;
-    this._loadedConfig = inline;
-    try {
-      const file = typeof inline.config === "string" ? await fetchConfig(inline.config) : {};
-      const fileUi = file.ui;
-      const inlineUi = inline.ui;
-      // ui: options in the card's own config add to the file's.
-      const raw: Yaml = {
-        ...file,
-        ...inline,
-        ...(isYaml(fileUi) && isYaml(inlineUi) ? { ui: { ...fileUi, ...inlineUi } } : {}),
-      };
-      this._cfgIssues = unknownKeys(raw, HOUSE).map(issueText);
-      if (this._cfgIssues.length) warn(`options not known\n${this._cfgIssues.join("\n")}`);
-      if (raw.page === "music") {
-        const music = normMusic(raw.music);
-        if (!music) throw new Error("page: music needs music: in the configuration");
-        this._musicPage = new MusicPage(this, { music, idle: idleUi(yaml(raw.ui).idle) });
-        if (this._hass) this._musicPage.hass = this._hass;
-        return;
-      }
-      this._config = normalize(raw);
-      const man = this._config.background.manifest;
-      if (!man) throw new Error("background.manifest is required");
-      this._base = man.replace(/[^/]*$/, "");
-      const res = await fetch(man, { cache: "no-cache" });
-      if (!res.ok) throw new Error(`${man}: HTTP ${String(res.status)}`);
-      const json: unknown = await res.json();
-      const read = readManifest(json, man);
-      const packIssues = unknownKeys(json, MANIFEST).map((i) => `${man}: ${issueText(i)}`);
-      if (packIssues.length) {
-        warn(`options not known\n${packIssues.join("\n")}`);
-        this._cfgIssues = [...this._cfgIssues, ...packIssues];
-      }
-      let { width, height } = read;
-      if (!width || !height) {
-        // A flat floor plan without its size: read it from the picture.
-        const img = new Image();
-        img.src = `${this._base}${read.day}`;
-        await img.decode();
-        width = img.naturalWidth;
-        height = img.naturalHeight;
-      }
-      this._m = { ...read, width, height };
-    } catch (e) {
-      this._loading = false;
-      paint(
-        this,
-        html`<ha-card><div style="padding:16px;color:var(--error-color,#db4437)">house-view-card: ${e instanceof Error ? e.message : String(e)}</div></ha-card>`,
-      );
-      // A configuration given while this one was loading has not been tried yet.
-      this._loadNew();
-      return;
-    }
+  _start(pack) {
+    this._config = pack.config;
+    this._m = pack.manifest;
+    this._base = pack.base;
+    this._cfgIssues = [...pack.issues];
     this._built = true;
     this._ids = this._watched();
     this._build();
@@ -378,4 +266,4 @@ function nameOf(name: unknown, friendly: unknown, entity: string | undefined): s
   return entity ?? "";
 }
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

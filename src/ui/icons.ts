@@ -10,7 +10,7 @@ import { attr } from "../core/hass.ts";
 import { or, text, yaml } from "../core/values.ts";
 import { DEFAULT_ICONS } from "../config/icons.ts";
 import { brandName, brandUrl, picKind, plainLogo } from "../model/icons.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import {
   LAMP_ICONS,
   SHADES_ALL,
@@ -48,7 +48,7 @@ const ICON_AGAIN = 5500;
 const BRAND_TOKEN_EVERY = 30 * 60 * 1000;
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_ic"
   | "_iconEl"
   | "_icon"
@@ -63,7 +63,7 @@ const methods: Pick<
   | "_picImg"
   | "_fillPics"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _ic(name) {
     return this._config.ui.icons[name] ?? DEFAULT_ICONS[name];
   },
@@ -298,4 +298,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

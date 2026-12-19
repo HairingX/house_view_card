@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Yaml } from "../../src/core/values.ts";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import { one, oneOf } from "../../src/ui/ev/dom.ts";
 import { mount, type Mounted } from "../fixtures/card.ts";
 import { entity, type StateSpec } from "../fixtures/hass.ts";
@@ -100,7 +100,7 @@ const STATES: Record<string, StateSpec> = {
 
 interface Pane {
   readonly m: Mounted;
-  readonly card: HouseViewCard;
+  readonly card: HouseView;
   readonly pane: HTMLElement;
   readonly draw: () => void;
   readonly more: ReturnType<typeof vi.fn>;

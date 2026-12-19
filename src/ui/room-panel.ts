@@ -7,7 +7,7 @@
 import { html } from "lit";
 import { nonEmpty } from "../core/values.ts";
 import * as model from "../model/rooms.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { keepPlace } from "./fit.ts";
 import { CHEV_L, CHEV_R } from "./glyphs.ts";
 import { add, paint } from "./lit.ts";
@@ -27,7 +27,7 @@ function button(text: string, cls?: string): HTMLButtonElement {
 }
 
 type Methods = Pick<
-  HouseViewCard,
+  HouseView,
   | "_rpHidden"
   | "_roomPanel"
   | "_buildRoomPanel"
@@ -38,7 +38,7 @@ type Methods = Pick<
   | "_renderRoomPanel0"
 >;
 
-const methods: Methods & ThisType<HouseViewCard> = {
+const methods: Methods & ThisType<HouseView> = {
   // kept per browser, so that the picture keeps the whole screen; ui.room_panel: closed starts so
   _rpHidden() {
     return (nonEmpty(this._pref("room_panel")) ?? this._config.ui.room_panel) === "closed";
@@ -266,4 +266,4 @@ const methods: Methods & ThisType<HouseViewCard> = {
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

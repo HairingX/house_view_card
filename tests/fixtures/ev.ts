@@ -6,7 +6,7 @@
  */
 
 import { vi } from "vitest";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import { kit } from "../../src/ui/windows/kit.ts";
 import type { Ctx } from "../../src/ui/windows.ts";
 import { mount, type Mounted } from "./card.ts";
@@ -54,13 +54,13 @@ export function mountEv(
 }
 
 /** A window's kit on this card, whose redraws are counted. */
-export function ctx(card: HouseViewCard): { c: Ctx; redraw: ReturnType<typeof vi.fn> } {
+export function ctx(card: HouseView): { c: Ctx; redraw: ReturnType<typeof vi.fn> } {
   const redraw = vi.fn();
   return { c: { ...kit(card), redraw }, redraw };
 }
 
 /** A fresh element for a part to draw in, in the card's shadow root. */
-export function host(card: HouseViewCard): HTMLElement {
+export function host(card: HouseView): HTMLElement {
   const el = document.createElement("div");
   card.shadowRoot?.append(el);
   return el;

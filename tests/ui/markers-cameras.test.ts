@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount, settle } from "../fixtures/card.ts";
 import type { StateSpec } from "../fixtures/hass.ts";
 import { find, findAll, hold, moreInfos, tabOf, tap } from "../fixtures/markers.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import type { Hass } from "../../src/core/hass.ts";
 import type { MarkerEl } from "../../src/ui/types.ts";
 
@@ -384,7 +384,7 @@ describe("a camera's format", () => {
 });
 
 it("closes nothing before the card is built", () => {
-  const card = new HouseViewCard();
+  const card = new HouseView();
   card._camClose();
   expect(card._camFull).toBeNull();
 });

@@ -30,7 +30,7 @@ import {
   targetText,
   type Box,
 } from "../model/controls.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { HeatHistory } from "./heat.ts";
 import { paint } from "./lit.ts";
 import type { ControlFab, OpenPanel } from "./types.ts";
@@ -45,7 +45,7 @@ function reducedMotion(): boolean {
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_buildControls"
   | "_placeControls"
   | "_ctlItems"
@@ -58,7 +58,7 @@ const methods: Pick<
   | "_ctlHl"
   | "_openCPanel"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _buildControls() {
     this._ctls = [];
     for (const ctl of this._config.controls) {
@@ -399,4 +399,4 @@ const methods: Pick<
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

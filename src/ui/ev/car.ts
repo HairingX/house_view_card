@@ -48,7 +48,7 @@ import {
   type CarTab,
   type Locale,
 } from "../../model/car.ts";
-import { HouseViewCard } from "../card.ts";
+import { HouseView } from "../card.ts";
 import { paint } from "../lit.ts";
 import { all, one, oneOf } from "./dom.ts";
 
@@ -83,7 +83,7 @@ function setIcon(e: Element | null | undefined, ic: string): void {
   if (e && e.getAttribute("icon") !== ic) e.setAttribute("icon", ic);
 }
 
-const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
+const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
   _evCarPane(pane, c, i) {
     const h = this._hass;
     if (!h) return () => undefined;
@@ -735,4 +735,4 @@ const methods: Pick<HouseViewCard, "_evCarPane"> & ThisType<HouseViewCard> = {
   },
 };
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

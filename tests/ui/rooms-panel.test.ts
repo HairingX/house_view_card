@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import type { Room } from "../../src/ui/types.ts";
 import { settle } from "../fixtures/card.ts";
 import { CONFIG, REGISTRIES, STATES, mountRooms } from "../fixtures/rooms.ts";
@@ -14,13 +14,13 @@ beforeAll(() => {
   customElements.define("ha-state-icon", FakeStateIcon);
 });
 
-const room = (card: HouseViewCard, id: string): Room => {
+const room = (card: HouseView, id: string): Room => {
   const r = card._rooms?.find((x) => x.id === id);
   if (!r) throw new Error(`no room ${id}`);
   return r;
 };
 
-const panel = (card: HouseViewCard): HTMLElement => {
+const panel = (card: HouseView): HTMLElement => {
   const p = card._rpanel;
   if (!p) throw new Error("no panel");
   return p;

@@ -31,7 +31,7 @@ import {
   skyStatus,
   type Fabric,
 } from "../model/covers.ts";
-import { HouseViewCard } from "./card.ts";
+import { HouseView } from "./card.ts";
 import { HV, SVGNS } from "./glyphs.ts";
 import { paint } from "./lit.ts";
 import type { CurtainPart } from "./types.ts";
@@ -80,7 +80,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string): HTMLEle
 }
 
 const methods: Pick<
-  HouseViewCard,
+  HouseView,
   | "_buildCover"
   | "_syncDoors"
   | "_room"
@@ -104,7 +104,7 @@ const methods: Pick<
   | "_winControls"
   | "_renderCovers"
 > &
-  ThisType<HouseViewCard> = {
+  ThisType<HouseView> = {
   _buildCover(c, own) {
     const b = own(document.createElement("button"));
     b.type = "button";
@@ -430,7 +430,7 @@ const methods: Pick<
   },
 
   _winControls(host, covers, groups) {
-    const states = (): HouseViewCard["_hass"] => this._hass;
+    const states = (): HouseView["_hass"] => this._hass;
     const wrap = el("div", "wins" + (groups ? " grouped" : ""));
     host.appendChild(wrap);
     const rowOf = new Map<CoverItem, HTMLElement>();
@@ -799,4 +799,4 @@ function vibrate(ms: number): void {
   }
 }
 
-Object.assign(HouseViewCard.prototype, methods);
+Object.assign(HouseView.prototype, methods);

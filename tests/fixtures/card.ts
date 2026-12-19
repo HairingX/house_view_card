@@ -8,7 +8,8 @@
 import { vi } from "vitest";
 import "../../src/index.ts";
 
-import { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
+import { HouseViewCard } from "../../src/ui/host.ts";
 import type { Hass } from "../../src/core/hass.ts";
 import { fakeHass, type StateSpec } from "./hass.ts";
 
@@ -24,7 +25,10 @@ export const MANIFEST = {
 
 /** What a mounted card is tested with. */
 export interface Mounted {
-  readonly card: HouseViewCard;
+  /** The house the card shows. */
+  readonly card: HouseView;
+  /** The card itself, as Home Assistant has it. */
+  readonly host: HouseViewCard;
   readonly hass: Hass & { calls: { domain: string; service: string; data: unknown }[] };
   /** Gives the card Home Assistant again, with these states changed. */
   readonly set: (states: Readonly<Record<string, StateSpec>>) => void;
@@ -58,20 +62,23 @@ export async function mount(
   manifest: unknown = MANIFEST,
 ): Promise<Mounted> {
   serve({ "/local/m.json": manifest });
-  const card = new HouseViewCard();
-  card.setConfig({ background: { manifest: "/local/m.json" }, ...config });
-  document.body.append(card);
+  const host = new HouseViewCard();
+  host.setConfig({ background: { manifest: "/local/m.json" }, ...config });
+  document.body.append(host);
   let hass = fakeHass(states);
-  card.hass = hass;
+  host.hass = hass;
   await settle();
+  const card = host.house;
+  if (!card) throw new Error("the card shows no house");
   const set = (changed: Readonly<Record<string, StateSpec>>): void => {
     const next = fakeHass({ ...states, ...changed });
     next.calls.push(...hass.calls);
     hass = next;
-    card.hass = hass;
+    host.hass = hass;
   };
   return {
     card,
+    host,
     get hass() {
       return hass;
     },

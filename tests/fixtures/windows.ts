@@ -7,7 +7,7 @@
 
 import { vi } from "vitest";
 import type { Hass } from "../../src/core/hass.ts";
-import type { HouseViewCard } from "../../src/ui/card.ts";
+import type { HouseView } from "../../src/ui/card.ts";
 import { mount, settle } from "./card.ts";
 import { fakeHass, type Call, type StateSpec } from "./hass.ts";
 
@@ -27,7 +27,7 @@ export interface OpenOptions {
 
 /** An open window. */
 export interface Opened {
-  readonly card: HouseViewCard;
+  readonly card: HouseView;
   /** The window. */
   readonly sheet: HTMLElement;
   /** Every service call made since the card was mounted. */

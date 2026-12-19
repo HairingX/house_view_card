@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount, settle } from "../fixtures/card.ts";
 import { hold, open, press } from "../fixtures/windows.ts";
 import { openWindow, registerParts } from "../../src/ui/windows.ts";
-import { HouseViewCard } from "../../src/ui/card.ts";
+import { HouseView } from "../../src/ui/card.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { fillPics, kit, optText, pic } from "../../src/ui/windows/kit.ts";
 import { render } from "lit";
@@ -414,14 +414,14 @@ describe("a window with tabs", () => {
 
 describe("what the parts of a window use", () => {
   it("cannot work without Home Assistant", () => {
-    const c = kit(new HouseViewCard());
+    const c = kit(new HouseView());
     expect(() => c.h()).toThrow("house-view-card: a window without Home Assistant");
     const result = (f: () => unknown): unknown => f();
     expect(result(c.redraw)).toBeUndefined();
   });
 
   it("words numbers and times as the user's profile says", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._hass = fakeHass({}, { locale: { language: "da", time_format: "12" } });
     const c = kit(card);
     expect(c.L()).toBe("da");
@@ -436,7 +436,7 @@ describe("what the parts of a window use", () => {
   });
 
   it("reads states, labels and values", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._hass = fakeHass({
       "sensor.t": ["2026-01-01T00:00:00Z", { device_class: "timestamp" }],
       "sensor.n": ["12.5", { friendly_name: "Power", unit_of_measurement: "W" }],
@@ -472,7 +472,7 @@ describe("what the parts of a window use", () => {
 
   it("warns once of a condition it does not support, and asks the screen of a media query", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._hass = fakeHass({}, { user: { id: "u1", name: "Ann" } });
     const c = kit(card);
     expect(c.holds([{ condition: "weird" }], true)).toBe(false);
@@ -492,7 +492,7 @@ describe("what the parts of a window use", () => {
       answer = cb;
       return Promise.resolve(() => undefined);
     });
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._hass = fakeHass(
       {},
       {
@@ -538,7 +538,7 @@ describe("what the parts of a window use", () => {
   });
 
   it("words a choice as Home Assistant translates it, else readably", () => {
-    const card = new HouseViewCard();
+    const card = new HouseView();
     card._hass = fakeHass(
       { "select.mode": "eco" },
       { formatEntityState: (_s, v) => `T ${String(v)}` },

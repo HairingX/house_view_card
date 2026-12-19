@@ -206,12 +206,6 @@ export interface HaSvgIcon extends HTMLElement {
   path?: string;
 }
 
-/** An entity's picture, filled in as its state changes. */
-export interface PicEl extends HTMLElement {
-  /** It has been on the page: once it is gone again it is forgotten. */
-  _seen?: boolean;
-}
-
 // ---------- curtains (covers.ts) ----------
 
 /** A curtain in a room's window, which can move together with the others selected. */

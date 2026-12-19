@@ -374,7 +374,7 @@ describe("the element", () => {
     const card = new HouseView();
     card._built = true;
     const update = vi.spyOn(card, "_update").mockImplementation(() => undefined);
-    vi.spyOn(card, "_fillPics").mockImplementation(() => undefined);
+    vi.spyOn(card.icons, "fill").mockImplementation(() => undefined);
     const h = fakeHass();
     card.hass = h;
     expect(update).toHaveBeenCalledWith(null, h);

@@ -267,7 +267,7 @@ export class RoomPanel {
           const ib = document.createElement("button");
           ib.type = "button";
           ib.className = "ri";
-          const si = house._iconEl(ib, null, "lamp");
+          const si = house.icons.item(ib, null, "lamp");
           house._bindTap(ib, x.id);
           const tx = document.createElement("button");
           tx.type = "button";

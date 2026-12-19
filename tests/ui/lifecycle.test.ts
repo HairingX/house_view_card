@@ -98,7 +98,7 @@ describe("a house put back on the page", () => {
     };
     const { card, host } = await mount({ tabs: MOTION });
     card._hass = fakeHass({}, { connection: conn });
-    card._brandToken();
+    card.icons.brandSrc("brand:hue");
     await settle();
     host.remove();
     vi.advanceTimersByTime(60 * 60 * 1000);

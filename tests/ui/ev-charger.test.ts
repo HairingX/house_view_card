@@ -3,6 +3,8 @@ import type { Yaml } from "../../src/core/values.ts";
 import { readWindow, type WindowTab } from "../../src/config/windows.ts";
 import { one, oneOf, all } from "../../src/ui/ev/dom.ts";
 import { CAR, CHARGER, ctx, host, mountEv, q } from "../fixtures/ev.ts";
+import { settle } from "../fixtures/card.ts";
+import { fakeHass } from "../fixtures/hass.ts";
 
 /** A tab of a window, as the YAML writes it. */
 function tab(t: Yaml): WindowTab {
@@ -490,13 +492,18 @@ describe("what the card reads of the charger and the cars", () => {
     expect(card.ev.cars.image({ image: "/local/zoe.png" })).toBe("/local/zoe.png");
     expect(card.ev.cars.image({ image: "image.zoe" })).toBe("/api/image/zoe");
     expect(card.ev.cars.image({ image: "sensor.plain" })).toBeNull();
-    card._brandTok = false;
+    // Until Home Assistant has said whether it gives a token for the logos, there is no logo.
+    expect(card.ev.cars.image({ image: "brand:renault" })).toBeNull();
+    const refuse = (): Promise<never> => Promise.reject(new Error("old"));
+    card._hass = fakeHass(
+      {},
+      { connection: { sendMessagePromise: refuse, subscribeMessage: refuse } },
+    );
+    expect(card.ev.cars.image({ image: "brand:renault" })).toBeNull();
+    await settle();
     expect(card.ev.cars.image({ image: "brand:renault" })).toBe(
       "https://brands.home-assistant.io/renault/dark_icon.png",
     );
-    card._brandTok = undefined;
-    vi.spyOn(card, "_brandToken").mockImplementation(() => undefined);
-    expect(card.ev.cars.image({ image: "brand:renault" })).toBeNull();
   });
 });
 

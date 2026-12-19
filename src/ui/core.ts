@@ -238,7 +238,7 @@ const methods: Pick<
       }
     }
     this._renderWarnings();
-    this._renderMusicLink();
+    this.musicLink.render();
     if (this.rooms.current) this.rooms.panel.render();
     this.covers.render();
     if (this._tabHas("motion")) this._renderMotion();

@@ -129,8 +129,9 @@ export function pic(v: unknown, cls = ""): TemplateResult | typeof nothing {
 
 /** Fills in the pictures of entities and the logos in a window. */
 export function fillPics(c: Ctx, root: ParentNode): void {
-  for (const el of root.querySelectorAll<HTMLImageElement>("img[data-brand]")) c.card._brandImg(el);
-  for (const el of root.querySelectorAll<HTMLElement>("[data-tint]")) c.card._tint(el);
+  for (const el of root.querySelectorAll<HTMLImageElement>("img[data-brand]"))
+    c.card.icons.brandImg(el);
+  for (const el of root.querySelectorAll<HTMLElement>("[data-tint]")) c.card.icons.tint(el);
   for (const el of root.querySelectorAll<HTMLElement>("[data-pe]")) {
     const s = c.st(el.dataset.pe);
     const src = attr(s, "entity_picture");
@@ -142,7 +143,7 @@ export function fillPics(c: Ctx, root: ParentNode): void {
       el,
       src
         ? html`<img class="wpic" src=${text(src)} alt="">`
-        : html`<ha-icon icon=${text(or(ic, c.card._ic("no_icon")))}></ha-icon>`,
+        : html`<ha-icon icon=${text(or(ic, c.card.icons.of("no_icon")))}></ha-icon>`,
     );
   }
 }

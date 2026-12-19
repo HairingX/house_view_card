@@ -74,7 +74,7 @@ const FY = 117;
 
 function airflow(c: Ctx, el: HTMLElement, x: VentilationHero): Draw {
   const { card, num, nf, set } = c;
-  const ic = card._ic.bind(card);
+  const ic = card.icons.of.bind(card.icons);
   const wall = x.wall;
   const id: Readonly<Record<string, string | undefined>> = {
     out: x.outside,
@@ -464,7 +464,7 @@ function tank(c: Ctx, el: HTMLElement, x: TankHero): Draw {
 
 function timer(c: Ctx, el: HTMLElement, x: TimerHero): Draw {
   const { card, st, on, set } = c;
-  const ic = card._ic.bind(card);
+  const ic = card.icons.of.bind(card.icons);
   const S = { run: x.running, pause: x.paused };
   const C = x.commands;
   const PH = x.phases;
@@ -607,7 +607,7 @@ function presence(c: Ctx, el: HTMLElement, x: PresenceHero): Draw {
   el.appendChild(w);
   paint(
     w,
-    html`<div class="prs"><span class="pri">${pic(or(x.icon, card._ic("motion")))}</span><div><b></b><small></small></div></div>
+    html`<div class="prs"><span class="pri">${pic(or(x.icon, card.icons.of("motion")))}</span><div><b></b><small></small></div></div>
       <div class="prsn">${sensors.map((_, i) => html`<button type="button" class="prc" data-i=${i}><i></i><span></span><small></small></button>`)}</div>`,
   );
   pick(w, ".prs").addEventListener("click", () => {
@@ -698,7 +698,7 @@ function textBox(
 
 function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
   const { card, st, num, nf, set } = c;
-  const ic = card._ic.bind(card);
+  const ic = card.icons.of.bind(card.icons);
   const cl = x.entity?.startsWith("climate.") ? x.entity : null;
   const tid = x.temperature ?? null;
   paint(
@@ -1033,7 +1033,7 @@ function rooms(c: Ctx, el: HTMLElement, x: RoomsHero): Draw {
     const isCool = cool > heat;
     hero.className = "sehero" + (isCool ? " cool" : "") + (off ? " stby" : "");
     const icon = pick(hero, "ha-icon");
-    const want = card._ic(off ? "heating_off" : isCool ? "cooling" : "heating");
+    const want = card.icons.of(off ? "heating_off" : isCool ? "cooling" : "heating");
     if (icon.getAttribute("icon") !== want) icon.setAttribute("icon", want);
     set(
       hero.querySelector("b"),

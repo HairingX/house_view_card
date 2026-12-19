@@ -112,7 +112,7 @@ function block(c: Ctx, host: HTMLElement, b: Block, name: string, w: WindowPane)
       d.open = b.collapse === "open";
       paint(
         d,
-        html`<summary class="cr">${pic(or(b.icon, c.card._ic("section")), "cri")}<span class="crl">${text(or(b.title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
+        html`<summary class="cr">${pic(or(b.icon, c.card.icons.of("section")), "cri")}<span class="crl">${text(or(b.title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
       );
       el.appendChild(d);
       return draw(pick(d, ".c9advb"), true);

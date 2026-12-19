@@ -87,7 +87,7 @@ export class Device {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "devr";
-      const si = house._iconEl(b, null, "lamp");
+      const si = house.icons.item(b, null, "lamp");
       const nm = document.createElement("span");
       const v = document.createElement("b");
       b.append(nm, v);

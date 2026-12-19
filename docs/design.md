@@ -66,7 +66,8 @@ members, as `cameras` (`Cameras` in `src/ui/cameras.ts`), `waste` (`Waste` in `s
 `src/ui/covers.ts`), `controls` (`Controls` in `src/ui/controls.ts`), `rooms` (`Rooms` in
 `src/ui/rooms.ts`, holding the open room's panel as `panel`, a `RoomPanel` in `src/ui/room-panel.ts`) and
 `ev` (`Ev` in `src/ui/ev/charger.ts`, which holds the prices, the charger's window parts and the cars'
-panes as classes of their own); a call to it is checked against the class itself. `src/index.ts` imports
+panes as classes of their own), `icons` (`Icons` in `src/ui/icons.ts`) and `musicLink` (`MusicLink` in
+`src/ui/music/link.ts`); a call to it is checked against the class itself. `src/index.ts` imports
 every area, then defines both elements.
 
 The house is a lit `ReactiveElement` and draws in its own shadow root as Home Assistant's state arrives.

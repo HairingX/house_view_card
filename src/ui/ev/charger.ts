@@ -162,7 +162,7 @@ export class Ev {
         t,
         html`<span class="ai"></span><div class="evlab ${side}"><i></i><b></b><small></small></div>`,
       );
-      h._icon(one(t, ".ai"), icon ?? h._ic("charger"));
+      h.icons.draw(one(t, ".ai"), icon ?? h.icons.of("charger"));
       onEnter(t, open);
       h._world.appendChild(t);
       this.markers.push({ it, t, v: one(t, ".evlab b"), ph: one(t, ".evlab small") });
@@ -207,7 +207,7 @@ export class Ev {
       t,
       html`<div class="main"><span class="ai"></span><span class="v">–</span></div><div class="sub"><span class="ph"></span></div>`,
     );
-    h._icon(one(t, ".ai"), icon ?? h._ic("car"));
+    h.icons.draw(one(t, ".ai"), icon ?? h.icons.of("car"));
     onEnter(t, open);
     h._world.appendChild(t);
     this.markers.push({ it, t, v: one(t, ".v"), ph: one(t, ".ph") });

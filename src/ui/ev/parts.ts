@@ -236,7 +236,7 @@ export class ChargerParts {
       <div class="everr" hidden></div>`,
     );
     // an icon, or a picture: a logo, an entity's picture
-    h._icon(one(el, ".evico"), nonEmpty(g.icon) ?? h._ic("charger"));
+    h.icons.draw(one(el, ".evico"), nonEmpty(g.icon) ?? h.icons.of("charger"));
     const ovr = one(el, ".evovr");
     ovr.hidden = !g.force;
     for (const b of all(ovr, "button[data-f]"))

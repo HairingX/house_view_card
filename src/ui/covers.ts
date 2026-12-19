@@ -244,7 +244,7 @@ export class Covers {
       const btns = favs.map((fv) => {
         const b = document.createElement("button");
         b.type = "button";
-        this.#house._icon(b, nonEmpty(fv.icon) ?? this.#house._ic("favorite"));
+        this.#house.icons.draw(b, nonEmpty(fv.icon) ?? this.#house.icons.of("favorite"));
         const l = document.createElement("span");
         const scene = str(fv.scene);
         l.textContent = nonEmpty(fv.name) ?? (scene ? this.sceneName(scene, r) : "Scene");

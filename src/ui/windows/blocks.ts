@@ -68,7 +68,7 @@ export function levels(c: Ctx, host: HTMLElement, x: Levels): (moving?: boolean)
   host.appendChild(el);
   paint(
     el,
-    html`<div class="nfh">${pic(or(x.icon, card._ic("ventilation")))}<b>${name} <span class="fv"></span></b><small></small></div><div class="bars" role="radiogroup" aria-label=${name}></div>
+    html`<div class="nfh">${pic(or(x.icon, card.icons.of("ventilation")))}<b>${name} <span class="fv"></span></b><small></small></div><div class="bars" role="radiogroup" aria-label=${name}></div>
     ${man ? html`<label class="nfm"><span>${man.label}</span><input type="range" aria-label=${man.label}><b></b></label>` : ""}`,
   );
   el.addEventListener("click", (e) => {
@@ -377,7 +377,7 @@ const BLOCKS: Builders = {
       paint(t, html`<span class="lmpi"></span><b></b><small></small>`);
       g.appendChild(t);
       // the icon the plan shows: the YAML's, else the lamp's own in Home Assistant
-      const si = card._iconEl(pick(t, ".lmpi"), x.icon, "ceiling");
+      const si = card.icons.item(pick(t, ".lmpi"), x.icon, "ceiling");
       card._hold(
         t,
         () => {
@@ -441,7 +441,7 @@ const BLOCKS: Builders = {
       t.className = "qs" + (x.protect ? " hold" : "");
       paint(
         t,
-        html`${pic(or(x.icon, card._ic("button")))}<span><b></b>${x.protect ? html`<small>Hold</small>` : nothing}</span>`,
+        html`${pic(or(x.icon, card.icons.of("button")))}<span><b></b>${x.protect ? html`<small>Hold</small>` : nothing}</span>`,
       );
       w.appendChild(t);
       const dom = id.replace(/\..*/s, "");
@@ -501,7 +501,7 @@ const BLOCKS: Builders = {
     const det = box(el, "c9adv pnset", "details");
     paint(
       det,
-      html`<summary class="cr">${pic(or(b.icon, c.card._ic("settings")), "cri")}<span class="crl">${b.title}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"><div class="c3list"></div></div>`,
+      html`<summary class="cr">${pic(or(b.icon, c.card.icons.of("settings")), "cri")}<span class="crl">${b.title}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"><div class="c3list"></div></div>`,
     );
     const list0 = pick(det, ".c3list");
     const rows = b.items.map((x) => {
@@ -598,7 +598,7 @@ const BLOCKS: Builders = {
     w.className = "c3list";
     paint(
       w,
-      html`<button type="button" class="cr"><ha-icon class="cri" icon=${c.card._ic("all_values")}></ha-icon><span class="crl">${b.label}</span><span class="crv"></span>${CHEV}</button>`,
+      html`<button type="button" class="cr"><ha-icon class="cri" icon=${c.card.icons.of("all_values")}></ha-icon><span class="crl">${b.label}</span><span class="crv"></span>${CHEV}</button>`,
     );
     el.appendChild(w);
     pick(w, "button").addEventListener("click", () => {

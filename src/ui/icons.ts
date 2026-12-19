@@ -8,9 +8,9 @@
 
 import { attr } from "../core/hass.ts";
 import { or, text, yaml } from "../core/values.ts";
-import { DEFAULT_ICONS } from "../config/icons.ts";
+import { DEFAULT_ICONS, type IconName } from "../config/icons.ts";
 import { brandName, brandUrl, picKind, plainLogo } from "../model/icons.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { Ticker } from "./controllers.ts";
 import {
   LAMP_ICONS,
@@ -22,7 +22,7 @@ import {
 } from "./glyphs.ts";
 import { add, paint } from "./lit.ts";
 import { html, type TemplateResult } from "lit";
-import type { HaIcon, HaSvgIcon, PicEl, StateIcon } from "./types.ts";
+import type { HaIcon, HaSvgIcon, StateIcon } from "./types.ts";
 import { warn } from "../core/log.ts";
 
 function isLamp(name: unknown): name is keyof typeof LAMP_ICONS {
@@ -48,34 +48,39 @@ const ICON_AGAIN = 5500;
 /** As Home Assistant's own frontend does: the brands token lasts an hour. */
 const BRAND_TOKEN_EVERY = 30 * 60 * 1000;
 
-const methods: Pick<
-  HouseView,
-  | "_ic"
-  | "_iconEl"
-  | "_icon"
-  | "_iconCheckSoon"
-  | "_iconCheck"
-  | "_picOf"
-  | "_brandSrc"
-  | "_brandToken"
-  | "_brandImg"
-  | "_fillBrands"
-  | "_tint"
-  | "_picImg"
-  | "_fillPics"
-> &
-  ThisType<HouseView> = {
-  _ic(name) {
-    return this._config.ui.icons[name] ?? DEFAULT_ICONS[name];
-  },
+/** The house's icons and pictures: drawn by kind, logos with their token, and the icon check. */
+export class Icons {
+  readonly #house: HouseView;
+  /** Each entity's picture drawn, with its entity and whether it has been on the page. */
+  readonly #pics = new Map<HTMLElement, { id: string; seen: boolean }>();
+  #token: string | false | undefined;
+  #asked = false;
+  #watching = false;
+  #checkT: ReturnType<typeof setTimeout> | undefined;
+  readonly #seen = new WeakMap<Element, number>();
 
-  _iconEl(host, icon, fallback) {
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** The icon of one of the card's own roles, as `ui.icons` sets it. */
+  of(name: IconName): string {
+    return this.#house._config.ui.icons[name] ?? DEFAULT_ICONS[name];
+  }
+
+  /**
+   * Draws an item's icon: a lamp, a picture, or Home Assistant's icon.
+   *
+   * @param fallback - The card's lamp drawn where Home Assistant's icons are not there.
+   * @returns The state icon to give the entity when the icon is the entity's own, else null.
+   */
+  item(host: HTMLElement, icon: unknown, fallback?: string): StateIcon | null {
     const lamp = lampIcon(icon);
     if (lamp) {
       add(host, lamp);
       return null;
     }
-    if (icon && this._picOf(icon) !== "icon" && this._picImg(host, text(icon))) return null;
+    if (icon && picKind(icon) !== "icon" && this.#picture(host, text(icon))) return null;
     const name = String(icon);
     if (name.startsWith("mdi:") && customElements.get("ha-icon")) {
       const hi = document.createElement("ha-icon");
@@ -90,36 +95,46 @@ const methods: Pick<
     }
     add(host, lampIcon(fallback) ?? LAMP_ICONS.ceiling);
     return null;
-  },
+  }
 
-  _icon(host, name, color) {
+  /** Draws a curtain picture, a picture, or Home Assistant's icon, in `color` when one is given. */
+  draw(host: HTMLElement, name: string, color?: string): void {
     const svg = Object.hasOwn(SHADES, name) ? SHADES[name] : undefined;
     if (svg) {
       add(host, svg);
       return;
     }
-    if (this._picImg(host, name)) return;
+    if (this.#picture(host, name)) return;
     if (customElements.get("ha-icon")) {
       const i = document.createElement("ha-icon");
       i.setAttribute("icon", name);
       if (color) i.style.color = color;
       host.appendChild(i);
     }
-  },
+  }
+
+  /** Checks the icons drawn in `root` from now on, and marks one Home Assistant does not know. */
+  watch(root: ShadowRoot): void {
+    if (this.#watching) return;
+    this.#watching = true;
+    new MutationObserver(() => {
+      this.#checkSoon(root);
+    }).observe(root, { childList: true, subtree: true });
+  }
 
   // An icon name Home Assistant does not know draws nothing at all, so a marker would be blank.
-  _iconCheckSoon() {
-    clearTimeout(this._icT);
-    this._icT = setTimeout(() => {
-      this._iconCheck();
+  #checkSoon(root: ShadowRoot): void {
+    clearTimeout(this.#checkT);
+    this.#checkT = setTimeout(() => {
+      this.#check(root);
     }, ICON_WAIT);
-  },
+  }
 
-  _iconCheck() {
-    const seen = (this._icSeen ??= new WeakMap());
+  #check(root: ShadowRoot): void {
+    const seen = this.#seen;
     const now = Date.now();
     let again = false;
-    for (const hi of this.shadowRoot?.querySelectorAll<HaIcon>("ha-icon") ?? []) {
+    for (const hi of root.querySelectorAll<HaIcon>("ha-icon")) {
       const name = or(hi.getAttribute("icon"), hi.icon);
       // Only Home Assistant's own ha-icon tells whether its picture loaded.
       if (!name?.includes(":") || hi.dataset.miss || !("_path" in hi)) continue;
@@ -139,61 +154,63 @@ const methods: Pick<
         continue;
       }
       hi.dataset.miss = name;
-      hi.setAttribute("icon", this._ic("icon_missing"));
+      hi.setAttribute("icon", this.of("icon_missing"));
       hi.classList.add("icmiss");
       hi.title = `Icon not found: ${name}`;
       warn(`icons: no icon called ${name}; the names are at pictogrammers.com/library/mdi`);
     }
     if (again) {
-      clearTimeout(this._icT);
-      this._icT = setTimeout(() => {
-        this._iconCheck();
+      clearTimeout(this.#checkT);
+      this.#checkT = setTimeout(() => {
+        this.#check(root);
       }, ICON_AGAIN);
     }
-  },
+  }
 
-  _picOf(v) {
-    return picKind(v);
-  },
-
-  _brandSrc(v) {
+  /**
+   * The address of an integration's logo, `brand:<name>`; empty while the token is asked for, or
+   * for a name that is none.
+   */
+  brandSrc(v: unknown): string {
     const name = brandName(v);
     if (name === null) return "";
-    if (this._brandTok === false) return brandUrl(name, false);
-    if (!this._brandTok) {
-      this._brandToken();
+    if (this.#token === false) return brandUrl(name, false);
+    if (!this.#token) {
+      this.#askToken();
       return "";
     }
-    return brandUrl(name, this._brandTok);
-  },
+    return brandUrl(name, this.#token);
+  }
 
-  _brandToken() {
-    if (this._brandAsk || !this._hass?.connection) return;
-    this._brandAsk = true;
+  #askToken(): void {
+    const house = this.#house;
+    if (this.#asked || !house._hass?.connection) return;
+    this.#asked = true;
     const get = (): void => {
-      const conn = this._hass?.connection;
+      const conn = house._hass?.connection;
       if (!conn) return;
       conn.sendMessagePromise({ type: "brands/access_token" }).then(
         (r) => {
           const token = yaml(r).token;
-          if (token && token !== this._brandTok) {
-            this._brandTok = text(token);
-            this._fillBrands();
+          if (token && token !== this.#token) {
+            this.#token = text(token);
+            this.#fillBrands();
           }
         },
         () => {
-          if (!this._brandTok) {
-            this._brandTok = false;
-            this._fillBrands();
+          if (!this.#token) {
+            this.#token = false;
+            this.#fillBrands();
           }
         },
       );
     };
-    new Ticker(this, BRAND_TOKEN_EVERY, get, true);
-  },
+    new Ticker(house, BRAND_TOKEN_EVERY, get, true);
+  }
 
-  _brandImg(img) {
-    const src = this._brandSrc(img.dataset.brand);
+  /** Shows the logo an image's `data-brand` names, once its address is known. */
+  brandImg(img: HTMLImageElement): void {
+    const src = this.brandSrc(img.dataset.brand);
     if (!src) return;
     const want = img.dataset.plain ? plainLogo(src) : src;
     if (img.getAttribute("src") === want) return;
@@ -201,24 +218,26 @@ const methods: Pick<
     img.onerror = () => {
       if (!img.dataset.plain) {
         img.dataset.plain = "1";
-        this._brandImg(img);
+        this.brandImg(img);
       } else img.hidden = true;
     };
     img.hidden = false;
     img.src = want;
-  },
+  }
 
-  _fillBrands() {
-    for (const img of this.shadowRoot?.querySelectorAll<HTMLImageElement>("img[data-brand]") ?? [])
-      this._brandImg(img);
-    for (const sp of this.shadowRoot?.querySelectorAll<HTMLElement>('[data-tint^="brand:"]') ?? [])
-      this._tint(sp);
-  },
+  // The token arrives after the house is on the page, so its root is there.
+  #fillBrands(): void {
+    const root = this.#house.renderRoot;
+    for (const img of root.querySelectorAll<HTMLImageElement>("img[data-brand]"))
+      this.brandImg(img);
+    for (const sp of root.querySelectorAll<HTMLElement>('[data-tint^="brand:"]')) this.tint(sp);
+  }
 
-  _tint(sp) {
+  /** Draws the picture an element's `data-tint` names as a shape in the colour around it. */
+  tint(sp: HTMLElement): void {
     const v = sp.dataset.tint ?? "";
     const brand = v.startsWith("brand:");
-    const src = brand ? this._brandSrc(v) : v;
+    const src = brand ? this.brandSrc(v) : v;
     if (!src || sp.dataset.src === src) return;
     sp.dataset.src = src;
     const use = (u: string): void => {
@@ -238,17 +257,17 @@ const methods: Pick<
       if (brand && im.src.includes("/dark_")) im.src = plainLogo(im.src);
     };
     im.src = src;
-  },
+  }
 
-  _picImg(host, v) {
-    const k = this._picOf(v);
+  #picture(host: HTMLElement, v: string): boolean {
+    const k = picKind(v);
     const img = document.createElement("img");
     img.className = "pic";
     img.alt = "";
     if (k === "brand") {
       img.dataset.brand = v;
       host.appendChild(img);
-      this._brandImg(img);
+      this.brandImg(img);
       return true;
     }
     if (k === "tint") {
@@ -256,7 +275,7 @@ const methods: Pick<
       sp.className = "pic tint";
       sp.dataset.tint = v.slice(5);
       host.appendChild(sp);
-      this._tint(sp);
+      this.tint(sp);
       return true;
     }
     if (k === "url") {
@@ -269,20 +288,22 @@ const methods: Pick<
     sp.className = "picent";
     sp.dataset.pe = v;
     host.appendChild(sp);
-    (this._picEls ??= new Set<PicEl>()).add(sp);
-    this._fillPics();
+    this.#pics.set(sp, { id: v, seen: false });
+    this.fill();
     return true;
-  },
+  }
 
-  _fillPics() {
-    if (!this._picEls?.size || !this._hass) return;
-    for (const sp of [...this._picEls]) {
-      if (!sp.isConnected && sp._seen) {
-        this._picEls.delete(sp);
+  /** Shows each entity's picture drawn as Home Assistant has it now, else its icon. */
+  fill(): void {
+    const hass = this.#house._hass;
+    if (!hass) return;
+    for (const [sp, pe] of this.#pics) {
+      if (!sp.isConnected && pe.seen) {
+        this.#pics.delete(sp);
         continue;
       }
-      sp._seen = Boolean(sp._seen) || sp.isConnected;
-      const st = this._hass.states[sp.dataset.pe ?? ""];
+      pe.seen ||= sp.isConnected;
+      const st = hass.states[pe.id];
       const pic = attr(st, "entity_picture");
       const icon = attr(st, "icon");
       const key = text(or(pic, or(icon, "")));
@@ -292,10 +313,8 @@ const methods: Pick<
         sp,
         pic
           ? html`<img class="pic" src=${text(pic)} alt="">`
-          : html`<ha-icon icon=${text(or(icon, this._ic("no_icon")))}></ha-icon>`,
+          : html`<ha-icon icon=${text(or(icon, this.of("no_icon")))}></ha-icon>`,
       );
     }
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

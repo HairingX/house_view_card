@@ -271,10 +271,10 @@ describe("the volume", () => {
       n === "ha-icon" ? HTMLElement : undefined,
     );
     const { card, body, give } = await open();
-    expect(q(body, ".mute ha-icon").getAttribute("icon")).toBe(card._ic("volume"));
+    expect(q(body, ".mute ha-icon").getAttribute("icon")).toBe(card.icons.of("volume"));
     give({ "media_player.receiver": ["on", { ...attrs(), is_volume_muted: true }] });
-    expect(q(body, ".mute ha-icon").getAttribute("icon")).toBe(card._ic("muted"));
-    expect(q(body, ".mx-pow button ha-icon").getAttribute("icon")).toBe(card._ic("power"));
+    expect(q(body, ".mute ha-icon").getAttribute("icon")).toBe(card.icons.of("muted"));
+    expect(q(body, ".mx-pow button ha-icon").getAttribute("icon")).toBe(card.icons.of("power"));
   });
 });
 
@@ -356,7 +356,7 @@ describe("what plays", () => {
     expect(art.style.backgroundImage).toBe("");
     expect(art.dataset.ic).toBe("mdi:cast");
     expect(q(body, ".tr").childElementCount).toBe(3);
-    expect(card._ic("play")).toBeTruthy();
+    expect(card.icons.of("play")).toBeTruthy();
   });
 
   it("names no app that is only the title again, and has no buttons while the player is idle", async () => {

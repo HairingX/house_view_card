@@ -571,8 +571,8 @@ describe("what the parts of a window use", () => {
       "sensor.b": ["1", { icon: "mdi:b" }],
       "sensor.c": "1",
     });
-    const brand = vi.spyOn(card, "_brandImg").mockImplementation(() => undefined);
-    const tint = vi.spyOn(card, "_tint").mockImplementation(() => undefined);
+    const brand = vi.spyOn(card.icons, "brandImg").mockImplementation(() => undefined);
+    const tint = vi.spyOn(card.icons, "tint").mockImplementation(() => undefined);
     const c = kit(card);
     const root = document.createElement("div");
     const vals = [
@@ -602,7 +602,7 @@ describe("what the parts of a window use", () => {
     expect(root.querySelector('[data-pe="person.a"] img')?.getAttribute("src")).toBe("/a.png");
     expect(root.querySelector('[data-pe="sensor.b"] ha-icon')?.getAttribute("icon")).toBe("mdi:b");
     expect(root.querySelector('[data-pe="sensor.c"] ha-icon')?.getAttribute("icon")).toBe(
-      card._ic("no_icon"),
+      card.icons.of("no_icon"),
     );
   });
 });

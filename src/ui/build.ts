@@ -97,12 +97,7 @@ const methods: Pick<
     const cfg = this._config;
     const bg = cfg.background;
     const root = this.shadowRoot ?? this.attachShadow({ mode: "open" });
-    if (!this._icObs) {
-      this._icObs = new MutationObserver(() => {
-        this._iconCheckSoon();
-      });
-      this._icObs.observe(root, { childList: true, subtree: true });
-    }
+    this.icons.watch(root);
     const nightImg = m.night ?? m.day;
     const nightFilter = m.night
       ? `brightness(${String(bg.night_brightness)}) saturate(1.1)`
@@ -256,7 +251,7 @@ const methods: Pick<
     this._warn = document.createElement("div");
     this._warn.className = "warn";
     this._buildTabs();
-    this._buildMusicLink();
+    this.musicLink.build();
     this._place(this._warn, cfg.ui.warnings.position);
     this._warn.classList.toggle("left", cfg.ui.warnings.position.endsWith("left"));
     {

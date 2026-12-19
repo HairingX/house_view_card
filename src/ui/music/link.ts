@@ -6,22 +6,35 @@
 
 import { html } from "lit";
 import { musicModel, musicPath } from "../../model/music.ts";
-import { HouseView } from "../card.ts";
+import type { HouseView } from "../card.ts";
+import type { MusicMemory } from "./page.ts";
 import { paint } from "../lit.ts";
 import { icon } from "./icons.ts";
 
-const methods: Pick<HouseView, "_buildMusicLink" | "_renderMusicLink"> & ThisType<HouseView> = {
-  _buildMusicLink() {
-    const mu = this._config.music;
+/** The Music link beside the tab bar, when the configuration has a Music page. */
+export class MusicLink {
+  readonly #house: HouseView;
+  #link: HTMLButtonElement | undefined;
+  #key: string | undefined;
+  #memory: MusicMemory = {};
+
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** Builds the link, and the row it shares with the tab bar. */
+  build(): void {
+    const h = this.#house;
+    const mu = h._config.music;
     const path = mu?.path;
     if (!path) return;
     const nav = document.createElement("div");
     nav.className = "navrow";
-    this._place(nav, this._config.ui.tabs.position);
+    h._place(nav, h._config.ui.tabs.position);
     // the tab bar sits in the row now
-    const st = this._modes.style;
+    const st = h._modes.style;
     st.top = st.bottom = st.left = st.right = st.translate = "";
-    const a: HTMLButtonElement & { _k?: string } = document.createElement("button");
+    const a = document.createElement("button");
     a.type = "button";
     a.className = "mlink";
     paint(
@@ -32,22 +45,25 @@ const methods: Pick<HouseView, "_buildMusicLink" | "_renderMusicLink"> & ThisTyp
       history.pushState(null, "", musicPath(path, location.pathname));
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
     });
-    nav.append(this._modes, a);
-    this._nav = nav;
-    this._mlink = a;
-    this._muMem = {};
-  },
+    nav.append(h._modes, a);
+    h._nav = nav;
+    this.#link = a;
+    this.#key = undefined;
+    this.#memory = {};
+  }
 
-  _renderMusicLink() {
-    const a = this._mlink;
-    const mu = this._config.music;
-    if (!a || !this._hass || !mu) return;
-    const md = musicModel(this._hass, mu, this._muMem);
+  /** Shows what plays now and whose it is. */
+  render(): void {
+    const a = this.#link;
+    const hass = this.#house._hass;
+    const mu = this.#house._config.music;
+    if (!a || !hass || !mu) return;
+    const md = musicModel(hass, mu, this.#memory);
     const n = md.count;
     const ppl = md.avatars;
     const key = JSON.stringify([n, ppl.map((p) => [p.name, p.pic])]);
-    if (key === a._k) return;
-    a._k = key;
+    if (key === this.#key) return;
+    this.#key = key;
     const small = a.querySelector("small");
     const mav = a.querySelector(".mav");
     const cnt = a.querySelector(".mcnt");
@@ -71,7 +87,5 @@ const methods: Pick<HouseView, "_buildMusicLink" | "_renderMusicLink"> & ThisTyp
       `Music, ${n ? `${String(n)} playing` : "nothing playing"}${who ? `: ${who}` : ""}. Opens the Music page`,
     );
     a.title = "Music";
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

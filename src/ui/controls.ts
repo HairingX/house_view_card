@@ -82,7 +82,7 @@ export class Controls {
       fab.className = "cfab";
       fab.setAttribute("aria-label", name || "Actions");
       fab.title = name;
-      this.#house._icon(fab, nonEmpty(ctl.icon) ?? this.#house._ic("button"));
+      this.#house.icons.draw(fab, nonEmpty(ctl.icon) ?? this.#house.icons.of("button"));
       const c: ControlFab = { ctl, fab };
       fab.addEventListener("click", () => {
         if (this.panel?.c === c) this.close();
@@ -298,9 +298,9 @@ export class Controls {
     const abtn = controlActions(ctl).map((a) => {
       const b = document.createElement("button");
       b.type = "button";
-      this.#house._icon(
+      this.#house.icons.draw(
         b,
-        nonEmpty(a.icon) ?? this.#house._ic("action"),
+        nonEmpty(a.icon) ?? this.#house.icons.of("action"),
         nonEmpty(a.color) ?? undefined,
       );
       const l = document.createElement("span");

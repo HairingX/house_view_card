@@ -21,6 +21,8 @@ import { Media } from "./media.ts";
 import { Rooms } from "./rooms.ts";
 import { Waste } from "./waste.ts";
 import { Ev } from "./ev/charger.ts";
+import { Icons } from "./icons.ts";
+import { MusicLink } from "./music/link.ts";
 import type { Point, Yaml } from "../core/values.ts";
 import type {
   ApplianceItem,
@@ -31,7 +33,6 @@ import type {
   LightItem,
   MotionItem,
 } from "../config/card.ts";
-import type { IconName } from "../config/icons.ts";
 import type { WindowConfig } from "../config/windows.ts";
 import type { ActionConfig } from "../config/actions.ts";
 import type { LoadedHouse } from "./load.ts";
@@ -47,13 +48,11 @@ import type {
   Own,
   PointerDown,
   SoftGlow,
-  StateIcon,
   TabElement,
   UiPad,
   Warning,
 } from "./types.ts";
 import type * as Windows from "./windows.ts";
-import type { MusicMemory } from "./music/page.ts";
 import type { TapLog } from "./tap-log.ts";
 import type { ScreenFit } from "./fit.ts";
 import type { CropBounds } from "../model/crop.ts";
@@ -130,7 +129,7 @@ export class HouseView extends ReactiveElement {
       return;
     }
     this._update(old ?? null, hass);
-    this._fillPics();
+    this.icons.fill();
   }
 
   override connectedCallback(): void {
@@ -203,25 +202,8 @@ export class HouseView extends ReactiveElement {
   declare _at: (el: MarkerEl, at: Point, compact?: Point) => void;
 
   // ---------- icons and pictures (icons.ts) ----------
-  _picEls: Set<HTMLElement & { _seen?: boolean }> | undefined;
-  _brandTok: string | false | undefined;
-  _brandAsk = false;
-  _icObs: MutationObserver | undefined;
-  _icT: ReturnType<typeof setTimeout> | undefined;
-  _icSeen: WeakMap<Element, number> | undefined;
-  declare _ic: (name: IconName) => string;
-  declare _iconEl: (host: HTMLElement, icon: unknown, fallback?: string) => StateIcon | null;
-  declare _icon: (host: HTMLElement, name: string, color?: string) => void;
-  declare _picOf: (v: unknown) => "url" | "tint" | "brand" | "entity" | "icon";
-  declare _picImg: (host: HTMLElement, v: string) => boolean;
-  declare _fillPics: () => void;
-  declare _brandSrc: (v: unknown) => string;
-  declare _brandToken: () => void;
-  declare _brandImg: (img: HTMLImageElement) => void;
-  declare _fillBrands: () => void;
-  declare _tint: (sp: HTMLElement) => void;
-  declare _iconCheckSoon: () => void;
-  declare _iconCheck: () => void;
+  /** The house's icons and pictures. */
+  readonly icons = new Icons(this);
 
   // ---------- markers on the house (markers.ts) ----------
   _lights: LightMarker[] = [];
@@ -350,10 +332,10 @@ export class HouseView extends ReactiveElement {
   /** The house's charger and cars. */
   readonly ev = new Ev(this);
 
-  // ---------- the Music link, the tap log, the heating history ----------
-  _mlink: (HTMLButtonElement & { _k?: string }) | undefined;
-  _muMem: MusicMemory = {};
+  // ---------- the Music link (music/link.ts) ----------
+  /** The Music link beside the tab bar. */
+  readonly musicLink = new MusicLink(this);
+
+  // ---------- the tap log ----------
   _tapLog: TapLog | undefined;
-  declare _buildMusicLink: () => void;
-  declare _renderMusicLink: () => void;
 }

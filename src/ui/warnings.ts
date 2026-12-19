@@ -82,7 +82,7 @@ const methods: Pick<
       config: this._config,
       now: Date.now(),
       referenced: () => this._referenced(),
-      icon: (name) => this._ic(name),
+      icon: (name) => this.icons.of(name),
       wasteState: (it) => this.waste.state(it),
       seasonal: (id) => this.rooms.seasonal(id),
       devUses: (dev) => this._devUses(dev),
@@ -137,7 +137,7 @@ const methods: Pick<
     const body = this._sheet(w.text.replace(/ ✓$/, ""));
     const on = !!w.doneState;
     const b = button("donebtn" + (on ? " on" : ""));
-    this._icon(b, this._ic(on ? "undo" : "mark_done"));
+    this.icons.draw(b, this.icons.of(on ? "undo" : "mark_done"));
     const l = document.createElement("span");
     l.textContent = on ? "Not done after all" : "Mark as done";
     b.appendChild(l);
@@ -248,7 +248,7 @@ const methods: Pick<
       );
       b.setAttribute("aria-label", `${String(list.length)} warnings`);
       b.title = list.map((w) => w.text).join("\n");
-      if (!haIcon(b, this._ic("warnings"))) b.append("!");
+      if (!haIcon(b, this.icons.of("warnings"))) b.append("!");
       const c = document.createElement("span");
       c.className = "cnt";
       c.textContent = String(list.length);
@@ -303,7 +303,7 @@ const methods: Pick<
         (this._mode !== undefined && this._pinTabs.has(this._mode) ? " vis" : "");
       this._at(b, at);
       b.title = ws.map((x) => x.text).join("\n");
-      if (!haIcon(b, !act && un ? this._ic("offline") : w.icon)) b.textContent = "!";
+      if (!haIcon(b, !act && un ? this.icons.of("offline") : w.icon)) b.textContent = "!";
       if (ws.length > 1) {
         const n = document.createElement("span");
         n.className = "pcnt";

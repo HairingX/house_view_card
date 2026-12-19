@@ -10,6 +10,7 @@ import { html, svg, nothing, type TemplateResult } from "lit";
 import { attr, attrStr, isLive, type HassEntity } from "../../core/hass.ts";
 import { nonEmpty, or, str, type Yaml } from "../../core/values.ts";
 import { groups, scalar } from "../../model/ev.ts";
+import { picKind } from "../../model/icons.ts";
 import {
   CAR_SIDES,
   CONTROL_LOOKS,
@@ -106,10 +107,10 @@ export class CarPanes {
   /** A car's own picture, shown large: from a URL, a brand or an entity; null for an icon. */
   image(c: Yaml): string | null {
     const h = this.#house;
-    if (!c.image || h._picOf(c.image) === "icon") return null;
-    const kind = h._picOf(c.image);
+    if (!c.image || picKind(c.image) === "icon") return null;
+    const kind = picKind(c.image);
     if (kind === "url") return scalar(c.image);
-    if (kind === "brand") return h._brandSrc(c.image) || null;
+    if (kind === "brand") return h.icons.brandSrc(c.image) || null;
     return nonEmpty(attrStr(h._st(str(c.image)), "entity_picture"));
   }
 
@@ -328,14 +329,14 @@ export class CarPanes {
             (r, k) =>
               html`<button type="button" class="c9s" data-t="${t}" data-v="${k}" @click=${() => {
                 statTap(r);
-              }}><ha-icon icon="${house._ic(r.ic)}"></ha-icon><b></b><small>${r.label}</small></button>`,
+              }}><ha-icon icon="${house.icons.of(r.ic)}"></ha-icon><b></b><small>${r.label}</small></button>`,
           )}</div>`
         : "";
     // settings change how the car behaves, not what it does now: folded away at the bottom
     const setHtml = (t: string): TemplateResult | string =>
       !SET.some((g) => g.tab === t)
         ? ""
-        : html`<details class="c9adv"><summary class="cr"><ha-icon class="cri" icon="${house._ic("settings")}"></ha-icon><span class="crl">Settings</span><span class="crv"></span>${CHEV}</summary><div class="c9advb">${SET.map(
+        : html`<details class="c9adv"><summary class="cr"><ha-icon class="cri" icon="${house.icons.of("settings")}"></ha-icon><span class="crl">Settings</span><span class="crv"></span>${CHEV}</summary><div class="c9advb">${SET.map(
             (g, gi) =>
               g.tab !== t
                 ? ""
@@ -343,7 +344,7 @@ export class CarPanes {
                     (r, ri) =>
                       html`<button type="button" class="c9t" role="switch" data-g="${gi}" data-r="${ri}" @click=${() => {
                         setTap(gi, ri, r.id);
-                      }}><span><ha-icon icon="${or(r.icon, house._ic("car_setting"))}"></ha-icon></span><small>${nameOf(r)}</small></button>`,
+                      }}><span><ha-icon icon="${or(r.icon, house.icons.of("car_setting"))}"></ha-icon></span><small>${nameOf(r)}</small></button>`,
                   )}</div>`,
           )}</div></details>`;
     const listName = (id: string): string =>
@@ -385,9 +386,9 @@ export class CarPanes {
       pane,
       html`<div class="car3 car7">
         <div class="c7head"><div class="c7t"><h3 class="c3name"></h3>
-            <button type="button" class="c7sum"><span class="c7cell"><i></i></span><b></b><ha-icon class="c7bolt" icon="${house._ic("car_battery")}"></ha-icon></button>
+            <button type="button" class="c7sum"><span class="c7cell"><i></i></span><b></b><ha-icon class="c7bolt" icon="${house.icons.of("car_battery")}"></ha-icon></button>
             <p class="c7say"></p></div><span class="c7upd"></span></div>
-        <button type="button" class="c7car" aria-label="The car"><img class="c7pic" alt=""><ha-icon class="c3none" icon="${house._ic("car_picture")}" hidden></ha-icon></button>
+        <button type="button" class="c7car" aria-label="The car"><img class="c7pic" alt=""><ha-icon class="c3none" icon="${house.icons.of("car_picture")}" hidden></ha-icon></button>
         <div class="c7bar" role="slider" aria-label="Charge limit" tabindex="0"><i class="f"></i><i class="k"></i><span class="kt"></span></div>
         <div class="c7looks" role="tablist">${tabs.map(
           ([t, n]) =>
@@ -615,7 +616,7 @@ export class CarPanes {
       none.hidden = !!pic;
       if (pic && img.getAttribute("src") !== pic) img.src = pic;
       const image = str(c.image);
-      const ic = image && house._picOf(image) === "icon" ? image : house._ic("car_picture");
+      const ic = image && picKind(image) === "icon" ? image : house.icons.of("car_picture");
       if (none.getAttribute("icon") !== ic) none.setAttribute("icon", ic);
       if (!bar.classList.contains("drag")) {
         knob.hidden = knobText.hidden = lim == null;
@@ -641,7 +642,7 @@ export class CarPanes {
       };
       for (const [t, b] of tabEls) {
         const { icon: tic, sub, cls } = tabLook(t, look, L);
-        setIcon(b.querySelector("ha-icon"), house._ic(tic));
+        setIcon(b.querySelector("ha-icon"), house.icons.of(tic));
         setText(b.querySelector("small"), sub);
         for (const x of ["c3on", "c3alert", "c7go"]) b.classList.toggle(x, cls === x);
         const em = one(b, "em");
@@ -674,8 +675,8 @@ export class CarPanes {
             ? !["off", "unknown"].includes(st.state)
             : st.state === "on" || (k === "charging" && n.charging));
         const [icOn, icOff, word] = CONTROL_LOOKS[k] ?? ["control", "control_off", ""];
-        const ic0 = or(x.icon, house._ic(icOn));
-        const ic1 = or(x.icon_off, or(x.icon, house._ic(icOff)));
+        const ic0 = or(x.icon, house.icons.of(icOn));
+        const ic1 = or(x.icon_off, or(x.icon, house.icons.of(icOff)));
         if (k === "charging") {
           // an action, said as one: Stop / Start charging; grey while no cable is in
           const off = na || (!n.plug && !on);
@@ -735,7 +736,7 @@ export class CarPanes {
         if (lb) {
           lb.hidden = un === null;
           lb.classList.toggle("c3alert", !!un);
-          setIcon(lb.querySelector("ha-icon"), house._ic(un ? "car_unlocked" : "car_locked"));
+          setIcon(lb.querySelector("ha-icon"), house.icons.of(un ? "car_unlocked" : "car_locked"));
         }
         const words = drawn
           ? opn.map((k) => String(PART_WORDS[k]))

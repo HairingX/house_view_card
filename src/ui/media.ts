@@ -143,7 +143,7 @@ export class Media {
       i.setAttribute("icon", n);
       return customElements.get("ha-icon") ? i : document.createTextNode("");
     };
-    mute.appendChild(icon(h._ic("volume")));
+    mute.appendChild(icon(h.icons.of("volume")));
     const sourceIcons = yaml(m.source_icons);
     const nowPlaying = yaml(m.now_playing);
     const draw = (): void => {
@@ -186,7 +186,7 @@ export class Media {
           if (ic) {
             b.classList.add("ic");
             const i = document.createElement("i");
-            h._iconEl(i, ic);
+            h.icons.item(i, ic);
             b.append(i, make("span", {}, s));
           } else b.textContent = s;
           if (pend?.src === s) b.classList.add("pend");
@@ -209,7 +209,7 @@ export class Media {
         const muted = !!a.is_volume_muted;
         mute.classList.toggle("on", muted);
         mute.setAttribute("aria-pressed", String(muted));
-        mute.querySelector("ha-icon")?.setAttribute("icon", h._ic(muted ? "muted" : "volume"));
+        mute.querySelector("ha-icon")?.setAttribute("icon", h.icons.of(muted ? "muted" : "volume"));
         pow.textContent = "";
         const pw = (id: string, label: string): void => {
           const s = st(id);
@@ -218,7 +218,7 @@ export class Media {
           const isOn = !["off", "standby", "unavailable"].includes(s.state);
           b.className = isOn ? "on" : "";
           b.disabled = s.state === "unavailable";
-          b.append(icon(h._ic("power")), ` ${label}`);
+          b.append(icon(h.icons.of("power")), ` ${label}`);
           b.addEventListener("click", () => {
             h._ok(b);
             svc(isOn ? "turn_off" : "turn_on", { entity_id: id });
@@ -267,7 +267,7 @@ export class Media {
         art.dataset.ic = aic;
         art.style.backgroundImage = pic ? `url("${pic}")` : "";
         art.textContent = "";
-        if (aic) h._iconEl(art, aic);
+        if (aic) h.icons.item(art, aic);
       }
       const tk = p ? p.state : "";
       if (tr.dataset.k !== tk) {
@@ -275,9 +275,9 @@ export class Media {
         tr.textContent = "";
         if (p && pid && ["playing", "paused"].includes(p.state)) {
           for (const [ic, s] of [
-            [h._ic("previous"), "media_previous_track"],
-            [h._ic(p.state === "playing" ? "pause" : "play"), "media_play_pause"],
-            [h._ic("next"), "media_next_track"],
+            [h.icons.of("previous"), "media_previous_track"],
+            [h.icons.of(p.state === "playing" ? "pause" : "play"), "media_play_pause"],
+            [h.icons.of("next"), "media_next_track"],
           ] as const) {
             const b = make("button", { type: "button" });
             b.appendChild(icon(ic));

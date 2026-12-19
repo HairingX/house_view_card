@@ -72,7 +72,7 @@ const methods: Pick<
     b.className += " ico";
     b.type = "button";
     this._at(b, it.at, it.compact_at);
-    const si = this._iconEl(b, it.icon, "ceiling");
+    const si = this.icons.item(b, it.icon, "ceiling");
     this._bindTap(b, it.entity ?? "", it);
     this._world.appendChild(b);
     this._lights.push({ it, b, si, layer: this._m.lights.find((l) => l.entity === it.entity) });
@@ -85,7 +85,7 @@ const methods: Pick<
     this._at(b, it.at, it.compact_at);
     const disp = typeof it.display === "string" && it.display ? it.display : "icon";
     b.classList.add("d-" + disp);
-    const si = disp !== "state" ? this._iconEl(b, it.icon, "lamp") : null;
+    const si = disp !== "state" ? this.icons.item(b, it.icon, "lamp") : null;
     const lb = part("span", "st");
     if (disp !== "icon") b.appendChild(lb);
     this._bindTap(b, it.entity ?? "", it);
@@ -132,7 +132,7 @@ const methods: Pick<
     const ph = part("span", "ph");
     const tl = part("span", "tl");
     paint(t, html`<div class="main">${ai}${v}</div><div class="sub">${ph}${tl}</div>`);
-    this._icon(ai, or(it.icon, this._ic(it.kind === "dryer" ? "dryer" : "washer")));
+    this.icons.draw(ai, or(it.icon, this.icons.of(it.kind === "dryer" ? "dryer" : "washer")));
     const open = (): void => {
       if (it.window) void this._openWindow(it.window, it.entity);
       else this.device.open(it.entity);

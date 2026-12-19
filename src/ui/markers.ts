@@ -135,7 +135,7 @@ const methods: Pick<
     this._icon(ai, or(it.icon, this._ic(it.kind === "dryer" ? "dryer" : "washer")));
     const open = (): void => {
       if (it.window) void this._openWindow(it.window, it.entity);
-      else this._openDevice(it.entity);
+      else this.device.open(it.entity);
     };
     t.addEventListener("click", open);
     onEnter(t, open);
@@ -204,7 +204,7 @@ const methods: Pick<
       const look = (): void => {
         if (it.window) void this._openWindow(it.window, entityId);
         else if (it.history) void this._openHistory(entityId, it, true);
-        else this._openDevice(entityId, { readOnly: true });
+        else this.device.open(entityId, { readOnly: true });
       };
       const go = (): void => {
         const st = this._hass?.states[entityId];
@@ -276,19 +276,19 @@ const methods: Pick<
         this._moreInfo(typeof action.entity === "string" ? action.entity : entityId);
         return;
       case "device-page":
-        if (entityId) this._devicePage(entityId);
+        if (entityId) this.device.page(entityId);
         return;
       case "device":
         if (!entityId) return;
         if (it.history) void this._openHistory(entityId, it, false);
-        else this._openDevice(entityId);
+        else this.device.open(entityId);
         return;
       case "window":
         void this._openWindow(String(it.window), entityId);
         return;
       case "media": {
         const media = this._config.rooms.find((r) => r.id === it._room)?.media;
-        this._mediaSheet(isYaml(media) ? media : undefined);
+        this.media.open(isYaml(media) ? media : undefined);
         return;
       }
       case "turn-on":

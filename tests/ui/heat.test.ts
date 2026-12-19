@@ -326,7 +326,7 @@ describe("the heating history", () => {
     const { card, heat, conn } = await openHeat();
     const closed = vi.fn();
     heat.onclose = closed;
-    const pad = vi.spyOn(card, "_padFor");
+    const pad = vi.spyOn(card.controls, "pad");
     click(button(card, "close"));
     expect(closed).toHaveBeenCalledTimes(1);
     expect(pad).toHaveBeenCalledWith(null);

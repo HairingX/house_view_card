@@ -15,58 +15,50 @@ import {
   markBinCall,
   wasteBins,
   wasteState,
-  ymd,
+  type BinState,
+  type WasteState,
 } from "../model/waste.ts";
-import { HouseView } from "./card.ts";
+import type { WasteItem } from "../config/card.ts";
+import type { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
-import type { StateIcon } from "./types.ts";
+import type { Own, StateIcon, WasteMarker } from "./types.ts";
 
-const methods: Pick<
-  HouseView,
-  | "_buildWaste"
-  | "_ymd"
-  | "_wasteBins"
-  | "_markBin"
-  | "_wasteState"
-  | "_binIcon"
-  | "_renderWaste"
-  | "_wasteSheet"
-> &
-  ThisType<HouseView> = {
-  _buildWaste(it, own) {
+/** The house's bins: their chips by the road, and the window with every bin. */
+export class Waste {
+  readonly #house: HouseView;
+  /** Every chip, as built. */
+  chips: WasteMarker[] = [];
+
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** Builds a chip of the bins, which opens their window. */
+  build(it: WasteItem, own: Own): void {
+    const h = this.#house;
     const el = own(document.createElement("div"));
     el.className += " waste";
     el.setAttribute("role", "button");
     el.tabIndex = 0;
-    this._at(el, it.at, it.compact_at);
+    h._at(el, it.at, it.compact_at);
     el.addEventListener("click", () => {
-      this._wasteSheet(it);
+      this.open(it);
     });
     el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") this._wasteSheet(it);
+      if (e.key === "Enter") this.open(it);
     });
-    this._world.appendChild(el);
-    this._wastes.push({ it, el });
-  },
+    h._world.appendChild(el);
+    this.chips.push({ it, el });
+  }
 
-  _ymd(d) {
-    return ymd(d);
-  },
+  /** The bins' state now: each bin, and the next collection; no bins without Home Assistant. */
+  state(it: WasteItem): WasteState {
+    const hass = this.#house._hass;
+    const now = new Date();
+    return wasteState(it, hass ? wasteBins(it, hass, now) : [], now);
+  }
 
-  _wasteBins(it) {
-    return this._hass ? wasteBins(it, this._hass, new Date()) : [];
-  },
-
-  _markBin(b, out) {
-    const call = markBinCall(b, out);
-    this._svc(call.domain, call.service, call.data);
-  },
-
-  _wasteState(it) {
-    return wasteState(it, this._wasteBins(it), new Date());
-  },
-
-  _binIcon(host, b, chip) {
+  #icon(host: HTMLElement, b: BinState, chip?: boolean): void {
     // The chip on the map is small: a bin's own icon reads better there than the integration's picture.
     const pic = attrStr(b.s, "entity_picture");
     if (b.icon && (chip || !pic) && customElements.get("ha-icon")) {
@@ -85,17 +77,18 @@ const methods: Pick<
     }
     if (customElements.get("ha-state-icon")) {
       const si: StateIcon = document.createElement("ha-state-icon");
-      si.hass = this._hass;
+      si.hass = this.#house._hass;
       si.stateObj = b.s;
       host.appendChild(si);
       return;
     }
     host.textContent = "🗑";
-  },
+  }
 
-  _renderWaste() {
-    for (const { it, el } of this._wastes) {
-      const st = this._wasteState(it);
+  /** Draws every chip again where what it shows has changed. */
+  render(): void {
+    for (const { it, el } of this.chips) {
+      const st = this.state(it);
       const key = JSON.stringify([st.level, st.min, st.next.map((b) => [b.entity, b.out])]);
       if (el.dataset.k === key) continue;
       el.dataset.k = key;
@@ -107,7 +100,7 @@ const methods: Pick<
       for (const b of st.next) {
         const d = document.createElement("span");
         d.className = "bin" + (b.out ? " out" : "");
-        this._binIcon(d, b, true);
+        this.#icon(d, b, true);
         ic.appendChild(d);
       }
       const t = document.createElement("span");
@@ -116,16 +109,18 @@ const methods: Pick<
       el.appendChild(t);
       el.title = st.next.map((b) => b.name).join(", ");
     }
-  },
+  }
 
-  _wasteSheet(it) {
-    const body = this._sheet(or(this._itemName(it), "Bins"));
+  /** Opens the window of the bins, where each can be marked out. */
+  open(it: WasteItem): void {
+    const h = this.#house;
+    const body = h._sheet(or(h._itemName(it), "Bins"));
     const g = document.createElement("div");
     g.className = "bins";
     body.appendChild(g);
     let last = "";
     const draw = (): void => {
-      const st = this._wasteState(it);
+      const st = this.state(it);
       const key = JSON.stringify(st.bins.map((b) => [b.days, b.out, b.date]));
       if (key === last) return;
       last = key;
@@ -135,7 +130,7 @@ const methods: Pick<
         r.className = "row2" + (b.days === 1 ? " next" : "");
         const ic = document.createElement("span");
         ic.className = "bin";
-        this._binIcon(ic, b);
+        this.#icon(ic, b);
         const nm = document.createElement("span");
         nm.className = "nm";
         paint(nm, html`<span>${b.name}</span><small>${binWhen(b.days)}</small>`);
@@ -147,8 +142,9 @@ const methods: Pick<
           tg.className = "tg" + (b.out ? " on" : "");
           tg.textContent = b.out ? "Out ✓" : "Mark as out";
           tg.addEventListener("click", () => {
-            this._ok(tg);
-            this._markBin(b, !b.out);
+            h._ok(tg);
+            const call = markBinCall(b, !b.out);
+            h._svc(call.domain, call.service, call.data);
           });
           r.appendChild(tg);
         }
@@ -156,7 +152,6 @@ const methods: Pick<
       }
     };
     draw();
-    this._sheetRenders.push(draw);
-  },
-};
-Object.assign(HouseView.prototype, methods);
+    h._sheetRenders.push(draw);
+  }
+}

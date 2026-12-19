@@ -41,7 +41,7 @@ function built<E extends Element>(el: E): E | undefined {
 
 /** Opens what a warning asks for: its bins, its done switch, or what it is about. */
 function openWarning(card: HouseView, w: Warning): void {
-  if (w.waste) card._wasteSheet(w.waste);
+  if (w.waste) card.waste.open(w.waste);
   else if (w.done) card._doneSheet(w);
   else card._warnOpen(w);
 }
@@ -83,7 +83,7 @@ const methods: Pick<
       now: Date.now(),
       referenced: () => this._referenced(),
       icon: (name) => this._ic(name),
-      wasteState: (it) => this._wasteState(it),
+      wasteState: (it) => this.waste.state(it),
       seasonal: (id) => this._seasonal(id),
       devUses: (dev) => this._devUses(dev),
       itemName: (it) => this._itemName(it),
@@ -130,7 +130,7 @@ const methods: Pick<
       return;
     }
     this._drill();
-    this._openDevice(id);
+    this.device.open(id);
   },
 
   _doneSheet(w) {

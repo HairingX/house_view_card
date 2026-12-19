@@ -224,7 +224,7 @@ describe("a warning tapped", () => {
       { ...STATES, "sensor.bin": "1" },
     );
     wide(m.card);
-    const waste = vi.spyOn(m.card, "_wasteSheet");
+    const waste = vi.spyOn(m.card.waste, "open");
     const done = vi.spyOn(m.card, "_doneSheet");
     const open = vi.spyOn(m.card, "_warnOpen").mockReturnValue();
     const btns = findAll(m.card, ".warn > button:not(.wfold)");
@@ -254,7 +254,7 @@ describe("what a warning opens", () => {
     const m = await house([]);
     m.card.hass = fakeHass(STATES, { entities: { "switch.pump": { device_id: "dev1" } } });
     const win = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
-    const device = vi.spyOn(m.card, "_openDevice").mockReturnValue();
+    const device = vi.spyOn(m.card.device, "open").mockReturnValue();
     const drill = vi.spyOn(m.card, "_drill");
     return { m, win, device, drill, ids: moreInfos(m.card) };
   }

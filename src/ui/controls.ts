@@ -8,7 +8,7 @@
 
 import { html, svg } from "lit";
 import { attr } from "../core/hass.ts";
-import { nonEmpty, or, text, yaml } from "../core/values.ts";
+import { nonEmpty, or, text, yaml, type Yaml } from "../core/values.ts";
 import {
   controlActions,
   controlCorner,
@@ -30,7 +30,7 @@ import {
   targetText,
   type Box,
 } from "../model/controls.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { HeatHistory } from "./heat.ts";
 import { paint } from "./lit.ts";
 import type { ControlFab, OpenPanel } from "./types.ts";
@@ -44,24 +44,28 @@ function reducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-const methods: Pick<
-  HouseView,
-  | "_buildControls"
-  | "_placeControls"
-  | "_ctlItems"
-  | "_runItems"
-  | "_closeCPanel"
-  | "_padFor"
-  | "_panFor"
-  | "_openHeat"
-  | "_ctlCovers"
-  | "_ctlHl"
-  | "_openCPanel"
-> &
-  ThisType<HouseView> = {
-  _buildControls() {
-    this._ctls = [];
-    for (const ctl of this._config.controls) {
+/** The controls in the card's corners, and the panel or heating history open from one of them. */
+export class Controls {
+  readonly #house: HouseView;
+  /** Every control's button, as built. */
+  buttons: ControlFab[] = [];
+  /** The open panel or heating history, if any. */
+  panel: OpenPanel | null = null;
+  #heat: HeatHistory | undefined;
+
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** The heating history, once it has been opened. */
+  get heat(): HeatHistory | undefined {
+    return this.#heat;
+  }
+
+  /** Builds a button for each control in the YAML, and closes the open panel on a tap beside it. */
+  build(): void {
+    this.buttons = [];
+    for (const ctl of this.#house._config.controls) {
       const hist = ctl.type === "history";
       const problem = controlProblem(ctl);
       if (problem === "actions") {
@@ -78,20 +82,20 @@ const methods: Pick<
       fab.className = "cfab";
       fab.setAttribute("aria-label", name || "Actions");
       fab.title = name;
-      this._icon(fab, nonEmpty(ctl.icon) ?? this._ic("button"));
+      this.#house._icon(fab, nonEmpty(ctl.icon) ?? this.#house._ic("button"));
       const c: ControlFab = { ctl, fab };
       fab.addEventListener("click", () => {
-        if (this._cpanel?.c === c) this._closeCPanel();
-        else if (hist) void this._openHeat(c);
-        else this._openCPanel(c);
+        if (this.panel?.c === c) this.close();
+        else if (hist) void this.openHeat(c);
+        else this.open(c);
       });
-      this._ui.appendChild(fab);
-      this._ctls.push(c);
+      this.#house._ui.appendChild(fab);
+      this.buttons.push(c);
     }
-    this._card.addEventListener(
+    this.#house._card.addEventListener(
       "pointerdown",
       (e) => {
-        const open = this._cpanel;
+        const open = this.panel;
         if (!open) return;
         const p = e.composedPath();
         // The heat map's rooms and labels belong to the heating history's panel.
@@ -102,16 +106,17 @@ const methods: Pick<
               n instanceof Element &&
               (n.classList.contains("hlab") || (n.tagName === "polygon" && !!n.closest(".hmap"))),
           );
-        if (!p.includes(open.el) && !p.includes(open.c.fab) && !onMap) this._closeCPanel();
+        if (!p.includes(open.el) && !p.includes(open.c.fab) && !onMap) this.close();
       },
       true,
     );
-  },
+  }
 
-  _placeControls() {
+  /** Shows the open tab's controls, side by side in their corners. */
+  place(): void {
     const used: Record<string, number> = {};
-    for (const c of this._ctls) {
-      const show = controlShown(c.ctl, this._mode);
+    for (const c of this.buttons) {
+      const show = controlShown(c.ctl, this.#house._mode);
       c.fab.hidden = !show;
       if (!show) continue;
       const pos = nonEmpty(c.ctl.position) ?? "bottom-left";
@@ -126,53 +131,54 @@ const methods: Pick<
       } else st.setProperty(h, `calc(12px + ${String(n)} * (100% + 10px))`);
       c.pos = [v, h];
     }
-  },
+  }
 
-  _ctlItems(ctl, side, act, depth = 0) {
-    return controlItems(ctl, side, act, depth);
-  },
-
-  async _runItems(items) {
+  /** Carries out a list of actions in turn, waiting where it says so. */
+  async run(items: readonly unknown[]): Promise<void> {
     for (const step of controlSteps(items)) {
       if (step.kind === "delay") await new Promise((r) => setTimeout(r, step.ms));
-      else this._svc(step.domain, step.service, step.data);
+      else this.#house._svc(step.domain, step.service, step.data);
     }
-  },
+  }
 
-  _closeCPanel() {
-    if (this._cpanel?.heat) {
-      const c = this._cpanel.c;
-      this._cpanel = null;
+  /** Closes the open panel, or the heating history. */
+  close(): void {
+    if (this.panel?.heat) {
+      const c = this.panel.c;
+      this.panel = null;
       c.fab.classList.remove("on");
-      this._heat?.close(true);
+      this.#heat?.close(true);
       return;
     }
-    this._cpanel?.el.remove();
-    this._cpanel?.c.fab.classList.remove("on");
-    this._cpanel = null;
-    this._ctlHl(null);
-    this._panFor();
-  },
+    this.panel?.el.remove();
+    this.panel?.c.fab.classList.remove("on");
+    this.panel = null;
+    this.highlight(null);
+    this.pan();
+  }
 
-  // A panel across the bottom takes the bottom from the house, any other the left side up to its
-  // edge; the house glides into what is left.
-  _padFor(el) {
-    const before = JSON.stringify(this._uiPad);
-    if (!el?.isConnected) this._uiPad = null;
+  /**
+   * Gives the house what a panel leaves of the card: a panel across the bottom takes the bottom,
+   * any other the left side up to its edge, and the house glides into the rest. Without a panel in
+   * the page, the house has it all back.
+   */
+  pad(el: HTMLElement | null): void {
+    const before = JSON.stringify(this.#house._uiPad);
+    if (!el?.isConnected) this.#house._uiPad = null;
     else {
-      const c = this._card.getBoundingClientRect();
+      const c = this.#house._card.getBoundingClientRect();
       const r = el.getBoundingClientRect();
       const full = r.width > c.width * 0.8;
-      this._uiPad = full
+      this.#house._uiPad = full
         ? { left: 0, bottom: Math.max(0, Math.round(c.bottom - r.top + 8)) }
         : { left: Math.max(0, Math.round(r.right - c.left + 8)), bottom: 0 };
     }
-    if (JSON.stringify(this._uiPad) === before) return;
-    const st = this._stage;
+    if (JSON.stringify(this.#house._uiPad) === before) return;
+    const st = this.#house._stage;
     const a = st.getBoundingClientRect();
-    this._layout();
+    this.#house._layout();
     const b = st.getBoundingClientRect();
-    if (a.width && b.width && !this._roomOpen && !reducedMotion())
+    if (a.width && b.width && !this.#house._roomOpen && !reducedMotion())
       st.animate(
         [
           {
@@ -184,16 +190,18 @@ const methods: Pick<
         ],
         { duration: 350, easing: EASE },
       );
-  },
+  }
 
-  // An action panel lies over the house; the house slides, never shrinks, only when something the
-  // panel picks out would be under it.
-  _panFor() {
-    if (!(this._stage instanceof HTMLElement)) return;
-    const st = this._stage;
-    const pn = this._cpanel && !this._cpanel.heat ? this._cpanel.el : null;
+  /**
+   * Slides the house from under the open action panel, which lies over it: never shrinks it, and
+   * slides it only as far as what the panel picks out needs.
+   */
+  pan(): void {
+    if (!(this.#house._stage instanceof HTMLElement)) return;
+    const st = this.#house._stage;
+    const pn = this.panel && !this.panel.heat ? this.panel.el : null;
     let to: [number, number] = [0, 0];
-    if (pn?.isConnected && !this._roomOpen) {
+    if (pn?.isConnected && !this.#house._roomOpen) {
       // Measured with the house in its own place (a slide may be on its way) and the panel as laid
       // out (it pops in scaled).
       const now = getComputedStyle(st).translate.split(" ").map(parseFloat);
@@ -201,14 +209,14 @@ const methods: Pick<
       const y0 = or(now[1], 0);
       const o = pn.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
       const m = 12;
-      const c = this._card.getBoundingClientRect();
+      const c = this.#house._card.getBoundingClientRect();
       const p: Box = {
         l: o.left + pn.offsetLeft - m,
         r: o.left + pn.offsetLeft + pn.offsetWidth + m,
         t: o.top + pn.offsetTop - m,
         b: o.top + pn.offsetTop + pn.offsetHeight + m,
       };
-      const hl = this._coverEls
+      const hl = this.#house.covers.markers
         .filter((x) => x.b.classList.contains("hl"))
         .map((x) => x.b.getBoundingClientRect())
         .filter((r) => r.width)
@@ -219,53 +227,57 @@ const methods: Pick<
     if (st.style.translate === v) return;
     if (!st.style.transform) st.style.transition = reducedMotion() ? "" : `translate .35s ${EASE}`;
     st.style.translate = v;
-  },
+  }
 
-  _openHeat(c) {
-    this._closeCPanel();
-    if (!this._heat) {
-      const heat = new HeatHistory(this);
+  /** Opens the heating history in place of a control's panel. */
+  openHeat(c: ControlFab): Promise<void> {
+    this.close();
+    if (!this.#heat) {
+      const heat = new HeatHistory(this.#house);
       heat.onclose = () => {
-        if (this._cpanel?.heat) {
-          this._cpanel.c.fab.classList.remove("on");
-          this._cpanel = null;
+        if (this.panel?.heat) {
+          this.panel.c.fab.classList.remove("on");
+          this.panel = null;
         }
       };
-      this._heat = heat;
+      this.#heat = heat;
     }
-    this._heat.open(c.ctl);
-    const el = this._heat.el;
+    this.#heat.open(c.ctl);
+    const el = this.#heat.el;
     if (el) {
       const open: OpenPanel = { el, c, heat: true };
-      this._cpanel = open;
+      this.panel = open;
       c.fab.classList.add("on");
     }
     return Promise.resolve();
-  },
+  }
 
-  _ctlCovers(ctl, sd) {
-    return controlCovers(ctl, sd, this._hass?.states ?? {});
-  },
+  /** The curtains a control's side picks out. */
+  targets(ctl: Yaml, sd: string): Set<string> {
+    return controlCovers(ctl, sd, this.#house._hass?.states ?? {});
+  }
 
-  _ctlHl(set) {
-    for (const { c, b, door } of this._coverEls) {
+  /** Picks out the given curtains on the house and dims the others; with none, neither. */
+  highlight(set: Set<string> | null): void {
+    for (const { c, b, door } of this.#house.covers.markers) {
       const on = !!set && [c.entity, c.top, c.bottom].some((id) => id && set.has(id));
       b.classList.toggle("hl", on);
       b.classList.toggle("dim", !!set && set.size > 0 && !on);
       if (door) door.svg.classList.toggle("dim", b.classList.contains("dim"));
     }
-  },
+  }
 
-  _openCPanel(c) {
-    this._closeCPanel();
-    const m = this._m;
+  /** Opens a control's panel: a compass of the house's sides, or a plain list of actions. */
+  open(c: ControlFab): void {
+    this.close();
+    const m = this.#house._m;
     const ctl = c.ctl;
     const targets = yaml(ctl.targets);
     const compass = isCompass(ctl);
     const sides = compass ? Object.keys(targets).filter((k) => k !== "all") : [];
-    const cr = this._card.getBoundingClientRect();
-    const sr = this._stage.getBoundingClientRect();
-    const kind = panelKind(this._compact, cr, sr);
+    const cr = this.#house._card.getBoundingClientRect();
+    const sr = this.#house._stage.getBoundingClientRect();
+    const kind = panelKind(this.#house._compact, cr, sr);
     const pn = document.createElement("div");
     pn.className = `cpanel ${kind}${compass ? "" : " plain"}`;
     if (kind === "pop") {
@@ -286,30 +298,34 @@ const methods: Pick<
     const abtn = controlActions(ctl).map((a) => {
       const b = document.createElement("button");
       b.type = "button";
-      this._icon(b, nonEmpty(a.icon) ?? this._ic("action"), nonEmpty(a.color) ?? undefined);
+      this.#house._icon(
+        b,
+        nonEmpty(a.icon) ?? this.#house._ic("action"),
+        nonEmpty(a.color) ?? undefined,
+      );
       const l = document.createElement("span");
       l.textContent = text(or(a.name, or(a.id, "")));
       b.appendChild(l);
       b.addEventListener("click", () => {
-        const items = this._ctlItems(ctl, side, a);
+        const items = controlItems(ctl, side, a);
         if (!items.length) return;
-        this._ok(b);
+        this.#house._ok(b);
         setTimeout(() => {
-          this._closeCPanel();
+          this.close();
         }, 900);
-        void this._runItems(items);
+        void this.run(items);
       });
       big.appendChild(b);
       return [a, b] as const;
     });
     if (compass) {
-      const ang = (v: readonly number[]): number => this._screenAngle(v);
+      const ang = (v: readonly number[]): number => this.#house._screenAngle(v);
       const [vx0 = 0, vy0 = 0, vx1 = 1, vy1 = 1] = m.view ?? [0, 0, 1, 1];
       const vw = vx1 - vx0;
       const vh = vy1 - vy0;
       const mini = document.createElement("div");
       mini.className = "mini";
-      const sun = this._hass?.states["sun.sun"];
+      const sun = this.#house._hass?.states["sun.sun"];
       const az = Number(attr(sun, "azimuth"));
       const up = sun?.state === "above_horizon";
       paint(
@@ -323,7 +339,7 @@ const methods: Pick<
       mh.style.aspectRatio = `${String(m.width * vw)} / ${String(m.height * vh)}`;
       paint(
         mh,
-        html`<div class="mw" style=${`left:${String((-vx0 / vw) * 100)}%;top:${String((-vy0 / vh) * 100)}%;width:${String(100 / vw)}%;height:${String(100 / vh)}%`}><img src=${this._img(m.day)} alt=""></div>`,
+        html`<div class="mw" style=${`left:${String((-vx0 / vw) * 100)}%;top:${String((-vy0 / vh) * 100)}%;width:${String(100 / vw)}%;height:${String(100 / vh)}%`}><img src=${this.#house._img(m.day)} alt=""></div>`,
       );
       mini.appendChild(mh);
       if (Number.isFinite(az)) {
@@ -350,14 +366,14 @@ const methods: Pick<
         if (sd !== "all") {
           if (vec) arc?.setAttribute("d", sideArc(ang(vec)));
         } else arc?.setAttribute("d", ringArc());
-        const hl = this._ctlCovers(ctl, sd);
-        const n = this._coverEls.filter(({ c: cv }) =>
+        const hl = this.targets(ctl, sd);
+        const n = this.#house.covers.markers.filter(({ c: cv }) =>
           [cv.entity, cv.top, cv.bottom].some((id) => id && hl.has(id)),
         ).length;
         tgt.textContent = targetText(name, sd, n);
-        this._ctlHl(hl);
-        if (this._cpanel?.el === pn) this._panFor();
-        for (const [a, b] of abtn) b.disabled = !this._ctlItems(ctl, sd, a).length;
+        this.highlight(hl);
+        if (this.panel?.el === pn) this.pan();
+        for (const [a, b] of abtn) b.disabled = !controlItems(ctl, sd, a).length;
       };
       for (const d of sides) {
         const vec = sideVector(d);
@@ -390,13 +406,11 @@ const methods: Pick<
     } else {
       tgt.textContent = name;
       pn.append(tgt, big);
-      for (const [a, b] of abtn) b.disabled = !this._ctlItems(ctl, null, a).length;
+      for (const [a, b] of abtn) b.disabled = !controlItems(ctl, null, a).length;
     }
-    this._ui.appendChild(pn);
-    this._cpanel = { el: pn, c };
+    this.#house._ui.appendChild(pn);
+    this.panel = { el: pn, c };
     c.fab.classList.add("on");
-    this._panFor();
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+    this.pan();
+  }
+}

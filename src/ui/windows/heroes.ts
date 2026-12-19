@@ -41,6 +41,7 @@ import {
 } from "../../model/windows.ts";
 import { holdsNow } from "../../model/heat.ts";
 import { paint } from "../lit.ts";
+import { answer, press } from "../press.ts";
 import { levels } from "./blocks.ts";
 import {
   isEnt,
@@ -506,16 +507,17 @@ function timer(c: Ctx, el: HTMLElement, x: TimerHero): Draw {
     go.addEventListener("click", () => {
       const m = st(x.state)?.state;
       send(among(S.run, m) ? C.pause : among(S.pause, m) && B ? "resume" : C.start);
-      card._ok(go);
+      answer(card, go);
     });
-    card._hold(
+    press(
+      card,
       stop,
       () => {
-        card._ok(stop);
+        answer(card, stop);
       },
       () => {
         send(C.stop);
-        card._ok(stop);
+        answer(card, stop);
       },
     );
   }
@@ -810,7 +812,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
       );
       pend = { v, t: Date.now() };
       card._svc("climate", "set_temperature", { entity_id: cl, temperature: v });
-      card._ok(b);
+      answer(card, b);
       c.redraw();
     });
   const holds = (src: HeatSource | null, dflt: boolean): boolean =>
@@ -1015,8 +1017,8 @@ function rooms(c: Ctx, el: HTMLElement, x: RoomsHero): Draw {
           ? card.markers.climates.find((k) => k.it.climate.includes(id))
           : undefined;
       if (m && typeof id === "string" && !m.it.window && m.it.tap_action?.action !== "more-info") {
-        card._drill();
-        void card._openClimate(m.it, String(m.it.climate.indexOf(id)));
+        card.windows.drill();
+        void card.windows.openClimate(m.it, String(m.it.climate.indexOf(id)));
         return;
       }
       card._moreInfo(text(id));

@@ -1,7 +1,7 @@
 /**
- * The card's own windows ("sheets"): opening one, the way back to the window it was opened from,
- * closing it, and the press that answers a tap; and opening a thing's window: one put together in
- * the YAML, a room's climate, a motion sensor, or a thing's history.
+ * The card's own windows: the open window, the way back to the window it was opened from, closing
+ * it; and opening a thing's window: one put together in the YAML, a room's climate, a motion
+ * sensor, or a thing's history.
  *
  * @packageDocumentation
  */
@@ -9,241 +9,202 @@
 import { html, nothing } from "lit";
 import { attrStr } from "../core/hass.ts";
 import { isYaml, listOf, nonEmpty, or, type Yaml } from "../core/values.ts";
+import type { ClimateItem, Item, MotionItem } from "../config/card.ts";
 import { climateWindow, motionId, motionWindow } from "../model/markers.ts";
 import { readWindow } from "../config/windows.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { keepPlace } from "./fit.ts";
 import { paint } from "./lit.ts";
-import * as windows from "./windows.ts";
-
-/** How long a press lasts before it is a hold, in milliseconds. */
-const HOLD_MS = 500;
+import * as drawing from "./windows.ts";
 
 const BACK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>`;
 
-const methods: Pick<
-  HouseView,
-  | "_ok"
-  | "_hold"
-  | "_drill"
-  | "_sheet"
-  | "_keepPlace"
-  | "_closeSheet"
-  | "_openWindow"
-  | "_climateWindow"
-  | "_motionWindow"
-  | "_openMotion"
-  | "_openClimate"
-  | "_openHistory"
-  | "_win"
-> &
-  ThisType<HouseView> = {
-  _ok(el) {
-    // a ripple from where the finger touched, then a short green edge
-    if (!el?.isConnected) return;
-    const r = el.getBoundingClientRect();
-    const p = this._pdown;
-    const at: [number, number] =
-      p &&
-      Date.now() - p.t < 1500 &&
-      p.x >= r.left &&
-      p.x <= r.right &&
-      p.y >= r.top &&
-      p.y <= r.bottom
-        ? [p.x - r.left, p.y - r.top]
-        : [r.width / 2, r.height / 2];
-    if (
-      (el instanceof HTMLElement || el instanceof SVGElement) &&
-      getComputedStyle(el).position === "static"
-    )
-      el.style.position = "relative";
-    const w = document.createElement("span");
-    w.className = "ripw";
-    const d = document.createElement("span");
-    d.className = "rip";
-    const R = Math.hypot(Math.max(at[0], r.width - at[0]), Math.max(at[1], r.height - at[1]));
-    d.style.left = `${String(at[0] - R)}px`;
-    d.style.top = `${String(at[1] - R)}px`;
-    d.style.width = `${String(2 * R)}px`;
-    d.style.height = `${String(2 * R)}px`;
-    w.appendChild(d);
-    el.appendChild(w);
-    el.classList.remove("ok");
-    // the browser must see the class gone before it comes back, or the edge does not light again
-    el.getBoundingClientRect();
-    el.classList.add("ok");
-    setTimeout(() => {
-      w.remove();
-      el.classList.remove("ok");
-    }, 800);
-  },
+/** The card's own windows: one open at a time, with the way back to those it was opened from. */
+export class Windows {
+  readonly #house: HouseView;
+  #el: HTMLElement | null = null;
+  #key: string | null = null;
+  #stack: string[] = [];
+  #renders: (() => void)[] = [];
+  #from: string | null = null;
+  #drawing: typeof drawing | undefined;
 
-  _hold(el, tap, hold) {
-    let t: ReturnType<typeof setTimeout> | undefined;
-    let held = false;
-    let down = false;
-    el.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      down = true;
-      held = false;
-      t = setTimeout(() => {
-        held = true;
-        hold();
-      }, HOLD_MS);
-      // a finger that lifts anywhere ends the press: also when what it went down on was drawn anew
-      // under it, which would otherwise turn the tap into a hold half a second later
-      const end = (): void => {
-        clearTimeout(t);
-        window.removeEventListener("pointerup", end, true);
-        window.removeEventListener("pointercancel", end, true);
-      };
-      window.addEventListener("pointerup", end, true);
-      window.addEventListener("pointercancel", end, true);
-    });
-    el.addEventListener("pointerup", (e) => {
-      clearTimeout(t);
-      if (down && !held) {
-        this._ghost = { t: Date.now(), x: e.clientX, y: e.clientY };
-        tap();
-      }
-      down = false;
-      e.preventDefault();
-    });
-    el.addEventListener("pointerleave", () => {
-      clearTimeout(t);
-      down = false;
-    });
-    el.addEventListener("pointercancel", () => {
-      clearTimeout(t);
-      down = false;
-    });
-    el.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-    });
-  },
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
 
-  _drill() {
-    // the next window keeps the way back to this one
-    this._drillFrom = this._sheetEl ? this._sheetKey : null;
-  },
+  /** The open window, or null. */
+  get el(): HTMLElement | null {
+    return this.#el;
+  }
 
-  _sheet(title, key) {
-    const from = this._drillFrom;
-    const st = this._sheetStack;
-    this._drillFrom = null;
+  /** The open window's key in the address, or null for one that cannot be opened again. */
+  get key(): string | null {
+    return this.#key;
+  }
+
+  /** The keys of the windows the open one was opened from, the last the one it goes back to. */
+  get stack(): readonly string[] {
+    return this.#stack;
+  }
+
+  /** Gives the open window another key, as when it shows another tab, and puts it in the address. */
+  setKey(key: string): void {
+    this.#key = key;
+    this.#house.address.syncSoon();
+  }
+
+  /** The next window opened keeps the way back to the open one. */
+  drill(): void {
+    this.#from = this.#el ? this.#key : null;
+  }
+
+  /** The next window opened has no way back to the open one. */
+  undrill(): void {
+    this.#from = null;
+  }
+
+  /**
+   * Opens a window in place of the open one, and gives its body to fill. A window opened again by
+   * the same key keeps the way back of the one it replaces.
+   */
+  open(title: string, key?: string | null): HTMLElement {
+    const h = this.#house;
+    const from = this.#from;
+    const st = this.#stack;
+    this.#from = null;
     // a second tap on what opened a window opens it again in place
     const stack =
       from && from !== key
         ? [...st, from]
         : st.length > 0 && st[st.length - 1] === key
           ? st.slice(0, -1)
-          : key && key === this._sheetKey
+          : key && key === this.#key
             ? st
             : [];
-    this._closeSheet();
-    this._sheetStack = stack;
-    this._sheetKey = nonEmpty(key);
-    this._navSoon();
+    this.close();
+    this.#stack = stack;
+    this.#key = nonEmpty(key);
+    h.address.syncSoon();
     const sh = document.createElement("div");
     sh.className = "sheet";
     const name = document.createElement("span");
     name.textContent = title;
     const body = document.createElement("div");
     body.className = "body";
-    const back = (): void => {
+    const last = stack[stack.length - 1];
+    const back = (to: string): void => {
       const state: unknown = history.state;
-      if (isYaml(state) && state.hv) {
-        history.back();
-        return;
-      }
-      const last = stack[stack.length - 1];
-      if (last !== undefined) this._openKey(last);
+      if (isYaml(state) && state.hv) history.back();
+      else h.address.open(to);
     };
     paint(
       sh,
-      html`<div class="box"><h3>${stack.length ? html`<button class="bk" type="button" aria-label="Back" @click=${back}>${BACK}</button>` : nothing}${name}<button class="x" type="button" aria-label="Close" @click=${() => {
-        this._closeSheet();
+      html`<div class="box"><h3>${
+        last === undefined
+          ? nothing
+          : html`<button class="bk" type="button" aria-label="Back" @click=${() => {
+              back(last);
+            }}>${BACK}</button>`
+      }${name}<button class="x" type="button" aria-label="Close" @click=${() => {
+        this.close();
       }}>×</button></h3>${body}</div>`,
     );
     sh.addEventListener("pointerdown", (e) => {
-      if (e.target === sh) this._closeSheet();
+      if (e.target === sh) this.close();
     });
-    this._sheetRenders = [];
-    this._sheetRender = () => {
-      const keep = this._keepPlace(sh.querySelector(".box"));
-      this._sheetRenders.forEach((f) => {
-        f();
-      });
-      keep();
-    };
-    this._ui.appendChild(sh);
-    this._sheetEl = sh;
-    this._armIdle();
+    this.#renders = [];
+    h._ui.appendChild(sh);
+    this.#el = sh;
+    h._armIdle();
     return body;
-  },
+  }
 
-  _keepPlace(box) {
-    return keepPlace(() => box);
-  },
+  /** Draws the open window again, where it is scrolled to staying in sight. */
+  redraw(): void {
+    const box = this.#el?.querySelector(".box");
+    if (!box) return;
+    const keep = keepPlace(() => box);
+    this.#renders.forEach((f) => {
+      f();
+    });
+    keep();
+  }
 
-  _closeSheet() {
-    if (this._sheetEl) this._navSoon();
-    this._sheetEl?.remove();
-    this._sheetEl = null;
-    this._sheetKey = null;
-    this._sheetStack = [];
-    this._sheetRender = null;
-    this._sheetRenders = [];
+  /** Adds a drawing of the open window's, done again on each redraw until it closes. */
+  onRedraw(draw: () => void): void {
+    this.#renders.push(draw);
+  }
+
+  /** Closes the open window, and forgets the way back. */
+  close(): void {
+    const h = this.#house;
+    if (this.#el) h.address.syncSoon();
+    this.#el?.remove();
+    this.#el = null;
+    this.#key = null;
+    this.#stack = [];
+    this.#renders = [];
     // it can close before the card is first built
-    (this._card as HTMLElement | undefined)?.classList.remove("dim-sheet");
-  },
+    if ("_card" in h) h._card.classList.remove("dim-sheet");
+  }
 
-  async _openWindow(name, entityId, tab) {
-    const w = Object.hasOwn(this._config.windows, name) ? this._config.windows[name] : undefined;
-    (await this._win()).openWindow(this, name, w, entityId, {
+  /** The module that draws a window's content, with the charger's and the cars' parts in it. */
+  content(): Promise<typeof drawing> {
+    if (!this.#drawing) {
+      this.#drawing = drawing;
+      drawing.registerParts(this.#house.ev.parts());
+    }
+    return Promise.resolve(this.#drawing);
+  }
+
+  /** Opens a window of `windows:` by its name, on a tab; Home Assistant's dialog where there is none. */
+  async openNamed(name: string, entityId?: string | null, tab?: string): Promise<void> {
+    const h = this.#house;
+    const w = Object.hasOwn(h._config.windows, name) ? h._config.windows[name] : undefined;
+    (await this.content()).openWindow(h, name, w, entityId, {
       ...(tab === undefined ? {} : { tab }),
     });
-  },
+  }
 
-  _climateWindow(it) {
-    return readWindow(climateWindow(it, this._hass, this.markers.name(it)));
-  },
-
-  _motionWindow(mo) {
-    return readWindow(motionWindow(mo, this._hass, this.markers.name(mo)));
-  },
-
-  async _openMotion(mo) {
+  /** Opens a motion sensor's window: the one its `window:` names, or the card's own. */
+  async openMotion(mo: MotionItem): Promise<void> {
     const id = motionId(mo);
     if (!id) return;
     if (mo.window) {
-      await this._openWindow(mo.window, id);
+      await this.openNamed(mo.window, id);
       return;
     }
-    (await this._win()).openWindow(this, id, this._motionWindow(mo), id, {
-      key: () => `motion:${id}`,
-    });
-  },
+    const h = this.#house;
+    const w = readWindow(motionWindow(mo, h._hass, h.markers.name(mo)));
+    (await this.content()).openWindow(h, id, w, id, { key: () => `motion:${id}` });
+  }
 
-  async _openClimate(it, tab) {
+  /** Opens a climate's window, on a tab: the one its `window:` names, or the card's own. */
+  async openClimate(it: ClimateItem, tab?: string): Promise<void> {
     const id = or(it.climate[0], it.temperature[0]);
     if (it.window) {
-      await this._openWindow(it.window, id);
+      await this.openNamed(it.window, id);
       return;
     }
-    (await this._win()).openWindow(this, id ?? "", this._climateWindow(it), id, {
+    const h = this.#house;
+    const w = readWindow(climateWindow(it, h._hass, h.markers.name(it)));
+    (await this.content()).openWindow(h, id ?? "", w, id, {
       ...(tab === undefined ? {} : { tab }),
       key: (k: string | null | undefined) =>
         `climate:${String(id)}${k != null && it.climate.length > 1 ? ":" + k : ""}`,
     });
-  },
+  }
 
-  // On a marker: its on and off (not for what must not be turned off), its readings over the last
-  // day shaded while it was on, then all its device's values.
-  async _openHistory(entityId, it, readOnly) {
-    const name = or(or(it.name, attrStr(this._hass?.states[entityId], "friendly_name")), entityId);
-    const h = it.history;
-    const o: Yaml = isYaml(h) ? h : { entities: h };
+  /**
+   * Opens a marker's history: its on and off (not for what must not be turned off), its readings
+   * over the last day shaded while it was on, then all its device's values.
+   */
+  async openHistory(entityId: string, it: Partial<Item>, readOnly: boolean): Promise<void> {
+    const h = this.#house;
+    const name = or(or(it.name, attrStr(h._hass?.states[entityId], "friendly_name")), entityId);
+    const hist = it.history;
+    const o: Yaml = isYaml(hist) ? hist : { entities: hist };
     // What must stay on shows when it was off, in red, listed.
     const shade = readOnly
       ? { entity: entityId, is: "off", label: "Off", color: "#ff8a7a59", list: true }
@@ -262,18 +223,8 @@ const methods: Pick<
         { type: "device", entity: entityId, read_only: readOnly },
       ],
     });
-    (await this._win()).openWindow(this, `history:${entityId}`, w, entityId, {
+    (await this.content()).openWindow(h, `history:${entityId}`, w, entityId, {
       key: () => `history:${entityId}`,
     });
-  },
-
-  _win() {
-    if (!this._winMod) {
-      this._winMod = windows;
-      windows.registerParts(this.ev.parts());
-    }
-    return Promise.resolve(this._winMod);
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

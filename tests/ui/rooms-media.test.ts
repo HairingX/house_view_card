@@ -48,7 +48,7 @@ async function open(
 }> {
   const m = await mountRooms(CONFIG, { ...STATES, ...MEDIA, ...states });
   m.card.media.open(sheet);
-  const body = m.card._sheetEl?.querySelector<HTMLElement>(".body");
+  const body = m.card.windows.el?.querySelector<HTMLElement>(".body");
   if (!body) throw new Error("no window");
   return {
     card: m.card,
@@ -98,13 +98,13 @@ describe("the media window", () => {
     const { card } = await mountRooms();
     card.media.open(undefined);
     card.media.open({ tv: "media_player.tv" });
-    expect(card._sheetEl).toBeNull();
+    expect(card.windows.el).toBeNull();
   });
 
   it("shows the receiver's inputs, the one in use, its volume, sound mode and power", async () => {
     const { card, body } = await open();
-    expect(card._sheetEl?.querySelector(".box")?.classList.contains("media")).toBe(true);
-    expect(card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Living room");
+    expect(card.windows.el?.querySelector(".box")?.classList.contains("media")).toBe(true);
+    expect(card.windows.el?.querySelector("h3 span")?.textContent).toBe("Living room");
     expect(q(body, ".mx-off").hidden).toBe(true);
     expect(inputs(body).map((b) => b.textContent)).toEqual(["TV", "Radio", "Stream", "HDMI 4"]);
     expect(input(body, "TV").classList.contains("cur")).toBe(true);
@@ -134,19 +134,19 @@ describe("the media window", () => {
 
   it("is named by the open room, else by the receiver, else Media", async () => {
     const named = await open({ receiver: "media_player.receiver" });
-    expect(named.card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Receiver");
-    named.card._closeSheet();
+    expect(named.card.windows.el?.querySelector("h3 span")?.textContent).toBe("Receiver");
+    named.card.windows.close();
     const kitchen = named.card.rooms.list?.find((r) => r.id === "kitchen");
     if (!kitchen) throw new Error("no kitchen");
     named.card.rooms.open(kitchen, true);
     named.card.media.open({ receiver: "media_player.receiver" });
-    expect(named.card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Kitchen");
+    expect(named.card.windows.el?.querySelector("h3 span")?.textContent).toBe("Kitchen");
     document.body.textContent = "";
     const bare = await open(
       { receiver: "media_player.receiver" },
       { "media_player.receiver": "on" },
     );
-    expect(bare.card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Media");
+    expect(bare.card.windows.el?.querySelector("h3 span")?.textContent).toBe("Media");
     expect(q(bare.body, ".mx-h").hidden).toBe(true);
     expect(q(bare.body, ".mx-row").hidden).toBe(true);
     expect(q(bare.body, ".vv").textContent).toBe("–");
@@ -158,7 +158,7 @@ describe("the media window, drawn into a body without a heading", () => {
   it("still draws the inputs", async () => {
     const { card } = await mountRooms(CONFIG, { ...STATES, ...MEDIA });
     const body = document.createElement("div");
-    vi.spyOn(card, "_sheet").mockReturnValue(body);
+    vi.spyOn(card.windows, "open").mockReturnValue(body);
     card.media.open(SHEET);
     expect(inputs(body).map((b) => b.textContent)).toEqual(["TV", "Radio", "Stream", "HDMI 4"]);
   });
@@ -324,7 +324,7 @@ describe("a receiver that does not answer", () => {
   it("is down where Home Assistant does not know it", async () => {
     const { card, body } = await open({ ...SHEET, receiver: "media_player.gone" });
     expect(q(body, ".mx-off").hidden).toBe(false);
-    expect(card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Living room");
+    expect(card.windows.el?.querySelector("h3 span")?.textContent).toBe("Living room");
   });
 });
 

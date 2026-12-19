@@ -15,6 +15,7 @@
 import { html } from "lit";
 import { list, nonEmpty, str, yaml } from "../core/values.ts";
 import type { HouseView } from "./card.ts";
+import { answer } from "./press.ts";
 import { paint } from "./lit.ts";
 
 const KEEP = 200;
@@ -25,8 +26,8 @@ const WAIT = 800;
 const EFFECTS: readonly (readonly [(card: HouseView) => object, string, string])[] = [
   [(c) => c, "_svc", "service"],
   [(c) => c, "_moreInfo", "HA dialog"],
-  [(c) => c, "_sheet", "window"],
-  [(c) => c, "_closeSheet", "window closed"],
+  [(c) => c.windows, "open", "window"],
+  [(c) => c.windows, "close", "window closed"],
   [(c) => c, "_pickMode", "tab"],
   [(c) => c.controls, "open", "panel"],
   [(c) => c.controls, "close", "panel closed"],
@@ -34,7 +35,7 @@ const EFFECTS: readonly (readonly [(card: HouseView) => object, string, string])
   [(c) => c.rooms, "open", "room"],
   [(c) => c.rooms, "close", "room closed"],
   [(c) => c.cameras, "max", "camera"],
-  [(c) => c, "_openMotion", "motion window"],
+  [(c) => c.windows, "openMotion", "motion window"],
 ];
 
 const STYLE = `
@@ -156,7 +157,7 @@ export class TapLog {
       if (typeof f !== "function") continue;
       Reflect.set(owner, m, (...a: unknown[]) => {
         // Only the outermost: opening a window closes the one before.
-        if (!this.depth) this.effect(what, TapLog.detail(m, a));
+        if (!this.depth) this.effect(what, TapLog.detail(what, a));
         this.depth += 1;
         try {
           const r: unknown = Reflect.apply(f, owner, a);
@@ -230,13 +231,13 @@ export class TapLog {
     card._ui.appendChild(btn);
   }
 
-  /** What a call of the card's did, in words. */
-  static detail(m: string, a: readonly unknown[]): string {
-    if (m === "_svc") {
+  /** What came of an effect of the card's, in words: a service and its entities, the entity of a dialog, a window's title. */
+  static detail(what: string, a: readonly unknown[]): string {
+    if (what === "service") {
       const ids = yaml(a[2]).entity_id;
       return `${String(a[0])}.${String(a[1])} ${(ids ? list(ids) : []).map(String).join(", ")}`;
     }
-    return m === "_moreInfo" || m === "_sheet" ? String(a[0]) : "";
+    return what === "HA dialog" || what === "window" ? String(a[0]) : "";
   }
 
   /** What an element is, in words: its control's tag, classes and label. */
@@ -458,7 +459,7 @@ export class TapLog {
   /** Opens the list in a window of the card's. */
   open(): void {
     this.depth = 1;
-    const body = this.card._sheet("Tap log", "taplog");
+    const body = this.card.windows.open("Tap log", "taplog");
     this.depth = 0;
     const render = () => {
       if (!body.isConnected) {
@@ -485,7 +486,7 @@ export class TapLog {
           message: "```\n" + this.text() + "\n```",
           notification_id: "house_view_card_tap_log",
         });
-        this.card._ok(send);
+        answer(this.card, send);
       });
       body.querySelector("[data-a=clear]")?.addEventListener("click", () => {
         this.taps = [];

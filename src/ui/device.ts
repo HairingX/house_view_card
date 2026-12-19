@@ -19,6 +19,7 @@ import {
   showsSince,
 } from "../model/device.ts";
 import type { HouseView } from "./card.ts";
+import { answer, press } from "./press.ts";
 import { paint } from "./lit.ts";
 import type { StateIcon } from "./types.ts";
 
@@ -57,7 +58,7 @@ export class Device {
       return;
     }
     const dn = or(or(d.name_by_user, d.name), "");
-    const body = house._sheet(or(dn, entityId), `device:${entityId}`);
+    const body = house.windows.open(or(dn, entityId), `device:${entityId}`);
     const g = document.createElement("div");
     g.className = "devl";
     body.appendChild(g);
@@ -101,7 +102,8 @@ export class Device {
       const act = deviceAction(id);
       if (ro) {
         if (["sensor", "binary_sensor"].includes(dom))
-          house._hold(
+          press(
+            house,
             b,
             () => {
               house._moreInfo(id);
@@ -123,7 +125,7 @@ export class Device {
       const run = (): void => {
         // Home Assistant cannot reach it: nothing to run.
         if (house._hass?.states[id]?.state === "unavailable") return;
-        house._ok(b);
+        answer(house, b);
         house._svc(
           act === "toggle" ? "homeassistant" : dom,
           act === "toggle" ? "toggle" : "press",
@@ -133,7 +135,8 @@ export class Device {
         );
       };
       if (risky) b.classList.add("risky");
-      house._hold(
+      press(
+        house,
         b,
         () => {
           if (!act || risky) house._moreInfo(id);
@@ -166,7 +169,7 @@ export class Device {
         if (v.textContent !== t) v.textContent = t;
       }
     };
-    house._sheetRenders.push(draw);
+    house.windows.onRedraw(draw);
     draw();
   }
 

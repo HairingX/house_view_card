@@ -455,7 +455,7 @@ describe("the lamps block", () => {
       REGISTRIES,
       ROOMS_MANIFEST,
     );
-    await card._openWindow("w", undefined);
+    await card.windows.openNamed("w", undefined);
     await settle();
     const root = card.shadowRoot;
     const si = root?.querySelector(".lmpi ha-state-icon") as
@@ -670,7 +670,7 @@ describe("the device block", () => {
       { "sensor.a": "1", "sensor.b": "2" },
     );
     const dev = vi.spyOn(w.card.device, "open").mockImplementation(() => undefined);
-    const drill = vi.spyOn(w.card, "_drill");
+    const drill = vi.spyOn(w.card.windows, "drill");
     const bs = w.all(".wb .c3list .cr");
     expect(bs.map((b) => b.querySelector(".crl")?.textContent)).toEqual([
       "All values",

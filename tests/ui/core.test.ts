@@ -227,7 +227,7 @@ describe("loading the configuration", () => {
       { "/local/m.json": MANIFEST },
     );
     const old = houseOf(card);
-    const off = vi.spyOn(window, "removeEventListener");
+    const pop = vi.spyOn(old.address, "onPop");
     card.setConfig({
       tabs: [{ id: "b", name: "B", items: [] }],
       background: { manifest: "/local/m.json" },
@@ -238,7 +238,8 @@ describe("loading the configuration", () => {
     expect(now._config.tabs.map((t) => t.id)).toEqual(["b"]);
     expect(now.isConnected).toBe(true);
     expect(old.isConnected).toBe(false);
-    expect(off).toHaveBeenCalledWith("popstate", old._onPop, false);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(pop).not.toHaveBeenCalled();
   });
 
   it("asks for the whole width of the dashboard and eight rows", () => {
@@ -352,7 +353,7 @@ describe("the element", () => {
       return 0;
     });
     const fit = vi.spyOn(card, "_fitHeight");
-    const fromUrl = vi.spyOn(card, "_fromUrl");
+    const fromUrl = vi.spyOn(card.address, "follow");
     card._sf = new ScreenFit(card._card, 240);
     const stop = vi.spyOn(card._sf, "stop");
     card.remove();
@@ -417,8 +418,7 @@ describe("what it watches", () => {
   it("redraws the room's panel and an open window on any other change", async () => {
     const { card } = await mount({ tabs: ONE });
     const panel = vi.spyOn(card.rooms.panel, "render").mockImplementation(() => undefined);
-    const sheet = vi.fn();
-    card._sheetRender = sheet;
+    const sheet = vi.spyOn(card.windows, "redraw");
     card.rooms.current = { id: "x" } as unknown as NonNullable<HouseView["rooms"]["current"]>;
     const h = card._hass;
     if (!h) throw new Error("no hass");

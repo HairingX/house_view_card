@@ -11,6 +11,7 @@ import { attr, type HassEntity } from "../core/hass.ts";
 import { nonEmpty, str, strings, yaml, type Yaml } from "../core/values.ts";
 import { mediaSources } from "../model/media.ts";
 import type { HouseView } from "./card.ts";
+import { answer } from "./press.ts";
 import { paint } from "./lit.ts";
 
 function make<K extends keyof HTMLElementTagNameMap>(
@@ -43,7 +44,7 @@ export class Media {
     const tv = str(m.tv);
     const st = (id: string | undefined): HassEntity | undefined =>
       id === undefined ? undefined : h._hass?.states[id];
-    const body = h._sheet("");
+    const body = h.windows.open("");
     const box = body.parentElement;
     box?.classList.add("media");
     const title = box?.querySelector("h3 span") ?? document.createElement("span");
@@ -93,7 +94,7 @@ export class Media {
     let pend: { src: string; t: number } | null = null;
     let key = "";
     const pick = (src: string, el: HTMLElement): void => {
-      h._ok(el);
+      answer(h, el);
       const off = st(R)?.state === "off";
       on(R);
       if (tv) on(tv);
@@ -220,7 +221,7 @@ export class Media {
           b.disabled = s.state === "unavailable";
           b.append(icon(h.icons.of("power")), ` ${label}`);
           b.addEventListener("click", () => {
-            h._ok(b);
+            answer(h, b);
             svc(isOn ? "turn_off" : "turn_on", { entity_id: id });
           });
           pow.appendChild(b);
@@ -229,7 +230,7 @@ export class Media {
         pw(R, "Receiver");
         const all = make("button", { type: "button", class: "alloff" }, "All off");
         all.addEventListener("click", () => {
-          h._ok(all);
+          answer(h, all);
           svc("turn_off", { entity_id: tv ? [R, tv] : [R] });
         });
         pow.appendChild(all);
@@ -289,7 +290,7 @@ export class Media {
         }
       }
     };
-    h._sheetRenders.push(draw);
+    h.windows.onRedraw(draw);
     draw();
   }
 }

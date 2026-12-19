@@ -12,7 +12,7 @@
  */
 
 import { isYaml, num } from "../core/values.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
 
 /** The address's key for the open room. */
 export const ROOM = "hv-room";
@@ -25,37 +25,50 @@ function built(card: HouseView): boolean {
   return "_card" in card;
 }
 
-type Methods = Pick<
-  HouseView,
-  "_navParse" | "_navSoon" | "_syncNav" | "_onPop" | "_onNavigate" | "_fromUrl" | "_openKey"
->;
+/** Where one is in the house, the open room and the open window, as part of the address. */
+export class Address {
+  readonly #house: HouseView;
+  #queued = false;
+  #going = false;
+  #again = false;
+  #skip: string | null = null;
 
-const methods: Methods & ThisType<HouseView> = {
-  _navParse() {
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** The room and the window the address names. */
+  #parse(): { room: string | null; window: string | null } {
     const p = new URLSearchParams(location.hash.slice(1));
-    return { room: p.get(ROOM), sheet: p.get(WINDOW) };
-  },
+    return { room: p.get(ROOM), window: p.get(WINDOW) };
+  }
 
-  // the steps of one tap become one
-  _navSoon() {
-    if (this._navQ) return;
-    this._navQ = true;
+  /** Puts the open room and window in the address once the steps of this tap are done. */
+  syncSoon(): void {
+    // the steps of one tap become one
+    if (this.#queued) return;
+    this.#queued = true;
     queueMicrotask(() => {
-      this._navQ = false;
-      this._syncNav();
+      this.#queued = false;
+      this.sync();
     });
-  },
+  }
 
-  _syncNav() {
-    if (!built(this) || !this.isConnected) return;
+  /**
+   * Puts the open room and window in the address: a step of the browser's history for each one
+   * deeper, and back through the steps this card added for each one out.
+   */
+  sync(): void {
+    const h = this.#house;
+    if (!built(h) || !h.isConnected) return;
     // history.go() lands later: one more step meanwhile would count from where that starts, and
     // the two together could go back past what this card added, out of the dashboard
-    if (this._navGoing) {
-      this._navAgain = true;
+    if (this.#going) {
+      this.#again = true;
       return;
     }
-    const room = this.rooms.current?.id ?? null;
-    const sheet = this._sheetEl ? this._sheetKey : null;
+    const room = h.rooms.current?.id ?? null;
+    const sheet = h.windows.el ? h.windows.key : null;
     // the address may hold more than this card's part: another card's, or the browser's own
     const p = new URLSearchParams(location.hash.slice(1));
     p.delete(ROOM);
@@ -68,11 +81,11 @@ const methods: Methods & ThisType<HouseView> = {
     const hs: unknown = history.state;
     const ours = isYaml(hs) && !!hs.hv;
     const d = ours ? (num(hs.hvN) ?? 0) : 0;
-    const d2 = (room ? 1 : 0) + (sheet ? 1 + this._sheetStack.length : 0);
+    const d2 = (room ? 1 : 0) + (sheet ? 1 + h.windows.stack.length : 0);
     if (ours && d2 < d) {
       // out of what this card opened: the steps it added are taken back
-      this._popSkip = url;
-      this._navGoing = true;
+      this.#skip = url;
+      this.#going = true;
       history.go(d2 - d);
       return;
     }
@@ -82,107 +95,111 @@ const methods: Methods & ThisType<HouseView> = {
     }
     // another room or window at the same depth, or under a dialog of Home Assistant's
     history.replaceState(ours ? { hv: 1, hvN: d2 } : hs, "", url);
-  },
+  }
 
-  _onPop() {
-    const u = this._popSkip;
+  /** Follows the browser's back and forward buttons, or lands where this card's way back went. */
+  onPop(): void {
+    const u = this.#skip;
     if (u) {
-      this._popSkip = null;
-      this._navGoing = false;
+      this.#skip = null;
+      this.#going = false;
       if (location.href !== u) history.replaceState(history.state, "", u);
-      if (this._navAgain) {
-        this._navAgain = false;
-        this._syncNav();
+      if (this.#again) {
+        this.#again = false;
+        this.sync();
       }
       return;
     }
-    this._fromUrl(false);
-  },
+    this.follow(false);
+  }
 
-  // Home Assistant's own navigation (a link, a notification's tap) sets a new address with no
-  // popstate: on this dashboard's own page, the room and the window in it open
-  _onNavigate() {
-    if (location.pathname === this._page && !this._navGoing) this._fromUrl(false);
-  },
+  /** Follows Home Assistant's own navigation, on this dashboard's own page. */
+  onNavigate(): void {
+    // a link or a notification's tap sets a new address with no popstate
+    if (location.pathname === this.#house._page && !this.#going) this.follow(false);
+  }
 
-  _fromUrl(quiet) {
-    if (!this.rooms.list || !built(this)) return;
-    const { room: id, sheet } = this._navParse();
-    const r = id ? this.rooms.list.find((x) => x.id === id) : undefined;
-    if (r && this.rooms.current !== r) {
-      this._closeSheet();
-      this.controls.close();
-      if (this.rooms.current) this.rooms.close();
-      this.rooms.open(r, quiet);
-    } else if (!r && this.rooms.current) {
-      this._closeSheet();
-      this.rooms.leave();
+  /** Opens the room and the window the address names, and closes those it does not. */
+  follow(quiet: boolean): void {
+    const h = this.#house;
+    if (!h.rooms.list || !built(h)) return;
+    const { room: id, window: sheet } = this.#parse();
+    const r = id ? h.rooms.list.find((x) => x.id === id) : undefined;
+    if (r && h.rooms.current !== r) {
+      h.windows.close();
+      h.controls.close();
+      if (h.rooms.current) h.rooms.close();
+      h.rooms.open(r, quiet);
+    } else if (!r && h.rooms.current) {
+      h.windows.close();
+      h.rooms.leave();
     }
-    if (sheet && sheet !== (this._sheetEl ? this._sheetKey : null)) this._openKey(sheet);
-    else if (!sheet && this._sheetEl && this._sheetKey) this._closeSheet();
-  },
+    const open = h.windows.el ? h.windows.key : null;
+    if (sheet && sheet !== open) this.open(sheet);
+    else if (!sheet && h.windows.el && h.windows.key) h.windows.close();
+  }
 
-  _openKey(k) {
+  /** Opens the window a key of the address names; a key it cannot open opens nothing. */
+  open(k: string): void {
+    const h = this.#house;
     const i = k.indexOf(":");
     const t = i < 0 ? k : k.slice(0, i);
     const a = i < 0 ? "" : k.slice(i + 1);
     if (t === "window") {
       const j = a.indexOf(":");
       const w = j < 0 ? a : a.slice(0, j);
-      if (this._config.windows[w]) {
-        void this._openWindow(w, null, j < 0 ? undefined : a.slice(j + 1));
+      if (h._config.windows[w]) {
+        void h.windows.openNamed(w, null, j < 0 ? undefined : a.slice(j + 1));
         return;
       }
     }
-    if (t === "ev" && this._config.ev) {
-      void this.ev.sheet(a === "charger" ? a : +a);
+    if (t === "ev" && h._config.ev) {
+      void h.ev.sheet(a === "charger" ? a : +a);
       return;
     }
-    if (t === "device" && this._hass?.states[a]) {
-      this.device.open(a);
+    if (t === "device" && h._hass?.states[a]) {
+      h.device.open(a);
       return;
     }
-    if (t === "history" && this._hass?.states[a]) {
-      const it = this.markers.itemOf(a);
-      if (it?.history) void this._openHistory(a, it, it.tap_action?.action === "turn-on");
-      else this.device.open(a);
+    if (t === "history" && h._hass?.states[a]) {
+      const it = h.markers.itemOf(a);
+      if (it?.history) void h.windows.openHistory(a, it, it.tap_action?.action === "turn-on");
+      else h.device.open(a);
       return;
     }
     if (t === "motion") {
-      const m = this.markers.motions.find((x) =>
+      const m = h.markers.motions.find((x) =>
         [x.mo.occupancy, ...x.mo.sensors.map((y) => y.entity)].includes(a),
       );
       if (m) {
-        void this._openMotion(m.mo);
+        void h.windows.openMotion(m.mo);
         return;
       }
     }
     if (t === "climate") {
       const [id, tb] = a.split(":");
-      const m = this.markers.climates.find(
+      const m = h.markers.climates.find(
         (x) => x.it.climate[0] === id || x.it.temperature[0] === id,
       );
       if (m) {
-        void this._openClimate(m.it, tb);
+        void h.windows.openClimate(m.it, tb);
         return;
       }
     }
     if (t === "scenes") {
-      const r = this.covers.chips.find((x) => x.id === a);
+      const r = h.covers.chips.find((x) => x.id === a);
       if (r) {
-        this.covers.sceneSheet(r);
+        h.covers.sceneSheet(r);
         return;
       }
     }
     if (t === "lights") {
-      const r = this.rooms.list?.find((x) => x.id === a);
+      const r = h.rooms.list?.find((x) => x.id === a);
       if (r) {
-        void this.rooms.openLights(r);
+        void h.rooms.openLights(r);
         return;
       }
     }
-    if (t === "warnings" && this.warnings.list.length) this.warnings.sheet();
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+    if (t === "warnings" && h.warnings.list.length) h.warnings.sheet();
+  }
+}

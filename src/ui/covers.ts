@@ -33,6 +33,7 @@ import {
 } from "../model/covers.ts";
 import { controlItems } from "../model/controls.ts";
 import type { HouseView } from "./card.ts";
+import { answer, press } from "./press.ts";
 import { HV, SVGNS } from "./glyphs.ts";
 import { paint } from "./lit.ts";
 import type { CoverMarker, CurtainPart, Own, RoomChip } from "./types.ts";
@@ -106,14 +107,15 @@ export class Covers {
     b.className += " cov" + (c.kind === "window" ? " win" : "");
     this.#house._at(b, c.at, c.compact_at);
     // a protected one (a window) opens only from its window, with a long press there
-    this.#house._hold(
+    press(
+      this.#house,
       b,
       () => {
         if (c.protect) {
           this.sheet(c, this.room(str(c.cover_room)));
           return;
         }
-        this.#house._ok(b);
+        answer(this.#house, b);
         this.toggle(c);
       },
       () => {
@@ -181,7 +183,8 @@ export class Covers {
     const ch = own(document.createElement("div"));
     ch.className += " croom";
     this.#house._at(ch, at, phone);
-    this.#house._hold(
+    press(
+      this.#house,
       ch,
       () => {
         this.sceneSheet(r);
@@ -234,7 +237,7 @@ export class Covers {
   /** Opens a room's window of scenes and curtains. */
   sceneSheet(r: RoomChip): void {
     // the favorite scenes, every curtain in the room, the protected ones apart, all scenes folded
-    const body = this.#house._sheet(r.name, `scenes:${r.id}`);
+    const body = this.#house.windows.open(r.name, `scenes:${r.id}`);
     const sub = el("span", "sub");
     body.parentElement?.querySelector("h3 span")?.appendChild(sub);
     const favs = this.favorites(r);
@@ -250,7 +253,7 @@ export class Covers {
         l.textContent = nonEmpty(fv.name) ?? (scene ? this.sceneName(scene, r) : "Scene");
         b.appendChild(l);
         b.addEventListener("click", () => {
-          this.#house._ok(b);
+          answer(this.#house, b);
           if (scene) this.scene(scene);
           if (fv.items)
             void this.#house.controls.run(controlItems({}, null, { items: fv.items, do: fv.do }));
@@ -258,7 +261,7 @@ export class Covers {
         g.appendChild(b);
         return { scene, b };
       });
-      this.#house._sheetRenders.push(() => {
+      this.#house.windows.onRedraw(() => {
         const cur = this.lastScene(r);
         for (const { scene, b } of btns) b.classList.toggle("cur", !!scene && scene === cur);
       });
@@ -278,18 +281,18 @@ export class Covers {
       for (const id of all) {
         const b = button(this.sceneName(id, r));
         b.addEventListener("click", () => {
-          this.#house._ok(b);
+          answer(this.#house, b);
           this.scene(id);
         });
         g.appendChild(b);
       }
       body.appendChild(d);
     }
-    this.#house._sheetRenders.push(() => {
+    this.#house.windows.onRedraw(() => {
       const t = this.roomState(r);
       sub.textContent = t && t !== r.name ? "· " + t : "";
     });
-    this.#house._sheetRender?.();
+    this.#house.windows.redraw();
   }
 
   /** A room's favourite scenes and actions. */
@@ -310,13 +313,13 @@ export class Covers {
       const doors = this.items.filter(
         (x) => x.kind === "garage" && (nonEmpty(x.group) ?? "") === (nonEmpty(c.group) ?? ""),
       );
-      this.skyControls(this.#house._sheet(nonEmpty(c.group_name) ?? "Garage doors"), doors);
-      this.#house._sheetRender?.();
+      this.skyControls(this.#house.windows.open(nonEmpty(c.group_name) ?? "Garage doors"), doors);
+      this.#house.windows.redraw();
       return;
     }
     const id = nonEmpty(c.entity) ?? c.top;
     const name = nonEmpty(c.name) ?? curtainName(states, id, id ?? "");
-    const body = this.#house._sheet(name);
+    const body = this.#house.windows.open(name);
     if (c.protect) this.skyControls(body, [c]);
     else this.winControls(body, [c]);
     const chip = r ? this.chips.find((x) => x === r) : undefined;
@@ -327,7 +330,7 @@ export class Covers {
       });
       body.appendChild(b);
     }
-    this.#house._sheetRender?.();
+    this.#house.windows.redraw();
   }
 
   /** Adds the controls of roof windows, roof shades and garage doors: Close, Stop, and Open held. */
@@ -350,12 +353,12 @@ export class Covers {
       );
       const close = button("Close");
       close.addEventListener("click", () => {
-        this.#house._ok(close);
+        answer(this.#house, close);
         this.#house._svc("cover", "close_cover", { entity_id: c.entity });
       });
       const stop = button("Stop");
       stop.addEventListener("click", () => {
-        this.#house._ok(stop);
+        answer(this.#house, stop);
         this.#house._svc("cover", "stop_cover", { entity_id: c.entity });
       });
       const open = document.createElement("button");
@@ -372,7 +375,7 @@ export class Covers {
         open.classList.add("holding");
         tm = setTimeout(() => {
           end();
-          this.#house._ok(open);
+          answer(this.#house, open);
           this.#house._svc("cover", "open_cover", { entity_id: c.entity });
         }, OPEN_HOLD_MS);
       });
@@ -392,7 +395,7 @@ export class Covers {
         if (sn.textContent !== since) sn.textContent = since;
       };
     });
-    this.#house._sheetRenders.push(() => {
+    this.#house.windows.onRedraw(() => {
       parts.forEach((p) => {
         p();
       });
@@ -771,7 +774,7 @@ export class Covers {
       draw();
       return me.sync;
     });
-    this.#house._sheetRenders.push(() => {
+    this.#house.windows.onRedraw(() => {
       syncs.forEach((s) => {
         s();
       });
@@ -810,7 +813,7 @@ export class Covers {
       }
       b.title = this.#house.markers.name(c);
     }
-    this.#house._sheetRender?.();
+    this.#house.windows.redraw();
   }
 }
 

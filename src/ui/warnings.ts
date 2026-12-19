@@ -20,6 +20,7 @@ import {
   type Warning,
 } from "../model/warnings.ts";
 import type { HouseView } from "./card.ts";
+import { answer } from "./press.ts";
 import { keepPlace } from "./fit.ts";
 import { add, paint } from "./lit.ts";
 
@@ -149,22 +150,22 @@ export class Warnings {
       return;
     }
     if (w.window) {
-      h._drill();
-      void h._openWindow(w.window, id);
+      h.windows.drill();
+      void h.windows.openNamed(w.window, id);
       return;
     }
     if (!dev || !id) {
       h._moreInfo(id);
       return;
     }
-    h._drill();
+    h.windows.drill();
     h.device.open(id);
   }
 
   /** Opens the window of a warning with a done switch: mark it done, or undo that. */
   done(w: Warning): void {
     const h = this.#house;
-    const body = h._sheet(w.text.replace(/ ✓$/, ""));
+    const body = h.windows.open(w.text.replace(/ ✓$/, ""));
     const on = !!w.doneState;
     const b = button("donebtn" + (on ? " on" : ""));
     h.icons.draw(b, h.icons.of(on ? "undo" : "mark_done"));
@@ -172,10 +173,10 @@ export class Warnings {
     l.textContent = on ? "Not done after all" : "Mark as done";
     b.appendChild(l);
     b.addEventListener("click", () => {
-      h._ok(b);
+      answer(h, b);
       h._svc("input_boolean", on ? "turn_off" : "turn_on", { entity_id: w.done });
       setTimeout(() => {
-        h._closeSheet();
+        h.windows.close();
       }, 700);
     });
     const more = button("room");
@@ -353,7 +354,7 @@ export class Warnings {
             this.#act(w);
             return;
           }
-          const body = h._sheet(`Here (${String(ws.length)})`);
+          const body = h.windows.open(`Here (${String(ws.length)})`);
           const g = document.createElement("div");
           g.className = "warnall";
           g.append(...ws.map((x) => this.button(x)));
@@ -373,7 +374,7 @@ export class Warnings {
   sheet(): void {
     const h = this.#house;
     const list = this.list;
-    const body = h._sheet(`Warnings (${String(list.length)})`, "warnings");
+    const body = h.windows.open(`Warnings (${String(list.length)})`, "warnings");
     const g = document.createElement("div");
     g.className = "warnall";
     g.append(...list.map((w) => this.button(w)));

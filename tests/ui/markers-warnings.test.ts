@@ -5,6 +5,7 @@ import { find, findAll, moreInfos, tabOf } from "../fixtures/markers.ts";
 import { mountRooms, CONFIG as ROOMS_CONFIG, STATES as ROOM_STATES } from "../fixtures/rooms.ts";
 import { HouseView } from "../../src/ui/card.ts";
 import type { Warning } from "../../src/model/warnings.ts";
+import * as press from "../../src/ui/press.ts";
 
 const PUMP = { entity: "switch.pump", name: "Pump running", critical: true, at: [0.2, 0.2] };
 const TANK = { entity: "sensor.tank", below: 10, name: "Tank low", at: [0.2, 0.2] };
@@ -249,9 +250,9 @@ describe("what a warning opens", () => {
   async function setup() {
     const m = await house([]);
     m.card.hass = fakeHass(STATES, { entities: { "switch.pump": { device_id: "dev1" } } });
-    const win = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
+    const win = vi.spyOn(m.card.windows, "openNamed").mockResolvedValue();
     const device = vi.spyOn(m.card.device, "open").mockReturnValue();
-    const drill = vi.spyOn(m.card, "_drill");
+    const drill = vi.spyOn(m.card.windows, "drill");
     return { m, win, device, drill, ids: moreInfos(m.card) };
   }
 
@@ -280,7 +281,7 @@ describe("what a warning opens", () => {
 
   it("is its tap_action when it has one, with its window for action window", async () => {
     const s = await setup();
-    const win = vi.spyOn(s.m.card, "_openWindow").mockResolvedValue(undefined);
+    const win = vi.spyOn(s.m.card.windows, "openNamed").mockResolvedValue(undefined);
     s.m.card.warnings.open(w({ tap_action: { action: "window" }, window: "pool" }));
     expect(win).toHaveBeenCalledWith("pool", "switch.pump");
     expect(s.device).not.toHaveBeenCalled();
@@ -308,14 +309,14 @@ describe("the done switch of a warning", () => {
   it("marks it done, and closes a moment later", async () => {
     const m = await house([]);
     vi.useFakeTimers();
-    const ok = vi.spyOn(m.card, "_ok");
+    const ok = vi.spyOn(press, "answer");
     m.card.warnings.done(w(false));
     expect(find(m.card, ".sheet h3").textContent).toContain("Heater on");
     const b = find(m.card, ".sheet .donebtn");
     expect(b.classList.contains("on")).toBe(false);
     expect(b.textContent).toContain("Mark as done");
     b.click();
-    expect(ok).toHaveBeenCalledWith(b);
+    expect(ok).toHaveBeenCalledWith(m.card, b);
     expect(m.hass.calls).toEqual([
       {
         domain: "input_boolean",

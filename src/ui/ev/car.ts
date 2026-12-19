@@ -52,6 +52,7 @@ import {
   type Locale,
 } from "../../model/car.ts";
 import type { HouseView } from "../card.ts";
+import { answer } from "../press.ts";
 import type { Ev } from "./charger.ts";
 import type { Redraw } from "./types.ts";
 import { paint } from "../lit.ts";
@@ -448,7 +449,7 @@ export class CarPanes {
           entity_id: target,
           value: v,
         });
-        house._ok(knob);
+        answer(house, knob);
       };
       bar.addEventListener("pointerdown", (e) => {
         if (knob.hidden || !settable) return;
@@ -511,7 +512,7 @@ export class CarPanes {
       house._svc(d === "climate" ? "climate" : "homeassistant", on ? "turn_off" : "turn_on", {
         entity_id: id,
       });
-      house._ok(el);
+      answer(house, el);
     };
     const ctlTap = (x: CarControl, k: number): void => {
       const qs = oneOf(pane, `.qs[data-k="${String(k)}"]`, HTMLButtonElement);
@@ -528,7 +529,7 @@ export class CarPanes {
         house._st(x.id)?.state !== "on"
       ) {
         house._svc("homeassistant", "turn_off", { entity_id: x.id });
-        house._ok(qs);
+        answer(house, qs);
         return;
       }
       turn(x.id, qs);
@@ -544,7 +545,7 @@ export class CarPanes {
       if (!sent("temp", () => Math.abs(Number(attr(house._st(clim), "temperature")) - to) < 1e-6))
         return;
       house._svc("climate", "set_temperature", { entity_id: clim, temperature: to });
-      house._ok(one(pane, `.c9dial .c7st[data-d="${String(d)}"]`));
+      answer(house, one(pane, `.c9dial .c7st[data-d="${String(d)}"]`));
     };
     const statTap = (r: CarStat): void => {
       const id = r.id === "svc" ? str(c.inspection) : r.id;

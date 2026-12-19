@@ -11,6 +11,7 @@ import { attrStr } from "../core/hass.ts";
 import { nonEmpty, point, str, yaml, type Yaml } from "../core/values.ts";
 import { fixedAspect } from "../model/cameras.ts";
 import type { HouseView } from "./card.ts";
+import { press } from "./press.ts";
 import type { CameraItem } from "../config/card.ts";
 import type { CamTile, Own } from "./types.ts";
 import { paint } from "./lit.ts";
@@ -94,7 +95,8 @@ export class Cameras {
       t,
       html`<div class="v"></div><div class="off">${OFF}Unavailable</div>${c.show_name === false ? nothing : html`<span class="n">${nonEmpty(c.name) ?? c.entity}</span>`}`,
     );
-    h._hold(
+    press(
+      h,
       t,
       () => {
         if (!this.down(c.entity)) this.max(c);

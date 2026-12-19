@@ -12,6 +12,7 @@ import { ScreenFit } from "../../src/ui/fit.ts";
 import { TapLog } from "../../src/ui/tap-log.ts";
 import type { CardConfig, Item } from "../../src/config/card.ts";
 import type { MarkerEl, Room } from "../../src/ui/types.ts";
+import * as press from "../../src/ui/press.ts";
 
 /** One tab with nothing on it: a configuration needs a tab. */
 const ONE = [{ id: "a", name: "A", items: [] }];
@@ -515,13 +516,13 @@ describe("the position tool", () => {
     const { card, pv, copy } = await tool();
     pv.value = "at: [1, 2]";
     copy.disabled = false;
-    const ok = vi.spyOn(card, "_ok").mockImplementation(() => undefined);
+    const ok = vi.spyOn(press, "answer").mockImplementation(() => undefined);
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     {
       copy.click();
       await settle();
       expect(writeText).toHaveBeenCalledWith("at: [1, 2]");
-      expect(ok).toHaveBeenCalledWith(copy);
+      expect(ok).toHaveBeenCalledWith(card, copy);
       const select = vi.spyOn(pv, "select");
       writeText.mockRejectedValue(new Error("http"));
       copy.click();

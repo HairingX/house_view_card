@@ -13,6 +13,7 @@ import type { Yaml } from "../../core/values.ts";
 import { isYaml, list, nonEmpty, num, or, yaml } from "../../core/values.ts";
 import { duration, groups, scalar, shown, type Group } from "../../model/ev.ts";
 import type { HouseView } from "../card.ts";
+import { answer } from "../press.ts";
 import { nodes, paint } from "../lit.ts";
 import type { Ctx } from "../windows.ts";
 import type { Ev } from "./charger.ts";
@@ -244,7 +245,7 @@ export class ChargerParts {
     for (const b of all(ovr, "button[data-f]"))
       b.addEventListener("click", () => {
         const v = F[String(b.dataset.f)];
-        h._ok(b);
+        answer(h, b);
         sel(g.force, v);
         setP("force", String(v));
         c.redraw();
@@ -430,7 +431,7 @@ export class ChargerParts {
         const setOv = (v: number, b: Element | null): void => {
           setNum(ovId, v);
           setP("ov", v);
-          h._ok(b);
+          answer(h, b);
           c.redraw();
         };
         const rset = target?.closest(".rset") ?? null;
@@ -467,7 +468,7 @@ export class ChargerParts {
         this.#goPend = { kwh, t: Date.now() };
         this.#ev.setKwh(g.ready_energy, kwh);
       }
-      h._ok(b);
+      answer(h, b);
       c.redraw();
     });
     for (const b of all(mc, ".seg button[data-m]"))
@@ -475,7 +476,7 @@ export class ChargerParts {
         const m = String(b.dataset.m);
         const v = M[m];
         if (!v || v === "soon") return;
-        h._ok(b);
+        answer(h, b);
         if (m === "ready") readyEnergy();
         sel(g.mode, v);
         setP("mode", v);
@@ -760,7 +761,7 @@ export class ChargerParts {
       const st = h._st(topup);
       if (!st || st.state === "unavailable") return;
       h._svc("homeassistant", st.state === "on" ? "turn_off" : "turn_on", { entity_id: topup });
-      h._ok(top);
+      answer(h, top);
     });
     return () => {
       const tu = h._st(nonEmpty(g.cheap_topup));

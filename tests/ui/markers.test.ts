@@ -3,6 +3,7 @@ import { MANIFEST, mount } from "../fixtures/card.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { find, findAll, hold, key, leave, moreInfos, tabOf, tap } from "../fixtures/markers.ts";
 import { HouseView } from "../../src/ui/card.ts";
+import * as press from "../../src/ui/press.ts";
 
 const AT = [0.5, 0.5];
 
@@ -80,7 +81,7 @@ describe("a light on the house", () => {
       tabOf([{ type: "light", entity: "light.lamp", at: AT, history: ["sensor.power"] }]),
       { "light.lamp": "on" },
     );
-    const open = vi.spyOn(m.card, "_openHistory").mockResolvedValue();
+    const open = vi.spyOn(m.card.windows, "openHistory").mockResolvedValue();
     vi.useFakeTimers();
     hold(find(m.card, "button.ico"));
     expect(open).toHaveBeenCalledWith(
@@ -152,7 +153,7 @@ describe("what a tap on a thing does", () => {
       ]),
       { "switch.pump": "on", "switch.fan": "on" },
     );
-    const history = vi.spyOn(m.card, "_openHistory").mockResolvedValue();
+    const history = vi.spyOn(m.card.windows, "openHistory").mockResolvedValue();
     const device = vi.spyOn(m.card.device, "open").mockReturnValue();
     const [pump, fan] = findAll(m.card, "button.ent");
     if (!pump || !fan) throw new Error("no markers");
@@ -179,7 +180,7 @@ describe("what a tap on a thing does", () => {
       ]),
       { "switch.pump": "on" },
     );
-    const open = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
+    const open = vi.spyOn(m.card.windows, "openNamed").mockResolvedValue();
     tap(find(m.card, "button.ent"));
     expect(open).toHaveBeenCalledWith("pool", "switch.pump");
   });
@@ -279,10 +280,10 @@ describe("a thing that must stay on (tap turn-on)", () => {
       "switch.b": state,
       "switch.c": state,
     });
-    const win = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
-    const history = vi.spyOn(m.card, "_openHistory").mockResolvedValue();
+    const win = vi.spyOn(m.card.windows, "openNamed").mockResolvedValue();
+    const history = vi.spyOn(m.card.windows, "openHistory").mockResolvedValue();
     const device = vi.spyOn(m.card.device, "open").mockReturnValue();
-    const ok = vi.spyOn(m.card, "_ok");
+    const ok = vi.spyOn(press, "answer");
     const [a, b, c, gone] = findAll(m.card, "button.ent");
     if (!a || !b || !c || !gone) throw new Error("no markers");
     return { m, win, history, device, ok, a, b, c, gone };
@@ -301,7 +302,7 @@ describe("a thing that must stay on (tap turn-on)", () => {
         data: { entity_id: id },
       })),
     );
-    expect(s.ok).toHaveBeenCalledWith(s.a);
+    expect(s.ok).toHaveBeenCalledWith(s.m.card, s.a);
     expect(s.win).not.toHaveBeenCalled();
   });
 
@@ -410,7 +411,7 @@ describe("a room's climate", () => {
 
   it("opens its window on a click and on Enter", async () => {
     const m = await mount(tabOf([climate]));
-    const open = vi.spyOn(m.card, "_openClimate").mockResolvedValue();
+    const open = vi.spyOn(m.card.windows, "openClimate").mockResolvedValue();
     const t = find(m.card, ".tmp");
     t.click();
     key(t, "Enter");
@@ -493,7 +494,7 @@ describe("a washer or a dryer", () => {
       ]),
       { "sensor.washer": "off", "sensor.dryer": "off" },
     );
-    const win = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
+    const win = vi.spyOn(m.card.windows, "openNamed").mockResolvedValue();
     const device = vi.spyOn(m.card.device, "open").mockReturnValue();
     const [w, d] = findAll(m.card, ".tmp.app");
     if (!w || !d) throw new Error("no appliances");
@@ -512,7 +513,7 @@ describe("a motion sensor on the house", () => {
       "binary_sensor.hall": "on",
     });
     const ids = moreInfos(m.card);
-    const open = vi.spyOn(m.card, "_openMotion").mockResolvedValue();
+    const open = vi.spyOn(m.card.windows, "openMotion").mockResolvedValue();
     const el = find(m.card, ".mot");
     tap(el);
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ occupancy: "binary_sensor.hall" }));

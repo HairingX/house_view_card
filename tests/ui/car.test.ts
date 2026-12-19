@@ -4,6 +4,7 @@ import type { HouseView } from "../../src/ui/card.ts";
 import { one, oneOf } from "../../src/ui/ev/dom.ts";
 import { mount, type Mounted } from "../fixtures/card.ts";
 import { entity, type StateSpec } from "../fixtures/hass.ts";
+import * as press from "../../src/ui/press.ts";
 
 const ON = "2026-03-01T10:00:00Z";
 
@@ -119,7 +120,7 @@ async function open(
   const card = m.card;
   const more = vi.fn();
   card._moreInfo = more;
-  vi.spyOn(card, "_ok").mockImplementation(() => undefined);
+  vi.spyOn(press, "answer").mockImplementation(() => undefined);
   const pane = document.createElement("div");
   document.body.append(pane);
   const draw = card.ev.cars.pane(pane, car, i);

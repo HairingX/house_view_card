@@ -195,7 +195,7 @@ describe("a room opened", () => {
     expect(close).toHaveBeenCalled();
     expect(card.rooms.current).toBeNull();
     card.controls.panel = null;
-    card._sheet("A window", "warnings");
+    card.windows.open("A window", "warnings");
     card.rooms.open(room(card, "kitchen"));
     expect(card.rooms.current).toBeNull();
   });
@@ -608,8 +608,8 @@ describe("lamps in a room on a phone", () => {
     ]);
     card.rooms.tap(kitchen);
     await settle();
-    expect(card._sheetKey).toBe("lights:kitchen");
-    expect(card._sheetEl?.textContent).toContain("Kitchen");
+    expect(card.windows.key).toBe("lights:kitchen");
+    expect(card.windows.el?.textContent).toContain("Kitchen");
   });
 
   it("are none on a tab without lamps, and the room opens", async () => {
@@ -620,7 +620,7 @@ describe("lamps in a room on a phone", () => {
     await card.rooms.openLights(room(card, "kitchen"));
     card.rooms.tap(room(card, "kitchen"));
     expect(open).toHaveBeenCalled();
-    expect(card._sheetEl).toBeNull();
+    expect(card.windows.el).toBeNull();
   });
 });
 

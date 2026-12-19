@@ -70,6 +70,6 @@ export function moreInfos(card: HouseView): string[] {
 /** Puts a spy in place of the card's opening of a window, and gives it. */
 export function fakeWin(card: HouseView) {
   const openWindow = vi.fn();
-  card._winMod = { ...windows, openWindow };
+  vi.spyOn(card.windows, "content").mockResolvedValue({ ...windows, openWindow });
   return openWindow;
 }

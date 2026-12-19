@@ -304,7 +304,7 @@ describe("the car's marker", () => {
     expect(card.ev.chargerNow().charging).toBe(false);
     expect(card.ev.planCar()).toBe(-1);
     await card.ev.sheet("charger");
-    expect(card._sheetEl).toBeNull();
+    expect(card.windows.el).toBeNull();
   });
 });
 
@@ -315,9 +315,9 @@ describe("the charging window", () => {
       { "sensor.zoe_battery": "40" },
     );
     await card.ev.sheet(0);
-    expect(card._sheetKey).toBe("ev:0");
-    expect(card._sheetEl?.querySelector(".box")?.classList.contains("evx")).toBe(true);
-    expect(await card._win()).toBe(await card._win());
+    expect(card.windows.key).toBe("ev:0");
+    expect(card.windows.el?.querySelector(".box")?.classList.contains("evx")).toBe(true);
+    expect(await card.windows.content()).toBe(await card.windows.content());
   });
 
   it("badges its tabs with what charges and how full each car is", async () => {

@@ -7,6 +7,7 @@ import { HouseView } from "../../src/ui/card.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { fillPics, kit, optText, pic } from "../../src/ui/windows/kit.ts";
 import { render } from "lit";
+import { Windows } from "../../src/ui/sheets.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -19,10 +20,10 @@ describe("a window that is not in the YAML", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { card } = await mount({ tabs: [{ id: "a", items: [] }] });
     const more = vi.spyOn(card, "_moreInfo").mockImplementation(() => undefined);
-    await card._openWindow("nope", "light.lamp");
+    await card.windows.openNamed("nope", "light.lamp");
     expect(more).toHaveBeenCalledWith("light.lamp");
     expect(warn).toHaveBeenCalledWith("house-view-card: windows: no window called nope");
-    await card._openWindow("nope", undefined);
+    await card.windows.openNamed("nope", undefined);
     expect(more).toHaveBeenCalledTimes(1);
     expect(card.shadowRoot?.querySelector(".sheet")).toBeNull();
   });
@@ -38,7 +39,7 @@ describe("a window", () => {
     expect(q("h3 > span").classList.contains("wtt")).toBe(true);
     expect(q(".wtpic ha-icon").getAttribute("icon")).toBe("mdi:washing-machine");
     expect(q(".box").classList.contains("pnx")).toBe(true);
-    await card._openWindow("v", undefined);
+    await card.windows.openNamed("v", undefined);
     const root = card.shadowRoot;
     expect(root?.querySelector(".sheet h3 > span")?.textContent).toBe("v");
     expect(root?.querySelectorAll("style[data-windows]").length).toBe(1);
@@ -60,7 +61,7 @@ describe("a window", () => {
     const box = card.shadowRoot?.querySelector(".box");
     expect(box?.classList.contains("big")).toBe(true);
     expect(box?.classList.contains("wide")).toBe(true);
-    expect(card._sheetKey).toBe("mine:b");
+    expect(card.windows.key).toBe("mine:b");
   });
 
   it("draws a part of the card's own, also one that draws only once", async () => {
@@ -152,6 +153,7 @@ describe("a window", () => {
     const unsub = vi.fn();
     const subscribeMessage = vi.fn(() => Promise.resolve(unsub));
     const sendMessagePromise = vi.fn(() => Promise.resolve(null));
+    const drawn = vi.spyOn(Windows.prototype, "onRedraw");
     const { card, set } = await open(
       {
         w: {
@@ -168,8 +170,8 @@ describe("a window", () => {
       { more: { connection: { subscribeMessage, sendMessagePromise } } },
     );
     expect(subscribeMessage).toHaveBeenCalledTimes(1);
-    const draw = card._sheetRenders[0];
-    card._closeSheet();
+    const draw = drawn.mock.calls[0]?.[0];
+    card.windows.close();
     draw?.();
     expect(unsub).toHaveBeenCalledTimes(1);
     set({ "sensor.a": "2" });
@@ -391,14 +393,14 @@ describe("a window with tabs", () => {
     expect(btns[0]?.querySelector("small")?.textContent).toBe("42");
     expect(q(".wtabs").hidden).toBe(false);
     expect(all(".wtabp .wb").length).toBe(1);
-    expect(card._sheetKey).toBe("window:w:0");
+    expect(card.windows.key).toBe("window:w:0");
     expect(q(".wsig").title).toBe("Signal 1 of 5");
   });
 
   it("opens another tab on a tap, with its own signal", async () => {
     const { q, all, card } = await open(tabs, states);
     all(".wtabs button")[1]?.click();
-    expect(card._sheetKey).toBe("window:w:car2");
+    expect(card.windows.key).toBe("window:w:car2");
     expect(all(".wtabp .wb").length).toBe(0);
     expect(q(".wtabs .cur").dataset.k).toBe("car2");
     expect(q(".wsig").title).toBe("Signal 4 of 5");

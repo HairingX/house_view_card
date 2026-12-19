@@ -68,27 +68,35 @@ describe("the address", () => {
     card.rooms.close();
     await settle();
     expect(go).toHaveBeenCalledWith(-1);
-    expect(card._navGoing).toBe(true);
     // a step meanwhile waits until the way back has landed
-    card._syncNav();
-    expect(card._navAgain).toBe(true);
+    card.address.sync();
     expect(go).toHaveBeenCalledTimes(1);
-    const sync = vi.spyOn(card, "_syncNav");
+    const sync = vi.spyOn(card.address, "sync");
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(location.hash).toBe("");
-    expect(card._navGoing).toBe(false);
-    expect(card._navAgain).toBe(false);
+    expect(sync).toHaveBeenCalledTimes(1);
+    const follow = vi.spyOn(card.address, "follow");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.dispatchEvent(new Event("location-changed"));
+    expect(follow).toHaveBeenCalledTimes(2);
     expect(sync).toHaveBeenCalledTimes(1);
   });
 
   it("lands where it was going without changing the address where it is there already", async () => {
     const { card } = await mountRooms();
+    card.rooms.open(room(card, "kitchen"), true);
+    await hash();
+    vi.spyOn(history, "go").mockImplementation(() => undefined);
+    card.rooms.close();
+    await settle();
+    history.replaceState(null, "", "/lovelace/house");
     const replace = vi.spyOn(history, "replaceState");
-    card._popSkip = location.href;
-    card._navGoing = true;
-    card._onPop();
+    const follow = vi.spyOn(card.address, "follow");
+    window.dispatchEvent(new PopStateEvent("popstate"));
     expect(replace).not.toHaveBeenCalled();
-    expect(card._navGoing).toBe(false);
+    expect(follow).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("location-changed"));
+    expect(follow).toHaveBeenCalledTimes(1);
   });
 
   it("counts from nothing where its own step does not say how deep it is", async () => {
@@ -119,7 +127,7 @@ describe("the address", () => {
   it("keeps Home Assistant's own step where the card added none", async () => {
     const { card } = await mountRooms();
     history.replaceState({ dialog: 1 }, "", "#hv-room=kitchen");
-    card._syncNav();
+    card.address.sync();
     expect(location.hash).toBe("");
     expect(history.state).toEqual({ dialog: 1 });
   });
@@ -131,7 +139,6 @@ describe("the address", () => {
     expect(await hash()).toBe("#edit=1&room=other&hv-room=kitchen");
     card.rooms.leave();
     expect(await hash()).toBe("#edit=1&room=other");
-    expect(card._navParse()).toEqual({ room: null, sheet: null });
   });
 
   it("is left alone where it says what is open already", async () => {
@@ -139,29 +146,34 @@ describe("the address", () => {
     history.replaceState({ hv: 1, hvN: 1 }, "", "#hv-room=kitchen");
     card.rooms.current = room(card, "kitchen");
     const replace = vi.spyOn(history, "replaceState");
-    card._syncNav();
+    card.address.sync();
     expect(replace).not.toHaveBeenCalled();
   });
 
   it("is left alone by a card that has not drawn its house or has left the page", async () => {
     const replace = vi.spyOn(history, "replaceState");
     const fresh = new HouseView();
-    fresh._syncNav();
+    fresh.address.sync();
     fresh.rooms.list = [];
-    fresh._fromUrl(false);
+    fresh.address.follow(false);
     const { card } = await mountRooms();
     card.remove();
     history.replaceState(null, "", "#hv-room=kitchen");
     replace.mockClear();
-    card._syncNav();
+    card.address.sync();
     expect(replace).not.toHaveBeenCalled();
     expect(location.hash).toBe("#hv-room=kitchen");
   });
 
-  it("reads the room and the window", async () => {
+  it("opens the room and the window in it", async () => {
     const { card } = await mountRooms();
+    vi.spyOn(card.warnings, "list", "get").mockReturnValue([
+      { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
+    ]);
     history.replaceState(null, "", "#hv-room=kitchen&hv-window=warnings");
-    expect(card._navParse()).toEqual({ room: "kitchen", sheet: "warnings" });
+    card.address.follow(true);
+    expect(card.rooms.current?.id).toBe("kitchen");
+    expect(card.windows.key).toBe("warnings");
   });
 });
 
@@ -177,7 +189,7 @@ describe("coming back by the address", () => {
   it("opens the room it names on the plan", async () => {
     const { card } = await mountRooms();
     history.replaceState(null, "", "#hv-room=kitchen");
-    card._onPop();
+    card.address.onPop();
     expect(card.rooms.current?.id).toBe("kitchen");
   });
 
@@ -189,9 +201,9 @@ describe("coming back by the address", () => {
     ]);
     card.warnings.sheet();
     history.replaceState(null, "", "#");
-    card._onPop();
+    card.address.onPop();
     expect(card.rooms.current).toBeNull();
-    expect(card._sheetEl).toBeNull();
+    expect(card.windows.el).toBeNull();
   });
 
   it("closes the window it no longer names, and leaves a room it never opened", async () => {
@@ -201,9 +213,9 @@ describe("coming back by the address", () => {
     ]);
     card.warnings.sheet();
     history.replaceState(null, "", "#hv-room=attic");
-    card._onPop();
+    card.address.onPop();
     expect(card.rooms.current).toBeNull();
-    expect(card._sheetEl).toBeNull();
+    expect(card.windows.el).toBeNull();
   });
 
   it("opens the window it names, and not one open already", async () => {
@@ -211,25 +223,29 @@ describe("coming back by the address", () => {
     vi.spyOn(card.warnings, "list", "get").mockReturnValue([
       { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
     ]);
-    const open = vi.spyOn(card, "_openKey");
+    const open = vi.spyOn(card.address, "open");
     history.replaceState(null, "", "#hv-window=warnings");
-    card._onPop();
-    expect(card._sheetKey).toBe("warnings");
-    card._onPop();
+    card.address.onPop();
+    expect(card.windows.key).toBe("warnings");
+    card.address.onPop();
     expect(open).toHaveBeenCalledTimes(1);
   });
 
   it("follows Home Assistant's own navigation on this dashboard's page only, and not while stepping back", async () => {
     const { card } = await mountRooms();
-    const from = vi.spyOn(card, "_fromUrl");
+    const from = vi.spyOn(card.address, "follow");
     window.dispatchEvent(new Event("location-changed"));
     expect(from).toHaveBeenCalledWith(false);
+    card.rooms.open(room(card, "kitchen"), true);
+    await hash();
+    vi.spyOn(history, "go").mockImplementation(() => undefined);
+    card.rooms.close();
+    await settle();
     from.mockClear();
-    card._navGoing = true;
-    card._onNavigate();
-    card._navGoing = false;
+    card.address.onNavigate();
+    window.dispatchEvent(new PopStateEvent("popstate"));
     history.replaceState(null, "", "/lovelace/other");
-    card._onNavigate();
+    card.address.onNavigate();
     expect(from).not.toHaveBeenCalled();
   });
 
@@ -237,18 +253,18 @@ describe("coming back by the address", () => {
     const { card } = await mountRooms({ ...CONFIG, rooms: [] });
     history.replaceState(null, "", "#hv-window=warnings");
     card.rooms.list = undefined;
-    card._fromUrl(false);
-    expect(card._sheetEl).toBeNull();
+    card.address.follow(false);
+    expect(card.windows.el).toBeNull();
   });
 });
 
 describe("a window opened again by its key", () => {
   it("is the window of that name, on its tab", async () => {
     const { card } = await mountRooms({ ...CONFIG, windows: { washer: { title: "Washer" } } });
-    const open = vi.spyOn(card, "_openWindow").mockResolvedValue(undefined);
-    card._openKey("window:washer");
-    card._openKey("window:washer:program");
-    card._openKey("window:dryer");
+    const open = vi.spyOn(card.windows, "openNamed").mockResolvedValue(undefined);
+    card.address.open("window:washer");
+    card.address.open("window:washer:program");
+    card.address.open("window:dryer");
     expect(open.mock.calls).toEqual([
       ["washer", null, undefined],
       ["washer", null, "program"],
@@ -258,13 +274,13 @@ describe("a window opened again by its key", () => {
   it("is the charging window, for the charger or a car", async () => {
     const { card } = await mountRooms({ ...CONFIG, ev: { cars: [] } });
     const ev = vi.spyOn(card.ev, "sheet").mockResolvedValue(undefined);
-    card._openKey("ev:charger");
-    card._openKey("ev:1");
+    card.address.open("ev:charger");
+    card.address.open("ev:1");
     expect(ev.mock.calls).toEqual([["charger"], [1]]);
     document.body.textContent = "";
     const without = await mountRooms();
     const none = vi.spyOn(without.card.ev, "sheet");
-    without.card._openKey("ev:charger");
+    without.card.address.open("ev:charger");
     expect(none).not.toHaveBeenCalled();
   });
 
@@ -289,12 +305,12 @@ describe("a window opened again by its key", () => {
       ],
     });
     const device = vi.spyOn(card.device, "open").mockImplementation(() => undefined);
-    const hist = vi.spyOn(card, "_openHistory").mockResolvedValue(undefined);
-    card._openKey("device:switch.fridge");
-    card._openKey("device:switch.gone");
-    card._openKey("history:sensor.fridge_temp");
-    card._openKey("history:switch.fridge");
-    card._openKey("history:switch.gone");
+    const hist = vi.spyOn(card.windows, "openHistory").mockResolvedValue(undefined);
+    card.address.open("device:switch.fridge");
+    card.address.open("device:switch.gone");
+    card.address.open("history:sensor.fridge_temp");
+    card.address.open("history:switch.fridge");
+    card.address.open("history:switch.gone");
     expect(device.mock.calls).toEqual([["switch.fridge"], ["switch.fridge"]]);
     expect(hist).toHaveBeenCalledTimes(1);
     expect(hist.mock.calls[0]?.[0]).toBe("sensor.fridge_temp");
@@ -319,10 +335,10 @@ describe("a window opened again by its key", () => {
         },
       ],
     });
-    const motion = vi.spyOn(card, "_openMotion").mockResolvedValue(undefined);
-    card._openKey("motion:binary_sensor.occupied");
-    card._openKey("motion:binary_sensor.pir");
-    card._openKey("motion:binary_sensor.other");
+    const motion = vi.spyOn(card.windows, "openMotion").mockResolvedValue(undefined);
+    card.address.open("motion:binary_sensor.occupied");
+    card.address.open("motion:binary_sensor.pir");
+    card.address.open("motion:binary_sensor.other");
     expect(motion).toHaveBeenCalledTimes(2);
   });
 
@@ -339,10 +355,10 @@ describe("a window opened again by its key", () => {
         },
       ],
     });
-    const climate = vi.spyOn(card, "_openClimate").mockResolvedValue(undefined);
-    card._openKey("climate:climate.k:week");
-    card._openKey("climate:sensor.k_temp");
-    card._openKey("climate:climate.other");
+    const climate = vi.spyOn(card.windows, "openClimate").mockResolvedValue(undefined);
+    card.address.open("climate:climate.k:week");
+    card.address.open("climate:sensor.k_temp");
+    card.address.open("climate:climate.other");
     expect(climate.mock.calls.map((c) => c[1])).toEqual(["week", undefined]);
   });
 
@@ -360,10 +376,10 @@ describe("a window opened again by its key", () => {
     });
     const scenes = vi.spyOn(card.covers, "sceneSheet").mockImplementation(() => undefined);
     const lamps = vi.spyOn(card.rooms, "openLights").mockResolvedValue(undefined);
-    card._openKey("scenes:living");
-    card._openKey("scenes:attic");
-    card._openKey("lights:kitchen");
-    card._openKey("lights:attic");
+    card.address.open("scenes:living");
+    card.address.open("scenes:attic");
+    card.address.open("lights:kitchen");
+    card.address.open("lights:attic");
     expect(scenes.mock.calls.map((c) => c[0].id)).toEqual(["living"]);
     expect(lamps.mock.calls.map((c) => c[0].id)).toEqual(["kitchen"]);
   });
@@ -371,12 +387,12 @@ describe("a window opened again by its key", () => {
   it("is the warnings, while there are any", async () => {
     const { card } = await mountRooms();
     const warn = vi.spyOn(card.warnings, "sheet");
-    card._openKey("warnings");
+    card.address.open("warnings");
     expect(warn).not.toHaveBeenCalled();
     vi.spyOn(card.warnings, "list", "get").mockReturnValue([
       { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
     ]);
-    card._openKey("warnings");
+    card.address.open("warnings");
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });

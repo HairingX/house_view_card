@@ -69,12 +69,12 @@ describe("curtains on the house", () => {
   it("open a protected one's window on a tap, and any curtain's window on a hold", async () => {
     const { card, marker } = await house();
     tap(marker(2));
-    expect(card._sheetEl?.querySelector(".sky")).not.toBeNull();
-    card._closeSheet();
+    expect(card.windows.el?.querySelector(".sky")).not.toBeNull();
+    card.windows.close();
     vi.useFakeTimers();
     marker(0).dispatchEvent(pointer("pointerdown"));
     vi.advanceTimersByTime(500);
-    expect(card._sheetEl?.querySelector(".wins")).not.toBeNull();
+    expect(card.windows.el?.querySelector(".wins")).not.toBeNull();
   });
 
   it("open and close a window that moves on a tap", async () => {
@@ -132,7 +132,7 @@ describe("a garage door drawn over the picture", () => {
     set({ "cover.garage": "open" });
     expect(door?.pg.style.getPropertyValue("--o")).toBe("");
     door?.pg.dispatchEvent(new MouseEvent("click"));
-    expect(card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Garage doors");
+    expect(card.windows.el?.querySelector("h3 span")?.textContent).toBe("Garage doors");
   });
 
   it("is drawn as unknown for a cover with two rails, which has no state of its own", async () => {
@@ -170,12 +170,12 @@ describe("a room's curtains chip", () => {
     expect(ch?.textContent).toBe("Cosy ▾");
     if (!ch) throw new Error("no chip");
     tap(ch);
-    expect(card._sheetKey).toBe("scenes:living");
-    card._closeSheet();
+    expect(card.windows.key).toBe("scenes:living");
+    card.windows.close();
     vi.useFakeTimers();
     ch.dispatchEvent(pointer("pointerdown"));
     vi.advanceTimersByTime(500);
-    expect(card._sheetKey).toBe("scenes:living");
+    expect(card.windows.key).toBe("scenes:living");
   });
 
   it("sits where the YAML puts it", async () => {

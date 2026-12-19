@@ -39,7 +39,7 @@ const methods: Pick<
       if (old.states !== hass.states) {
         this.warnings.render();
         if (this.rooms.current) this.rooms.panel.render();
-        this._sheetRender?.();
+        this.windows.redraw();
       }
       return;
     }
@@ -55,7 +55,7 @@ const methods: Pick<
     this._ids = this._watched();
     this._build();
     this._render();
-    this._fromUrl(true);
+    this.address.follow(true);
   },
 
   _watched(given) {
@@ -136,7 +136,7 @@ const methods: Pick<
 
   _moreInfo(entityId) {
     // Home Assistant's own dialog: no window of the card's is opened from it.
-    this._drillFrom = null;
+    this.windows.undrill();
     if (entityId)
       this.dispatchEvent(
         new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),

@@ -12,6 +12,7 @@ import { box, cropBounds, cropWindow } from "../model/crop.ts";
 import { hexRgb } from "../model/day.ts";
 import { declutter, type Spot } from "../model/declutter.ts";
 import { HouseView } from "./card.ts";
+import { answer } from "./press.ts";
 import { ScreenFit } from "./fit.ts";
 import { Listener, Pause, SizeWatcher, Ticker } from "./controllers.ts";
 import { add, paint } from "./lit.ts";
@@ -387,7 +388,7 @@ const methods: Pick<
     b.className = "cfgnote";
     b.textContent = `${String(lines.length)} ${lines.length === 1 ? "option" : "options"} not known`;
     b.addEventListener("click", () => {
-      const body = this._sheet("Options not known");
+      const body = this.windows.open("Options not known");
       paint(
         body,
         html`<p>The card leaves these out. Correct them in the YAML, or start a key with x- to keep it.</p><ul class="cfgissues">${lines.map((l) => html`<li>${l}</li>`)}</ul>`,
@@ -422,7 +423,7 @@ const methods: Pick<
       // No clipboard over plain http: selected, to copy by hand.
       navigator.clipboard.writeText(pv.value).then(
         () => {
-          this._ok(copy);
+          answer(this, copy);
         },
         () => {
           pv.focus();
@@ -776,7 +777,7 @@ const methods: Pick<
     for (const p of this.warnings.pins) p.classList.toggle("vis", this._pinTabs.has(k));
     this.controls.close();
     this.controls.place();
-    this._closeSheet();
+    this.windows.close();
     if (this._tabHas("motion", k)) this.markers.drawMotion();
     this._armIdle();
   },

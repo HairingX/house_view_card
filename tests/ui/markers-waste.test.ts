@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "../fixtures/card.ts";
 import type { StateSpec } from "../fixtures/hass.ts";
 import { find, findAll, key, tabOf } from "../fixtures/markers.ts";
+import * as press from "../../src/ui/press.ts";
 
 const BINS = {
   type: "waste",
@@ -117,7 +118,7 @@ describe("the bins' window", () => {
     if (!it0) throw new Error("no bins");
     m.card.waste.open(it0);
     expect(find(m.card, ".sheet h3").textContent).toContain("Recycling");
-    const ok = vi.spyOn(m.card, "_ok");
+    const ok = vi.spyOn(press, "answer");
     for (const b of findAll(m.card, ".bins .tg")) b.click();
     expect(m.hass.calls).toEqual([
       {
@@ -140,10 +141,10 @@ describe("the bins' window", () => {
     if (!it0) throw new Error("no bins");
     m.card.waste.open(it0);
     const first = find(m.card, ".bins .row2");
-    m.card._sheetRender?.();
+    m.card.windows.redraw();
     expect(find(m.card, ".bins .row2")).toBe(first);
     m.set({ "input_boolean.paper_out": "on" });
-    m.card._sheetRender?.();
+    m.card.windows.redraw();
     expect(find(m.card, ".bins .row2")).not.toBe(first);
     expect(find(m.card, ".bins .row2 .tg").textContent).toBe("Out ✓");
   });

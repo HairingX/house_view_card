@@ -11,6 +11,7 @@ import { or, list, type Yaml } from "../../core/values.ts";
 import type { Block, ControlRow, CustomBlock, Levels } from "../../config/windows.ts";
 import { levelOptions, stepValue } from "../../model/windows.ts";
 import { add, paint } from "../lit.ts";
+import { answer, press } from "../press.ts";
 import { history } from "./history.ts";
 import { CHEV, optText, pic, pick, pickButton, text, type Ctx, type Draw } from "./kit.ts";
 
@@ -75,7 +76,7 @@ export function levels(c: Ctx, host: HTMLElement, x: Levels): (moving?: boolean)
     const b = clicked(e, ".bars button");
     if (!b || b.classList.contains("on") || b.disabled) return;
     put(text(b.dataset.o));
-    card._ok(b);
+    answer(card, b);
   });
   const rg = el.querySelector<HTMLInputElement>(".nfm input");
   if (rg && man) {
@@ -87,7 +88,7 @@ export function levels(c: Ctx, host: HTMLElement, x: Levels): (moving?: boolean)
     rg.addEventListener("change", () => {
       card._svc(mdom, "set_value", { entity_id: man.entity, value: +rg.value });
       if (now() !== man.option && dom.includes("select")) put(man.option);
-      card._ok(el.querySelector(".nfm"));
+      answer(card, el.querySelector(".nfm"));
     });
   }
   return (moving = true) => {
@@ -165,7 +166,7 @@ function controlRow(c: Ctx, host: HTMLElement, x: ControlRow, dflt?: string): Dr
       const b = clicked(e, "button");
       if (!b || b.classList.contains("on") || b.disabled) return;
       card._svc(dom, "select_option", { entity_id: id, option: b.dataset.o });
-      card._ok(b);
+      answer(card, b);
     });
     return () => {
       set(o.querySelector("span"), c.label(x));
@@ -213,7 +214,7 @@ function controlRow(c: Ctx, host: HTMLElement, x: ControlRow, dflt?: string): Dr
         entity_id: id,
         value: stepValue(v, Number(a.step) || 1, Number(b.dataset.d), ...bounds(a)),
       });
-      card._ok(b);
+      answer(card, b);
     });
     const minus = pickButton(o, '[data-d="-1"]');
     const plus = pickButton(o, '[data-d="1"]');
@@ -234,7 +235,7 @@ function controlRow(c: Ctx, host: HTMLElement, x: ControlRow, dflt?: string): Dr
   o.addEventListener("click", () => {
     if (o.classList.contains("dis")) return;
     card._svc("homeassistant", on(id) ? "turn_off" : "turn_on", { entity_id: id });
-    card._ok(o);
+    answer(card, o);
   });
   return () => {
     set(o.querySelector("em"), c.label(x));
@@ -354,7 +355,7 @@ const BLOCKS: Builders = {
       const ids = its.map((x) => x.entity).filter(on);
       if (!ids.length) return;
       card._svc("homeassistant", "turn_off", { entity_id: ids });
-      card._ok(off);
+      answer(card, off);
     });
     if (room) {
       const go = document.createElement("button");
@@ -363,7 +364,7 @@ const BLOCKS: Builders = {
       go.textContent = `Open ${card.rooms.name(room)}`;
       bar.appendChild(go);
       go.addEventListener("click", () => {
-        card._closeSheet();
+        card.windows.close();
         card.rooms.openSoon(room);
       });
     }
@@ -378,12 +379,13 @@ const BLOCKS: Builders = {
       g.appendChild(t);
       // the icon the plan shows: the YAML's, else the lamp's own in Home Assistant
       const si = card.icons.item(pick(t, ".lmpi"), x.icon, "ceiling");
-      card._hold(
+      press(
+        card,
         t,
         () => {
           if (!ok(id)) return;
           card._svc("homeassistant", on(id) ? "turn_off" : "turn_on", { entity_id: id });
-          card._ok(t);
+          answer(card, t);
         },
         () => {
           card._moreInfo(id);
@@ -449,13 +451,14 @@ const BLOCKS: Builders = {
         if (dom.includes("button")) card._svc(dom, "press", { entity_id: id });
         else if (dom === "script" || dom === "scene") card._svc(dom, "turn_on", { entity_id: id });
         else card._svc("homeassistant", on(id) ? "turn_off" : "turn_on", { entity_id: id });
-        card._ok(t);
+        answer(card, t);
       };
       if (x.protect)
-        card._hold(
+        press(
+          card,
           t,
           () => {
-            card._ok(t);
+            answer(card, t);
           },
           go,
         );
@@ -530,16 +533,17 @@ const BLOCKS: Builders = {
             entity_id: id,
             value: stepValue(v, Number(a.step) || 1, Number(bt.dataset.d), ...bounds(a)),
           });
-          card._ok(bt);
+          answer(card, bt);
         });
       else if (isSw)
         r.addEventListener("click", () => {
           if (!ok(id)) return;
           card._svc("homeassistant", on(id) ? "turn_off" : "turn_on", { entity_id: id });
-          card._ok(r);
+          answer(card, r);
         });
       else if (isBtn)
-        card._hold(
+        press(
+          card,
           r,
           () => {
             card._moreInfo(id);
@@ -548,7 +552,7 @@ const BLOCKS: Builders = {
             // Home Assistant cannot reach it: nothing to run
             if (st(id)?.state === "unavailable") return;
             card._svc(dom, "press", { entity_id: id });
-            card._ok(r);
+            answer(card, r);
           },
         );
       else
@@ -602,7 +606,7 @@ const BLOCKS: Builders = {
     );
     el.appendChild(w);
     pick(w, "button").addEventListener("click", () => {
-      c.card._drill();
+      c.card.windows.drill();
       c.card.device.open(text(b.entity), { readOnly: b.read_only });
     });
     return null;

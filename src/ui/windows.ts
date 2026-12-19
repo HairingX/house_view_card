@@ -20,6 +20,7 @@ import type {
 import { signalBars, statusOf } from "../model/windows.ts";
 import { readAction } from "../config/actions.ts";
 import type { HouseView } from "./card.ts";
+import { answer, press } from "./press.ts";
 import { add, nodes, paint } from "./lit.ts";
 import { drawBlock } from "./windows/blocks.ts";
 import { drawHero } from "./windows/heroes.ts";
@@ -144,7 +145,7 @@ function statusLine(c: Ctx, host: HTMLElement, rules: readonly Yaml[]): Draw {
     const action = readAction(cur?.tap_action);
     if (!action) return;
     card.markers.run(btn, undefined, {}, action, "tap");
-    card._ok(btn);
+    answer(card, btn);
   };
   const tap = (): void => {
     if (!cur?.protect) run();
@@ -152,7 +153,7 @@ function statusLine(c: Ctx, host: HTMLElement, rules: readonly Yaml[]): Draw {
   btn.addEventListener("click", (e) => {
     if (e.detail === 0) tap();
   });
-  card._hold(btn, tap, () => {
+  press(card, btn, tap, () => {
     if (cur?.protect) run();
   });
   return () => {
@@ -223,7 +224,7 @@ export function openWindow(
   const keyed = tabs.map((t) => [t.key, t] as const);
   const start = keyed.find(([k]) => k === text(opts.tab)) ?? keyed[0];
   let cur: string | null = start?.[0] ?? null;
-  const body = card._sheet(or(w.title, name), keyOf(cur));
+  const body = card.windows.open(or(w.title, name), keyOf(cur));
   // the body is always in the window's box
   const parent: Element | null = body.parentElement;
   const box = parent as HTMLElement;
@@ -322,8 +323,7 @@ export function openWindow(
     host.append(bar, pane);
     const show = (k: string, x: WindowTab): void => {
       cur = k;
-      card._sheetKey = keyOf(k);
-      card._navSoon();
+      card.windows.setKey(keyOf(k));
       pane.classList.remove("in");
       pane.getBoundingClientRect();
       pane.classList.add("in");
@@ -366,7 +366,7 @@ export function openWindow(
     };
   }
   c.onChange(draw);
-  card._sheetRenders.push(draw);
+  card.windows.onRedraw(draw);
   if (openTab) openTab();
   else draw();
 }

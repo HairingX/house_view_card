@@ -4,6 +4,7 @@ import { fakeHass, type StateSpec } from "../fixtures/hass.ts";
 import { fakeWin, find, findAll, hold, moreInfos, tabOf, tap } from "../fixtures/markers.ts";
 import type { EntityEntry } from "../../src/core/hass.ts";
 import { readWindow } from "../../src/config/windows.ts";
+import * as press from "../../src/ui/press.ts";
 
 const AT = [0.5, 0.5];
 
@@ -95,7 +96,7 @@ describe("a device's window", () => {
     const ids = moreInfos(m.card);
     m.card.device.open("switch.plug_power");
     const r = rows(m.card);
-    const ok = vi.spyOn(m.card, "_ok");
+    const ok = vi.spyOn(press, "answer");
     for (const name of ["Power", "Plug", "Restart", "energy"]) {
       const b = r[name];
       if (b) tap(b);
@@ -140,7 +141,7 @@ describe("a device's window", () => {
       { entities: ENTITIES, devices: { plug: { name: "Plug" } } },
     );
     m.card.hass = down;
-    m.card._sheetRender?.();
+    m.card.windows.redraw();
     const r = rows(m.card);
     const power = r["switch.plug_power"];
     if (!power) throw new Error("no row");
@@ -154,9 +155,9 @@ describe("a device's window", () => {
     const m = await plug();
     m.card.device.open("switch.plug_power");
     const before = find(m.card, ".devl").innerHTML;
-    m.card._sheetRender?.();
+    m.card.windows.redraw();
     m.card._hass = undefined;
-    m.card._sheetRender?.();
+    m.card.windows.redraw();
     expect(find(m.card, ".devl").innerHTML).toBe(before);
   });
 
@@ -240,9 +241,9 @@ describe("the windows a thing opens", () => {
   it("is the window the YAML names, on the tab asked for", async () => {
     const m = await mount({ ...tabOf([]), windows: { pool: { title: "Pool" }, odd: "x" } });
     const open = fakeWin(m.card);
-    await m.card._openWindow("pool", "switch.pump");
-    await m.card._openWindow("pool", "switch.pump", "energy");
-    await m.card._openWindow("odd");
+    await m.card.windows.openNamed("pool", "switch.pump");
+    await m.card.windows.openNamed("pool", "switch.pump", "energy");
+    await m.card.windows.openNamed("odd");
     expect(open.mock.calls).toEqual([
       [m.card, "pool", readWindow({ title: "Pool" }), "switch.pump", {}],
       [m.card, "pool", readWindow({ title: "Pool" }), "switch.pump", { tab: "energy" }],
@@ -261,9 +262,9 @@ describe("the windows a thing opens", () => {
     const open = fakeWin(m.card);
     const [both, bare, named] = m.card.markers.climates.map((c) => c.it);
     if (!both || !bare || !named) throw new Error("no climates");
-    await m.card._openClimate(both, "week");
-    await m.card._openClimate(bare);
-    await m.card._openClimate(named);
+    await m.card.windows.openClimate(both, "week");
+    await m.card.windows.openClimate(bare);
+    await m.card.windows.openClimate(named);
     const [first, second, third] = open.mock.calls;
     expect(first?.slice(1, 4)).toEqual(["climate.a", expect.any(Object), "climate.a"]);
     expect(first?.[4]).toMatchObject({ tab: "week" });
@@ -290,11 +291,11 @@ describe("the windows a thing opens", () => {
     const open = fakeWin(m.card);
     const [own, named] = m.card.markers.motions.map((x) => x.mo);
     if (!own || !named) throw new Error("no motion");
-    await m.card._openMotion(own);
-    await m.card._openMotion(named);
+    await m.card.windows.openMotion(own);
+    await m.card.windows.openMotion(named);
     const bare = { ...own, sensors: [] };
     Reflect.deleteProperty(bare, "occupancy");
-    await m.card._openMotion(bare);
+    await m.card.windows.openMotion(bare);
     expect(open).toHaveBeenCalledTimes(2);
     const [first, second] = open.mock.calls;
     expect(first?.slice(1, 4)).toEqual([
@@ -310,13 +311,13 @@ describe("the windows a thing opens", () => {
   it("of a thing's history: its on and off over its readings, and its device", async () => {
     const m = await mount(tabOf([]), { "switch.pump": ["on", { friendly_name: "Pump" }] });
     const open = fakeWin(m.card);
-    await m.card._openHistory("switch.pump", { history: ["sensor.flow"] }, false);
-    await m.card._openHistory(
+    await m.card.windows.openHistory("switch.pump", { history: ["sensor.flow"] }, false);
+    await m.card.windows.openHistory(
       "switch.pump",
       { name: "Filter", history: { entities: "sensor.flow", hours: 48 } },
       true,
     );
-    await m.card._openHistory("switch.none", {}, false);
+    await m.card.windows.openHistory("switch.none", {}, false);
     const w = open.mock.calls.map((c): unknown => c[2]);
     expect(w[0]).toEqual(
       readWindow({

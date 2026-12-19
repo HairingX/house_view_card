@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HouseView } from "../../src/ui/card.ts";
 import { TapLog, type Tap } from "../../src/ui/tap-log.ts";
 import { mount, settle } from "../fixtures/card.ts";
+import * as press from "../../src/ui/press.ts";
 
 /** The observers made, with what they observe; types in `refuse` are refused as a browser would. */
 const observers: { cb: PerformanceObserverCallback; types: string[] }[] = [];
@@ -90,9 +91,9 @@ describe("the tap log", () => {
 
   it("leaves alone what the card has not got", async () => {
     const { card } = await tapLog();
-    Object.defineProperty(card, "_openMotion", { value: undefined });
+    Object.defineProperty(card.windows, "openMotion", { value: undefined });
     expect(() => new TapLog(card)).not.toThrow();
-    expect(card._openMotion).toBeUndefined();
+    expect(Reflect.get(card.windows, "openMotion")).toBeUndefined();
   });
 
   it("notes a tap, what it did, and how long the screen took", async () => {
@@ -276,9 +277,9 @@ describe("the tap log", () => {
   it("notes only the outermost of the card's own calls, while the tap is open", async () => {
     const { card, log, target } = await tapLog();
     target.dispatchEvent(pointer("pointerdown"));
-    card._sheet("Lights", "lights");
-    card._sheet("Lights again", "lights");
-    card._closeSheet();
+    card.windows.open("Lights", "lights");
+    card.windows.open("Lights again", "lights");
+    card.windows.close();
     expect(log.cur?.effects).toEqual(["window: Lights", "window: Lights again", "window closed"]);
     expect(log.depth).toBe(0);
     window.dispatchEvent(pointer("pointerup"));
@@ -314,7 +315,7 @@ describe("the tap log", () => {
     log.btn.click();
     const body = () => card.shadowRoot?.querySelector(".sheet .body, .sheet");
     expect(card.shadowRoot?.textContent).toContain("Tap around the card; each tap is listed here.");
-    const ok = vi.spyOn(card, "_ok");
+    const ok = vi.spyOn(press, "answer");
     target.dispatchEvent(pointer("pointerdown"));
     card._svc("light", "toggle", { entity_id: "light.lamp" });
     window.dispatchEvent(pointer("pointerup"));
@@ -354,7 +355,7 @@ describe("the tap log", () => {
     expect(card.shadowRoot?.textContent).toContain("Tap around the card");
     expect(body()).not.toBeNull();
     // Closed: no longer drawn, and forgotten once a tap ends.
-    card._closeSheet();
+    card.windows.close();
     expect(log.render).not.toBeNull();
     target.dispatchEvent(pointer("pointerdown"));
     window.dispatchEvent(pointer("pointerup"));
@@ -412,13 +413,13 @@ describe("a tap, in words", () => {
   });
 
   it("says what the card's calls did", () => {
-    expect(TapLog.detail("_svc", ["light", "turn_on", { entity_id: ["light.a", "light.b"] }])).toBe(
-      "light.turn_on light.a, light.b",
-    );
-    expect(TapLog.detail("_svc", ["script", "run"])).toBe("script.run ");
-    expect(TapLog.detail("_moreInfo", ["light.a"])).toBe("light.a");
-    expect(TapLog.detail("_sheet", ["Lights"])).toBe("Lights");
-    expect(TapLog.detail("_pickMode", ["climate"])).toBe("");
+    expect(
+      TapLog.detail("service", ["light", "turn_on", { entity_id: ["light.a", "light.b"] }]),
+    ).toBe("light.turn_on light.a, light.b");
+    expect(TapLog.detail("service", ["script", "run"])).toBe("script.run ");
+    expect(TapLog.detail("HA dialog", ["light.a"])).toBe("light.a");
+    expect(TapLog.detail("window", ["Lights"])).toBe("Lights");
+    expect(TapLog.detail("tab", ["climate"])).toBe("");
   });
 
   it("notes a touch on what is no element", () => {

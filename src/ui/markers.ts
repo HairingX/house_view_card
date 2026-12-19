@@ -28,6 +28,7 @@ import {
   toggleService,
 } from "../model/markers.ts";
 import type { HouseView } from "./card.ts";
+import { answer, press } from "./press.ts";
 import { paint } from "./lit.ts";
 import type {
   AppMarker,
@@ -140,7 +141,7 @@ export class Markers {
     const open = (): void => {
       if (it.tap_action)
         this.run(t, or(it.climate[0], it.temperature[0]), it, it.tap_action, "tap");
-      else void h._openClimate(it);
+      else void h.windows.openClimate(it);
     };
     t.addEventListener("click", open);
     onEnter(t, open);
@@ -163,7 +164,7 @@ export class Markers {
     paint(t, html`<div class="main">${ai}${v}</div><div class="sub">${ph}${tl}</div>`);
     h.icons.draw(ai, or(it.icon, h.icons.of(it.kind === "dryer" ? "dryer" : "washer")));
     const open = (): void => {
-      if (it.window) void h._openWindow(it.window, it.entity);
+      if (it.window) void h.windows.openNamed(it.window, it.entity);
       else h.device.open(it.entity);
     };
     t.addEventListener("click", open);
@@ -202,11 +203,12 @@ export class Markers {
     paint(el, html`<div class="d"></div>${t}`);
     const id = motionId(mo);
     // a tap: its window; a hold: Home Assistant's dialog; unless tap_action or hold_action say otherwise
-    h._hold(
+    press(
+      h,
       el,
       () => {
         if (mo.tap_action) this.run(el, id, mo, mo.tap_action, "tap");
-        else void h._openMotion(mo);
+        else void h.windows.openMotion(mo);
       },
       () => {
         if (mo.hold_action) this.run(el, id, mo, mo.hold_action, "hold");
@@ -250,18 +252,18 @@ export class Markers {
     if (tapAction?.action === "turn-on") {
       // Nothing here may turn it off, so never Home Assistant's own dialog.
       const look = (): void => {
-        if (it.window) void h._openWindow(it.window, entityId);
-        else if (it.history) void h._openHistory(entityId, it, true);
+        if (it.window) void h.windows.openNamed(it.window, entityId);
+        else if (it.history) void h.windows.openHistory(entityId, it, true);
         else h.device.open(entityId, { readOnly: true });
       };
       const go = (): void => {
         const st = h._hass?.states[entityId];
         if (st?.state === "off") {
           h._svc("homeassistant", "turn_on", { entity_id: entityId });
-          h._ok(el);
+          answer(h, el);
         } else if (st) look();
       };
-      h._hold(el, go, look);
+      press(h, el, go, look);
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -280,7 +282,7 @@ export class Markers {
     };
     const hold = (): void => {
       if (it.hold_action) this.run(el, entityId, it, it.hold_action, "hold");
-      else if (it.history) void h._openHistory(entityId, it, false);
+      else if (it.history) void h.windows.openHistory(entityId, it, false);
       else h._moreInfo(entityId);
     };
     el.addEventListener("pointerdown", () => {
@@ -336,11 +338,11 @@ export class Markers {
         return;
       case "device":
         if (!entityId) return;
-        if (it.history) void h._openHistory(entityId, it, false);
+        if (it.history) void h.windows.openHistory(entityId, it, false);
         else h.device.open(entityId);
         return;
       case "window":
-        void h._openWindow(String(it.window), entityId);
+        void h.windows.openNamed(String(it.window), entityId);
         return;
       case "media": {
         const media = h._config.rooms.find((r) => r.id === it._room)?.media;

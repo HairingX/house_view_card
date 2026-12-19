@@ -2,10 +2,9 @@
  * The house the card shows, `hv-house`: what it holds while it runs, and the contract of every
  * member its parts implement.
  *
- * The members stay one surface on the element, named as they are, because the browser cases and
- * the tap log reach them there. Their code lives in one module per area, each installing its
- * members on the prototype; this module declares them all, so that every area calls every other
- * through the element and each call is checked.
+ * The members of the house itself and its layers stay one surface on the element, as the browser
+ * cases and the tap log reach them there: this module declares them, and their code installs them
+ * on the prototype, so that each call is checked. Every other area is a part the house holds.
  *
  * @packageDocumentation
  */
@@ -25,9 +24,10 @@ import { Warnings } from "./warnings.ts";
 import { Ev } from "./ev/charger.ts";
 import { Icons } from "./icons.ts";
 import { MusicLink } from "./music/link.ts";
+import { Windows } from "./sheets.ts";
+import { Address } from "./nav.ts";
 import type { Point, Yaml } from "../core/values.ts";
-import type { CardConfig, ClimateItem, Item, MotionItem } from "../config/card.ts";
-import type { WindowConfig } from "../config/windows.ts";
+import type { CardConfig, Item } from "../config/card.ts";
 import type { LoadedHouse } from "./load.ts";
 import type {
   Glow,
@@ -38,7 +38,6 @@ import type {
   TabElement,
   UiPad,
 } from "./types.ts";
-import type * as Windows from "./windows.ts";
 import type { TapLog } from "./tap-log.ts";
 import type { ScreenFit } from "./fit.ts";
 import type { CropBounds } from "../model/crop.ts";
@@ -90,11 +89,12 @@ export class HouseView extends ReactiveElement {
 
   constructor() {
     super();
-    // The same function is added and removed as the window's listener.
-    this._onPop = this._onPop.bind(this);
-    this._onNavigate = this._onNavigate.bind(this);
-    new Listener(this, window, "popstate", this._onPop);
-    new Listener(this, window, "location-changed", this._onNavigate);
+    new Listener(this, window, "popstate", () => {
+      this.address.onPop();
+    });
+    new Listener(this, window, "location-changed", () => {
+      this.address.onNavigate();
+    });
   }
 
   /** Shows the house a loaded configuration describes, with Home Assistant when it is there. */
@@ -124,7 +124,7 @@ export class HouseView extends ReactiveElement {
         this._fitHeight();
       });
     this._page = location.pathname;
-    if (this.rooms.list) this._fromUrl(true);
+    if (this.rooms.list) this.address.follow(true);
   }
 
   override disconnectedCallback(): void {
@@ -194,40 +194,13 @@ export class HouseView extends ReactiveElement {
   /** The house's markers of lights, entities, climates, washers and motion sensors. */
   readonly markers = new Markers(this);
 
-  // ---------- windows of the card's own (sheets.ts) ----------
-  _sheetEl: HTMLElement | null = null;
-  _sheetKey: string | null = null;
-  _sheetStack: string[] = [];
-  _sheetRender: (() => void) | null = null;
-  _sheetRenders: (() => void)[] = [];
-  _drillFrom: string | null = null;
-  _winMod: typeof Windows | undefined;
-  declare _ok: (el: Element | null | undefined) => void;
-  declare _hold: (el: HTMLElement, tap: () => void, hold: () => void) => void;
-  declare _drill: () => void;
-  declare _sheet: (title: string, key?: string | null) => HTMLElement;
-  declare _keepPlace: (box: Element | null) => () => void;
-  declare _closeSheet: () => void;
-  declare _win: () => Promise<typeof Windows>;
-  declare _openWindow: (name: string, entityId?: string | null, tab?: string) => Promise<void>;
-  declare _climateWindow: (it: ClimateItem) => WindowConfig;
-  declare _motionWindow: (mo: MotionItem) => WindowConfig;
-  declare _openMotion: (mo: MotionItem) => Promise<void>;
-  declare _openClimate: (it: ClimateItem, tab?: string) => Promise<void>;
-  declare _openHistory: (entityId: string, it: Partial<Item>, readOnly: boolean) => Promise<void>;
+  // ---------- the card's own windows (sheets.ts) ----------
+  /** The card's own windows. */
+  readonly windows = new Windows(this);
 
   // ---------- where one is: the address (nav.ts) ----------
-  _navQ = false;
-  _navGoing = false;
-  _navAgain = false;
-  _popSkip: string | null = null;
-  declare _navParse: () => { room: string | null; sheet: string | null };
-  declare _navSoon: () => void;
-  declare _syncNav: () => void;
-  declare _onPop: () => void;
-  declare _onNavigate: () => void;
-  declare _fromUrl: (quiet: boolean) => void;
-  declare _openKey: (k: string) => void;
+  /** Where one is in the house, as part of the address. */
+  readonly address = new Address(this);
 
   // ---------- rooms (rooms.ts) ----------
   /** The house's rooms, and the open one's panel. */

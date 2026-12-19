@@ -70,7 +70,7 @@ export async function open(
     if (m2) more = m2;
     give();
   };
-  await card._openWindow(o.name ?? "w", o.entity, o.tab);
+  await card.windows.openNamed(o.name ?? "w", o.entity, o.tab);
   await settle();
   const root = card.shadowRoot;
   if (!root) throw new Error("the card has no shadow root");

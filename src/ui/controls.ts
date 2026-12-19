@@ -31,6 +31,7 @@ import {
   type Box,
 } from "../model/controls.ts";
 import type { HouseView } from "./card.ts";
+import { answer } from "./press.ts";
 import { HeatHistory } from "./heat.ts";
 import { paint } from "./lit.ts";
 import type { ControlFab, OpenPanel } from "./types.ts";
@@ -309,7 +310,7 @@ export class Controls {
       b.addEventListener("click", () => {
         const items = controlItems(ctl, side, a);
         if (!items.length) return;
-        this.#house._ok(b);
+        answer(this.#house, b);
         setTimeout(() => {
           this.close();
         }, 900);

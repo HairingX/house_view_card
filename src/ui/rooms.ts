@@ -361,7 +361,7 @@ export class Rooms {
     const l = this.lamps(r);
     const first = l[0];
     if (!first) return;
-    (await h._win()).openWindow(
+    (await h.windows.content()).openWindow(
       h,
       r.id,
       readWindow({
@@ -400,7 +400,7 @@ export class Rooms {
       h.controls.close();
       return;
     }
-    if (h._sheetEl) return;
+    if (h.windows.el) return;
     const anim = !quiet && this.#animates(r);
     const planPts = anim ? model.planPts(r.pack, h._world.getBoundingClientRect()) : null;
     this.showAll = false; // every room opens simple
@@ -453,7 +453,7 @@ export class Rooms {
         }, ms);
       }
     }
-    h._navSoon();
+    h.address.syncSoon();
   }
 
   #animates(r: Room): boolean {
@@ -564,7 +564,7 @@ export class Rooms {
     h._setupCrop();
     this.showMarkers();
     h._layout();
-    h._navSoon();
+    h.address.syncSoon();
   }
 
   /** Shows the open tab's markers, or the open room's, and the doors that go with them. */

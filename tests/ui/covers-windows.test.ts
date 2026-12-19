@@ -20,8 +20,8 @@ const ROOM = {
 
 const WITH_FAVS = [...ITEMS.slice(0, 5), ROOM];
 
-function sheet(card: { _sheetEl: HTMLElement | null }): HTMLElement {
-  const s = card._sheetEl;
+function sheet(card: HouseView): HTMLElement {
+  const s = card.windows.el;
   if (!s) throw new Error("no window open");
   return s;
 }
@@ -162,7 +162,7 @@ describe("a curtain's window", () => {
     const room = qb(s, "button.room");
     expect(room.textContent).toBe("Living room: scenes and all curtains ›");
     room.click();
-    expect(h.card._sheetKey).toBe("scenes:living");
+    expect(h.card.windows.key).toBe("scenes:living");
   });
 
   it("goes nowhere else for a curtain in no room, and takes its name from the YAML or the id", async () => {
@@ -229,6 +229,7 @@ describe("a roof window, roof shade or garage door tile", () => {
     const host = document.createElement("div");
     const [pane] = h.card.covers.items;
     if (!pane) throw new Error("no cover");
+    h.card.windows.open("Covers");
     h.card.covers.skyControls(host, [...h.card.covers.items, noEntity(pane)]);
     return { ...h, host };
   }
@@ -238,9 +239,7 @@ describe("a roof window, roof shade or garage door tile", () => {
       "cover.pane": ["closed", { friendly_name: "Pane" }],
       "cover.shade": ["opening", { current_position: 30 }],
     });
-    h.card._sheetRenders.forEach((r) => {
-      r();
-    });
+    h.card.windows.redraw();
     const tiles = [...h.host.querySelectorAll(".tile")];
     expect(tiles.map((t) => q(t, ".hd span").textContent)).toEqual([
       "Pane",
@@ -339,7 +338,7 @@ describe("the curtains in a window", () => {
     expect(q(roller ?? h.s, ".fab").style.height).toBe("0%");
     expect(q(tdbu ?? h.s, ".h b").textContent).toBe("100 % open");
     h.set({ "cover.roller": ["closing", { current_position: 100, target_position: 0 }] });
-    h.card._sheetRender?.();
+    h.card.windows.redraw();
     const w = roller?.parentElement;
     expect(w?.classList.contains("moving")).toBe(true);
     expect(q(roller ?? h.s, ".ghost").style.height).toBe("100%");
@@ -605,7 +604,7 @@ describe("the curtains in a window", () => {
       data: { entity_id: "cover.pane" },
     });
     h.set({ "cover.pane": "open" });
-    h.card._sheetRender?.();
+    h.card.windows.redraw();
     expect(panes[0]?.classList.contains("open")).toBe(true);
   });
 
@@ -614,10 +613,9 @@ describe("the curtains in a window", () => {
     const pane = h.card.covers.items[2];
     if (!pane) throw new Error("no window");
     const host = document.createElement("div");
+    h.card.windows.open("Covers");
     h.card.covers.winControls(host, [noEntity(pane)]);
-    h.card._sheetRenders.forEach((r) => {
-      r();
-    });
+    h.card.windows.redraw();
     expect(q(host, ".wn").firstChild?.textContent).toBe("");
     expect(q(host, ".wpane").classList.contains("open")).toBe(false);
   });
@@ -692,15 +690,15 @@ describe("the curtains in a window", () => {
     roller.dispatchEvent(pointer("pointerdown", { clientY: 10 }));
     roller.dispatchEvent(pointer("pointermove", { clientY: 40 }));
     roller.dispatchEvent(pointer("pointerup"));
-    h.card._sheetRender?.();
+    h.card.windows.redraw();
     expect(q(roller, ".ghost").style.height).toBe("40%");
     roller.dispatchEvent(pointer("pointerdown", { clientY: 40 }));
     roller.dispatchEvent(pointer("pointermove", { clientY: 60 }));
     h.set({ "cover.roller": ["open", { current_position: 50 }] });
-    h.card._sheetRender?.();
+    h.card.windows.redraw();
     expect(q(roller, ".ghost").style.height).toBe("60%");
     roller.dispatchEvent(pointer("pointerup"));
-    h.card._sheetRender?.();
+    h.card.windows.redraw();
     expect(q(roller, ".ghost").style.height).toBe("50%");
   });
 
@@ -715,9 +713,7 @@ describe("the curtains in a window", () => {
       noEntity(roller),
       noEntity(pane),
     ]);
-    h.card._sheetRenders.forEach((r) => {
-      r();
-    });
+    h.card.windows.redraw();
     expect([...host.querySelectorAll(".wn")].map((l) => l.firstChild?.textContent)).toEqual([
       "Cover.roller",
       "Cover.tdbu_top",

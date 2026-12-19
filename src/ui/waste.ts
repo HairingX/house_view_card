@@ -20,6 +20,7 @@ import {
 } from "../model/waste.ts";
 import type { WasteItem } from "../config/card.ts";
 import type { HouseView } from "./card.ts";
+import { answer } from "./press.ts";
 import { paint } from "./lit.ts";
 import type { Own, StateIcon, WasteMarker } from "./types.ts";
 
@@ -114,7 +115,7 @@ export class Waste {
   /** Opens the window of the bins, where each can be marked out. */
   open(it: WasteItem): void {
     const h = this.#house;
-    const body = h._sheet(or(h.markers.name(it), "Bins"));
+    const body = h.windows.open(or(h.markers.name(it), "Bins"));
     const g = document.createElement("div");
     g.className = "bins";
     body.appendChild(g);
@@ -142,7 +143,7 @@ export class Waste {
           tg.className = "tg" + (b.out ? " on" : "");
           tg.textContent = b.out ? "Out ✓" : "Mark as out";
           tg.addEventListener("click", () => {
-            h._ok(tg);
+            answer(h, tg);
             const call = markBinCall(b, !b.out);
             h._svc(call.domain, call.service, call.data);
           });
@@ -152,6 +153,6 @@ export class Waste {
       }
     };
     draw();
-    h._sheetRenders.push(draw);
+    h.windows.onRedraw(draw);
   }
 }

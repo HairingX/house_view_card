@@ -306,7 +306,7 @@ export class Ev {
     const h = this.#house;
     if (!h._config.ev) return;
     const w = this.window();
-    const m = await h._win();
+    const m = await h.windows.content();
     m.openWindow(h, "charging", w, null, {
       tab: start,
       key: (k) => `ev:${String(k)}`,

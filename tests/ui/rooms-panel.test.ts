@@ -156,7 +156,7 @@ describe("a room's panel", () => {
     expect(all?.className).toBe("all");
     expect(all?.textContent).toBe("All scenes (12)");
     all?.click();
-    const sheet = card._sheetEl;
+    const sheet = card.windows.el;
     if (!sheet) throw new Error("no window");
     expect(sheet.textContent).toContain("Scenes · Kitchen");
     const list = [...sheet.querySelectorAll<HTMLButtonElement>(".scl button")];

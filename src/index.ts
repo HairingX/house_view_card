@@ -9,20 +9,6 @@ import { CARD_TAG, HouseView } from "./ui/card.ts";
 import { HOUSE_TAG, HouseViewCard } from "./ui/host.ts";
 import "./ui/core.ts";
 import "./ui/build.ts";
-import "./ui/icons.ts";
-import "./ui/markers.ts";
-import "./ui/waste.ts";
-import "./ui/device.ts";
-import "./ui/sheets.ts";
-import "./ui/nav.ts";
-import "./ui/rooms.ts";
-import "./ui/room-panel.ts";
-import "./ui/media.ts";
-import "./ui/covers.ts";
-import "./ui/controls.ts";
-import "./ui/warnings.ts";
-import "./ui/cameras.ts";
-import "./ui/music/link.ts";
 
 /** A card the dashboard's card picker offers. */
 interface CustomCard {

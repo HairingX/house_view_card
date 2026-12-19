@@ -9,6 +9,7 @@ import type { Hass } from "../core/hass.ts";
 import { nonEmpty } from "../core/values.ts";
 import * as model from "../model/rooms.ts";
 import type { HouseView } from "./card.ts";
+import { answer } from "./press.ts";
 import type { Rooms } from "./rooms.ts";
 import { keepPlace } from "./fit.ts";
 import { CHEV_L, CHEV_R } from "./glyphs.ts";
@@ -172,7 +173,7 @@ export class RoomPanel {
   // every scene of a room in a window: a search field and a compact list, by name
   #allScenes(ids: readonly string[], room: string): void {
     const h = this.#house;
-    const body = h._sheet(`Scenes · ${room}`, null);
+    const body = h.windows.open(`Scenes · ${room}`, null);
     const nm = (id: string): string => h.covers.sceneName(id, { name: room });
     const q = document.createElement("input");
     q.type = "search";
@@ -188,7 +189,7 @@ export class RoomPanel {
       .map((id) => {
         const b = button(nm(id));
         b.addEventListener("click", () => {
-          h._ok(b);
+          answer(h, b);
           h.markers.toggle(id);
         });
         g.appendChild(b);
@@ -198,7 +199,7 @@ export class RoomPanel {
       const w = q.value.trim().toLowerCase();
       for (const b of bs) b.hidden = !!w && !b.textContent.toLowerCase().includes(w);
     });
-    h._sheetRender?.();
+    h.windows.redraw();
   }
 
   /** What of a room's Home Assistant area its panel lists: its scenes, and what is not on the picture. */
@@ -245,7 +246,7 @@ export class RoomPanel {
           for (const id of few) {
             const b = button(nm(id));
             b.addEventListener("click", () => {
-              house._ok(b);
+              answer(house, b);
               house.markers.toggle(id);
             });
             g.appendChild(b);

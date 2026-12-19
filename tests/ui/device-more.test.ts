@@ -45,7 +45,7 @@ describe("a device's window without Home Assistant", () => {
     m.card.device.open("switch.plug_power");
     const before = find(m.card, ".devl").innerHTML;
     m.card._hass = undefined;
-    for (const draw of m.card._sheetRenders) draw();
+    m.card.windows.redraw();
     expect(find(m.card, ".devl").innerHTML).toBe(before);
   });
 });

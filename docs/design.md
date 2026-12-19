@@ -43,32 +43,35 @@ kept; one that says something else is loaded anew, and its house replaces the on
 the old one is kept. Home Assistant's state goes on to what is shown as it arrives.
 
 The house is `hv-house`, `HouseView` in `src/ui/card.ts`, made for one loaded configuration. The browser
-cases and the tap log reach its members (`_openKey`, `_sheetKey`, `_config`, `covers.chips`, `ev.sheet`,
-`_closeSheet`, ...) through the card's `house`, and the layout snapshots and the cases look for the
+cases and the tap log reach its members (`address.open`, `windows.key`, `_config`, `covers.chips`, `ev.sheet`,
+`windows.close`, ...) through the card's `house`, and the layout snapshots and the cases look for the
 classes of its DOM, so renaming either breaks them.
 
-There are about 240 members. `card.ts` declares every one of them with its type, grouped by area, and
-holds the state; the code of each area is a module of its own that installs its members on the
+The members of the house itself and its layers stay on the element: `card.ts` declares every one of them
+with its type and holds the state, and `src/ui/core.ts` and `src/ui/build.ts` install their code on the
 prototype:
 
 ```ts
-const methods: Pick<HouseView, "_openWindow" | "_closeSheet"> & ThisType<HouseView> = {
-  _openWindow(name, entityId, tab) { ... },
-  _closeSheet() { ... },
+const methods: Pick<HouseView, "_render" | "_layout"> & ThisType<HouseView> = {
+  _render() { ... },
+  _layout() { ... },
 };
 Object.assign(HouseView.prototype, methods);
 ```
 
-So every area calls every other through the house, and each call is checked against the one declaration. An
-area made a part of its own is instead a class the house holds, with its own state and members, as `markers`
-(`Markers` in `src/ui/markers.ts`), `cameras` (`Cameras` in `src/ui/cameras.ts`), `waste` (`Waste` in
-`src/ui/waste.ts`), `media` (`Media` in `src/ui/media.ts`), `device` (`Device` in `src/ui/device.ts`),
-`covers` (`Covers` in `src/ui/covers.ts`), `controls` (`Controls` in `src/ui/controls.ts`), `warnings`
-(`Warnings` in `src/ui/warnings.ts`), `rooms` (`Rooms` in `src/ui/rooms.ts`, holding the open room's panel as
-`panel`, a `RoomPanel` in `src/ui/room-panel.ts`), `ev` (`Ev` in `src/ui/ev/charger.ts`, which holds the
-prices, the charger's window parts and the cars' panes as classes of their own), `icons` (`Icons` in
-`src/ui/icons.ts`) and `musicLink` (`MusicLink` in `src/ui/music/link.ts`); a call to it is checked against
-the class itself. `src/index.ts` imports every area, then defines both elements.
+So each call is checked against the one declaration. Every other area is a part of its own, a class the house
+holds, with its own state and members: `markers` (`Markers` in `src/ui/markers.ts`), `cameras` (`Cameras` in
+`src/ui/cameras.ts`), `waste` (`Waste` in `src/ui/waste.ts`), `media` (`Media` in `src/ui/media.ts`), `device`
+(`Device` in `src/ui/device.ts`), `covers` (`Covers` in `src/ui/covers.ts`), `controls` (`Controls` in
+`src/ui/controls.ts`), `warnings` (`Warnings` in `src/ui/warnings.ts`), `rooms` (`Rooms` in `src/ui/rooms.ts`,
+holding the open room's panel as `panel`, a `RoomPanel` in `src/ui/room-panel.ts`), `ev` (`Ev` in
+`src/ui/ev/charger.ts`, which holds the prices, the charger's window parts and the cars' panes as classes of
+their own), `icons` (`Icons` in `src/ui/icons.ts`), `musicLink` (`MusicLink` in `src/ui/music/link.ts`),
+`windows` (`Windows` in `src/ui/sheets.ts`: the card's own windows, the open one and the way back; what is in
+a window is drawn by `src/ui/windows.ts`) and `address` (`Address` in `src/ui/nav.ts`: where one is, as part
+of the address); a call to it is checked against the class itself. The press that answers a tap and a tap told
+from a hold are plain functions in `src/ui/press.ts`. `src/index.ts` imports `core.ts` and `build.ts`, then
+defines both elements.
 
 The house is a lit `ReactiveElement` and draws in its own shadow root as Home Assistant's state arrives.
 What it does only while it is on the page - listening to the window, ticking, watching its size, playing
@@ -90,7 +93,7 @@ elements finds them at once. lit escapes every value, so no text is put together
 | Icons and pictures                                                        | `src/model/icons.ts`                                                  | `src/ui/icons.ts`, `src/ui/glyphs.ts`                                                                               |
 | Markers: lights, entities, climate, appliances, motion                    | `src/model/markers.ts`, `src/model/climate.ts`, `src/model/motion.ts` | `src/ui/markers.ts`                                                                                                 |
 | The bins                                                                  | `src/model/waste.ts`                                                  | `src/ui/waste.ts`                                                                                                   |
-| Sheets, a device's values, the TV and receiver                            | `src/model/device.ts`, `src/model/media.ts`                           | `src/ui/sheets.ts`, `src/ui/device.ts`, `src/ui/media.ts`                                                           |
+| The card's own windows, a device's values, the TV and receiver            | `src/model/device.ts`, `src/model/media.ts`                           | `src/ui/sheets.ts`, `src/ui/press.ts`, `src/ui/device.ts`, `src/ui/media.ts`                                        |
 | The address                                                               |                                                                       | `src/ui/nav.ts`                                                                                                     |
 | Rooms and a room's panel                                                  | `src/model/rooms.ts`                                                  | `src/ui/rooms.ts`, `src/ui/room-panel.ts`                                                                           |
 | Curtains and scenes                                                       | `src/model/covers.ts`                                                 | `src/ui/covers.ts`                                                                                                  |

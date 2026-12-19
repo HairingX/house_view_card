@@ -11,15 +11,13 @@ import { attr, domainOf } from "../../core/hass.ts";
 import type { HassEntity } from "../../core/hass.ts";
 import type { Yaml } from "../../core/values.ts";
 import { isYaml, list, nonEmpty, num, or, yaml } from "../../core/values.ts";
-import { groups, scalar, shown } from "../../model/ev.ts";
-import { HouseView } from "../card.ts";
+import { duration, groups, scalar, shown, type Group } from "../../model/ev.ts";
+import type { HouseView } from "../card.ts";
 import { nodes, paint } from "../lit.ts";
 import type { Ctx } from "../windows.ts";
-import { langOf, statesOf } from "./charger.ts";
+import type { Ev } from "./charger.ts";
 import { all, one, oneOf } from "./dom.ts";
-import type { ModeOption, Pending, Shared } from "./types.ts";
-
-const shared = new WeakMap<Ctx, Shared>();
+import type { ModeOption, Pending, Redraw, Shared } from "./types.ts";
 
 function none(v: string | undefined): boolean {
   return v !== undefined && /^-?none-?$/i.test(v);
@@ -31,37 +29,52 @@ function pad(n: number): string {
 
 const STATE_KINDS = ["lock", "cable", "open", "onoff", "yes", "plug", "online"];
 
-const methods: Pick<
-  HouseView,
-  | "_evGroups"
-  | "_evMore"
-  | "_evShared"
-  | "_evPartCharger"
-  | "_evPartSession"
-  | "_evPartPrices"
-  | "_evPartMode"
-  | "_evPartCost"
-  | "_evPartSettings"
-  | "_evPartMore"
-> &
-  ThisType<HouseView> = {
-  _evGroups(more) {
-    return groups(more);
-  },
+/**
+ * The charger's parts of a window, and the list of a device's values that a car's pane shows
+ * too. Each part draws itself in the element given and gives what draws it again, or null when
+ * the YAML leaves it out.
+ */
+export class ChargerParts {
+  readonly #house: HouseView;
+  readonly #ev: Ev;
+  readonly #shared = new WeakMap<Ctx, Shared>();
+  /** Ready by's energy last given to the charger, so that it is given once. */
+  #lastAte: { k: string; t: number } | undefined;
+  /** The energy Charge to just wrote, shown until the charger has it. */
+  #goPend: { kwh: number; t: number } | undefined;
+  /** The mode and the target the charger's energy was last given for. */
+  #lastAim: string | undefined;
+  /** "All other values" is open: kept as the list is drawn anew. */
+  #restOpen = false;
 
-  _evMore(det, device, grps, own) {
+  constructor(house: HouseView, ev: Ev) {
+    this.#house = house;
+    this.#ev = ev;
+  }
+
+  /**
+   * Fills a folded list with the values of these groups, then every other value of the device;
+   * gives what fills it again, which does nothing while it is folded.
+   */
+  list(
+    det: HTMLDetailsElement,
+    device: unknown,
+    grps: readonly Group[],
+    own: readonly (string | undefined)[],
+  ): Redraw {
+    const h = this.#house;
     const box = one(det, ".evlist");
     let sig = "";
     box.addEventListener("click", (e) => {
       const r = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-id]") : null;
-      if (r) this._moreInfo(r.dataset.id);
+      if (r) h._moreInfo(r.dataset.id);
     });
     return () => {
       if (!det.open) return;
-      const st = statesOf(this);
+      const st = this.#ev.states;
       const seen = new Set(own.filter((x): x is string => !!x));
       const warn = (kind: unknown, sid: string): boolean =>
-        ((kind === "lock" || kind === "cable") && !!this._unlocked(sid)) ||
+        ((kind === "lock" || kind === "cable") && !!this.#ev.unlocked(sid)) ||
         (kind === "open" && st[sid]?.state === "on");
       const parts: TemplateResult[] = [];
       for (const [title, rows] of grps) {
@@ -73,7 +86,7 @@ const methods: Pick<
             const sid = nonEmpty(k);
             if (!sid || !st[sid]) return html`<td></td>`;
             seen.add(sid);
-            return html`<td data-id="${sid}">${String(this._evVal(sid, kind))}</td>`;
+            return html`<td data-id="${sid}">${String(this.#ev.value(sid, kind))}</td>`;
           };
           if (
             !P.rows.some(([, ks]) =>
@@ -92,7 +105,7 @@ const methods: Pick<
             const s: HassEntity | undefined = sid === undefined ? undefined : st[sid];
             if (!sid || !s) continue;
             seen.add(sid);
-            const v = this._evVal(sid, kind);
+            const v = this.#ev.value(sid, kind);
             if (kind === "pairs") {
               // "Cable: 32, Max charging Current: 16, ..." is a row each
               const pairs = s.state
@@ -109,9 +122,7 @@ const methods: Pick<
             }
             // a state: since when
             const sn =
-              STATE_KINDS.includes(String(kind)) || sid.startsWith("lock.")
-                ? this._sinceText(s)
-                : "";
+              STATE_KINDS.includes(String(kind)) || sid.startsWith("lock.") ? h._sinceText(s) : "";
             const name = shown(label) || shown(attr(s, "friendly_name")) || sid;
             body.push(
               html`<div class="r${warn(kind, sid) ? " w" : ""}" data-id="${sid}"><span>${name}${sn ? html`<small class="sn">${sn}</small>` : nothing}</span><b>${String(v)}</b></div>`,
@@ -120,7 +131,7 @@ const methods: Pick<
         if (body.length) parts.push(html`<h5>${title}</h5><div class="grp">${body}</div>`);
       }
       const devKey = nonEmpty(device);
-      const ents = this._hass?.entities ?? {};
+      const ents = h._hass?.entities ?? {};
       const dev = devKey === null ? undefined : ents[devKey]?.device_id;
       const rest = !dev
         ? []
@@ -136,28 +147,30 @@ const methods: Pick<
       if (rest.length) {
         const dn = (x: string): string => shown(attr(st[x], "friendly_name")) || x;
         parts.push(
-          html`<details class="rest" ?open=${this._evRestOpen}><summary>All other values (${rest.length})</summary><div class="grp">${rest.map((x) => html`<div class="r" data-id="${x}"><span>${dn(x)}</span><b>${String(this._evVal(x))}</b></div>`)}</div></details>`,
+          html`<details class="rest" ?open=${this.#restOpen}><summary>All other values (${rest.length})</summary><div class="grp">${rest.map((x) => html`<div class="r" data-id="${x}"><span>${dn(x)}</span><b>${String(this.#ev.value(x))}</b></div>`)}</div></details>`,
         );
       }
       const holder = document.createElement("div");
       holder.append(nodes(parts));
-      const h = holder.innerHTML;
-      if (h !== sig) {
+      const inner = holder.innerHTML;
+      if (inner !== sig) {
         const ro = box.querySelector("details.rest");
-        if (ro instanceof HTMLDetailsElement) this._evRestOpen = ro.open;
-        sig = h;
+        if (ro instanceof HTMLDetailsElement) this.#restOpen = ro.open;
+        sig = inner;
         box.replaceChildren(...holder.childNodes);
         box.querySelector("details.rest")?.addEventListener("toggle", (e) => {
-          if (e.target instanceof HTMLDetailsElement) this._evRestOpen = e.target.open;
+          if (e.target instanceof HTMLDetailsElement) this.#restOpen = e.target.open;
         });
       }
     };
-  },
+  }
 
-  _evShared(c) {
-    const known = shared.get(c);
+  /** What the charger's parts in one window share: made once for the window. */
+  shared(c: Ctx): Shared {
+    const h = this.#house;
+    const known = this.#shared.get(c);
     if (known) return known;
-    const g = this._config.ev?.charger ?? {};
+    const g = h._config.ev?.charger ?? {};
     const M: Record<string, ModeOption> = { now: "3", price: "4", ready: "5" };
     for (const [k, v] of Object.entries(yaml(g.modes)))
       M[k] = v === undefined || v === null || v === false ? v : scalar(v);
@@ -165,19 +178,18 @@ const methods: Pick<
     for (const [k, v] of Object.entries(yaml(g.force_states))) F[k] = String(v);
     const sel = (id: unknown, option: unknown): void => {
       const key = nonEmpty(id);
-      if (key)
-        this._svc(domainOf(key), "select_option", { entity_id: key, option: String(option) });
+      if (key) h._svc(domainOf(key), "select_option", { entity_id: key, option: String(option) });
     };
     const setNum = (id: unknown, value: number): void => {
       const key = nonEmpty(id);
-      if (key) this._svc(domainOf(key), "set_value", { entity_id: key, value });
+      if (key) h._svc(domainOf(key), "set_value", { entity_id: key, value });
     };
     // what was just chosen is shown at once; the charger confirms it a moment later, or after
     // 15 s the old value comes back
     const pend = new Map<string, Pending>();
     const eff = (k: string, id: unknown): string | undefined => {
       const p = pend.get(k);
-      const s = this._st(nonEmpty(id))?.state;
+      const s = h._st(nonEmpty(id))?.state;
       if (p && Date.now() - p.t < 15000 && s !== p.v) return p.v;
       pend.delete(k);
       return s;
@@ -190,30 +202,32 @@ const methods: Pick<
     const readyEnergy = (tgt?: number): void => {
       if (g.ready_energy_write === false) return;
       const r =
-        tgt !== undefined && Number.isFinite(tgt) ? tgt : this._num(nonEmpty(g.ready_override));
-      const p = this._evPlan(r > 0 ? r : NaN);
+        tgt !== undefined && Number.isFinite(tgt) ? tgt : h._num(nonEmpty(g.ready_override));
+      const p = this.#ev.plan(r > 0 ? r : NaN);
       if (!(p && Number.isFinite(p.need) && p.need > 0)) return;
       // once, not again on the redraw it causes
       const k = p.gross.toFixed(2);
-      const la = this._lastAte;
+      const la = this.#lastAte;
       if (la?.k === k && Date.now() - la.t < 5000) return;
-      this._lastAte = { k, t: Date.now() };
-      this._evSetKwh(g.ready_energy, p.gross);
+      this.#lastAte = { k, t: Date.now() };
+      this.#ev.setKwh(g.ready_energy, p.gross);
     };
     const down = (): boolean => {
-      const n = this._chgNow();
+      const n = this.#ev.chargerNow();
       return !n.st || n.st === "unavailable";
     };
     const pu = (): string =>
       shown(g.max_price_unit) ||
-      shown(attr(this._st(nonEmpty(g.max_price)), "unit_of_measurement"), "¢") + "/kWh";
+      shown(attr(h._st(nonEmpty(g.max_price)), "unit_of_measurement"), "¢") + "/kWh";
     const s: Shared = { g, M, F, sel, num: setNum, pend, eff, setP, readyEnergy, down, pu };
-    shared.set(c, s);
+    this.#shared.set(c, s);
     return s;
-  },
+  }
 
-  _evPartCharger(c, el) {
-    const S = this._evShared(c);
+  /** The charger's hero: what it does, its power, Force and Pause, and a fault. */
+  hero(c: Ctx, el: HTMLElement): Redraw {
+    const h = this.#house;
+    const S = this.shared(c);
     const { g, F, sel, eff, setP } = S;
     paint(
       el,
@@ -222,27 +236,27 @@ const methods: Pick<
       <div class="everr" hidden></div>`,
     );
     // an icon, or a picture: a logo, an entity's picture
-    this._icon(one(el, ".evico"), nonEmpty(g.icon) ?? this._ic("charger"));
+    h._icon(one(el, ".evico"), nonEmpty(g.icon) ?? h._ic("charger"));
     const ovr = one(el, ".evovr");
     ovr.hidden = !g.force;
     for (const b of all(ovr, "button[data-f]"))
       b.addEventListener("click", () => {
         const v = F[String(b.dataset.f)];
-        this._ok(b);
+        h._ok(b);
         sel(g.force, v);
         setP("force", String(v));
         c.redraw();
       });
     return () => {
-      const n = this._chgNow();
+      const n = this.#ev.chargerNow();
       const st = n.st || "unavailable";
       const down = S.down();
       one(el, ".st").textContent = st.replace(/_/g, " ");
       const reason = nonEmpty(g.reason);
       one(el, ".why").textContent = down
         ? "The charger cannot be reached"
-        : this._fmt(reason) && !none(this._st(reason)?.state)
-          ? this._fmt(reason)
+        : h._fmt(reason) && !none(h._st(reason)?.state)
+          ? h._fmt(reason)
           : "";
       one(el, ".evhero").className = "evhero" + (n.charging ? " on" : n.connected ? " mid" : "");
       one(el, ".evkw b").textContent = Number.isFinite(n.w) ? (n.w / 1000).toFixed(1) + " kW" : "–";
@@ -259,67 +273,77 @@ const methods: Pick<
             ? "No charging until you tap Normal (or Force)."
             : "";
       const errId = nonEmpty(g.error);
-      const err = this._st(errId)?.state;
+      const err = h._st(errId)?.state;
       const eb = one(el, ".everr");
       eb.hidden = !err || none(err) || err === "unavailable";
-      eb.textContent = eb.hidden ? "" : "⚠ " + this._fmt(errId);
+      eb.textContent = eb.hidden ? "" : "⚠ " + h._fmt(errId);
     };
-  },
+  }
 
-  _evPartSession(_c, el) {
-    const g = this._config.ev?.charger ?? {};
+  /** This session: its energy, its cost and when it started, while a car is connected. */
+  session(_c: Ctx, el: HTMLElement): Redraw {
+    const h = this.#house;
+    const g = h._config.ev?.charger ?? {};
     const sess = document.createElement("div");
     sess.className = "evsess";
     el.appendChild(sess);
-    const sE = this._evTile(sess, "This session", "", "", nonEmpty(g.session_energy));
-    const sC = this._evTile(sess, "Session cost", "", "", nonEmpty(g.cost_total));
-    const sT = this._evTile(sess, "Started", "", "", nonEmpty(g.session_start));
+    const sE = this.#ev.tile(sess, "This session", "", "", nonEmpty(g.session_energy));
+    const sC = this.#ev.tile(sess, "Session cost", "", "", nonEmpty(g.cost_total));
+    const sT = this.#ev.tile(sess, "Started", "", "", nonEmpty(g.session_start));
     return () => {
-      const n = this._chgNow();
+      const n = this.#ev.chargerNow();
       sess.hidden = !n.connected;
       if (!n.connected) return;
-      sE(this._fmt(nonEmpty(g.session_energy)));
-      const c0 = this._num(nonEmpty(g.session_start_cost));
-      const ct = this._num(nonEmpty(g.cost_total));
+      sE(h._fmt(nonEmpty(g.session_energy)));
+      const c0 = h._num(nonEmpty(g.session_start_cost));
+      const ct = h._num(nonEmpty(g.cost_total));
       sC(
         Number.isFinite(c0) && Number.isFinite(ct)
           ? (ct - c0).toFixed(2) +
               " " +
-              shown(attr(this._st(nonEmpty(g.cost_total)), "unit_of_measurement"))
+              shown(attr(h._st(nonEmpty(g.cost_total)), "unit_of_measurement"))
           : "",
       );
-      const t0 = this._st(nonEmpty(g.session_start))?.state;
+      const t0 = h._st(nonEmpty(g.session_start))?.state;
       const d = t0 ? new Date(t0.replace(" ", "T")) : null;
       const ok = !!d && !isNaN(d.getTime());
       sT(
-        ok ? d.toLocaleTimeString(langOf(this), { hour: "2-digit", minute: "2-digit" }) : "",
+        ok ? d.toLocaleTimeString(this.#ev.lang, { hour: "2-digit", minute: "2-digit" }) : "",
         ok
-          ? d.toLocaleDateString(langOf(this), { weekday: "short", day: "numeric", month: "short" })
+          ? d.toLocaleDateString(this.#ev.lang, {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            })
           : "",
       );
     };
-  },
+  }
 
-  _evPartPrices(c, el, x) {
+  /** The price chart, of the block's own price sensor when it names one. */
+  prices(c: Ctx, el: HTMLElement, x: Yaml): Redraw | null {
+    const h = this.#house;
     // another price sensor than ev.prices, and its unit, when the block names one
     const cfg: Yaml = {
-      ...(this._config.ev?.prices ?? {}),
+      ...(h._config.ev?.prices ?? {}),
       ...(x.entity ? { entity: x.entity } : {}),
       ...(x.unit ? { unit: x.unit } : {}),
     };
     if (!cfg.entity) return null;
-    return this._evPrices(
+    return this.#ev.prices.chart(
       el,
       () => {
         c.redraw();
       },
       cfg,
-      x.cheapest !== false && !!this._config.ev?.cars.length,
+      x.cheapest !== false && !!h._config.ev?.cars.length,
     );
-  },
+  }
 
-  _evPartMode(c, el) {
-    const S = this._evShared(c);
+  /** The charge mode, with what each mode is set by, and Charge to. */
+  mode(c: Ctx, el: HTMLElement): Redraw {
+    const h = this.#house;
+    const S = this.shared(c);
     const { g, M, F, sel, eff, setP, readyEnergy } = S;
     const setNum = S.num;
     paint(
@@ -341,7 +365,7 @@ const methods: Pick<
       b.hidden = v === undefined || v === null || v === false || can[m] === false;
       b.toggleAttribute("disabled", v === "soon");
     }
-    const plan = (): ReturnType<HouseView["_evPlan"]> => this._evPlan();
+    const plan = (): ReturnType<Ev["plan"]> => this.#ev.plan();
     // Charge to: the % this charge aims at. With ready_percent the card only shows and sets that
     // %; without it the card works it out from the charger's energy and writes the energy itself
     const goNow = (): {
@@ -354,16 +378,16 @@ const methods: Pick<
     } => {
       const p = plan();
       const k = p?.car;
-      const bat = this._num(nonEmpty(k?.battery));
+      const bat = h._num(nonEmpty(k?.battery));
       const cap = p?.cap;
-      const gp = this._goPend;
-      const kwh = this._evKwh(g.ready_energy);
+      const gp = this.#goPend;
+      const kwh = this.#ev.kwh(g.ready_energy);
       const fromKwh =
         Number.isFinite(kwh) && cap !== undefined && cap > 0 && Number.isFinite(bat)
           ? bat + (kwh / cap) * 100
           : NaN;
       const rp = g.ready_percent ? Number(eff("rp", g.ready_percent)) : NaN;
-      const lim = this._num(nonEmpty(k?.target));
+      const lim = h._num(nonEmpty(k?.target));
       if (g.ready_percent)
         return {
           bat,
@@ -383,7 +407,7 @@ const methods: Pick<
     // move it, × goes back to automatic. Without an override helper the card steps the target
     const ovId = nonEmpty(g.ready_override);
     const ov = (): { v: number; step: number; lo: number; hi: number } => {
-      const s = this._st(ovId);
+      const s = h._st(ovId);
       return {
         v: Number(eff("ov", ovId)),
         step: Number(attr(s, "step")) || 5,
@@ -392,7 +416,7 @@ const methods: Pick<
       };
     };
     const ovOk = (): boolean => {
-      const s = this._st(ovId);
+      const s = h._st(ovId);
       return !!(ovId && s && s.state !== "unavailable");
     };
     one(mc, ".rgo").addEventListener("click", (e) => {
@@ -404,7 +428,7 @@ const methods: Pick<
         const setOv = (v: number, b: Element | null): void => {
           setNum(ovId, v);
           setP("ov", v);
-          this._ok(b);
+          h._ok(b);
           c.redraw();
         };
         const rset = target?.closest(".rset") ?? null;
@@ -438,10 +462,10 @@ const methods: Pick<
         setP("rp", to);
       } else {
         const kwh = Math.max(0, (Number(n.cap) * (to - n.bat)) / 100);
-        this._goPend = { kwh, t: Date.now() };
-        this._evSetKwh(g.ready_energy, kwh);
+        this.#goPend = { kwh, t: Date.now() };
+        this.#ev.setKwh(g.ready_energy, kwh);
       }
-      this._ok(b);
+      h._ok(b);
       c.redraw();
     });
     for (const b of all(mc, ".seg button[data-m]"))
@@ -449,7 +473,7 @@ const methods: Pick<
         const m = String(b.dataset.m);
         const v = M[m];
         if (!v || v === "soon") return;
-        this._ok(b);
+        h._ok(b);
         if (m === "ready") readyEnergy();
         sel(g.mode, v);
         setP("mode", v);
@@ -469,7 +493,7 @@ const methods: Pick<
       const [h, mi] = rt.value.split(":").map((x) => parseInt(x, 10));
       if (h !== undefined && Number.isFinite(h)) {
         const min = h * 60 + (mi !== undefined && !Number.isNaN(mi) ? mi : 0);
-        this._evSetMin(g.ready_time, min);
+        this.#ev.setMinutes(g.ready_time, min);
         setP("att", min);
         readyEnergy();
         c.redraw();
@@ -510,13 +534,13 @@ const methods: Pick<
       mc.classList.toggle("over", over);
       const pa = S.pend.get("att");
       let att: number;
-      if (pa && Date.now() - pa.t < 15000 && String(this._evMin(g.ready_time)) !== pa.v)
+      if (pa && Date.now() - pa.t < 15000 && String(this.#ev.minutes(g.ready_time)) !== pa.v)
         att = Number(pa.v);
       else {
         S.pend.delete("att");
-        att = this._evMin(g.ready_time);
+        att = this.#ev.minutes(g.ready_time);
       }
-      const active = this.shadowRoot?.activeElement;
+      const active = h.shadowRoot?.activeElement;
       if (active !== rt && Number.isFinite(att))
         rt.value = `${pad(Math.floor(att / 60))}:${pad(att % 60)}`;
       one(mc, ".vr").textContent = Number.isFinite(att) ? rt.value : "–";
@@ -538,7 +562,7 @@ const methods: Pick<
       go.classList.toggle("ovr", isOv);
       // overridden until the first of ready_override_until's timers ends, when one runs
       const ends = list(g.ready_override_until)
-        .map((id) => this._st(nonEmpty(id)))
+        .map((id) => h._st(nonEmpty(id)))
         .filter((t) => t?.state === "active")
         .map((t) => Date.parse(String(attr(t, "finishes_at"))))
         .filter(Number.isFinite);
@@ -553,8 +577,8 @@ const methods: Pick<
             ? ""
             : dd === 1
               ? "tomorrow "
-              : d.toLocaleDateString(langOf(this), { weekday: "short" }) + " "
-        }${d.toLocaleTimeString(langOf(this), { hour: "2-digit", minute: "2-digit" })}`;
+              : d.toLocaleDateString(this.#ev.lang, { weekday: "short" }) + " "
+        }${d.toLocaleTimeString(this.#ev.lang, { hour: "2-digit", minute: "2-digit" })}`;
       }
       one(go, ".rgs").textContent = !hasOv ? "" : isOv ? `override${until}` : "automatic";
       oneOf(go, ".rset", HTMLButtonElement).disabled = !Number.isFinite(n0.pct);
@@ -575,7 +599,7 @@ const methods: Pick<
       const stops = Number.isFinite(n.lim) && n.pct > n.lim + 0.5;
       // above the target: room for cheap power, when topping up cheaply is on (cheap_topup)
       const room =
-        this._st(nonEmpty(g.cheap_topup))?.state === "on" &&
+        h._st(nonEmpty(g.cheap_topup))?.state === "on" &&
         Number.isFinite(n.lim) &&
         cap > 0 &&
         n.pct < n.lim
@@ -598,20 +622,22 @@ const methods: Pick<
           ? nothing
           : html`<div class="rbar"><i class="r0" style="width:${b0}%"></i><i class="r1" style="left:${b0}%;width:${b1 - b0}%"></i><i class="r2" style="left:${b1}%;width:${room > 0.05 ? b2 - b1 : 0}%"></i>
           ${tick(b0, `${String(Math.round(n.bat))} %`, "now")}${b1 - b0 >= 1 ? tick(b1, `${String(Math.round(b1))} %`, "to") : nothing}${b2 - b1 >= 4 ? tick(b2, `${String(Math.round(b2))} %`, "lim") : nothing}</div>
-        <div class="rsum"><span>${kwh !== undefined && Number.isFinite(kwh) ? `${kwh.toFixed(1)} kWh${kw !== undefined && kw > 0 && kwh > 0.05 ? ` · ${this._dur((kwh / kw) * 60)}` : ""}` : ""}${stops ? " · the car stops at its limit" : ""}</span>${room > 0.05 ? html`<span class="rc">+${room.toFixed(1)} kWh ${Number.isFinite(awp) ? `below ${String(awp)} ${unitWord}` : "when cheap"}</span>` : nothing}</div>`,
+        <div class="rsum"><span>${kwh !== undefined && Number.isFinite(kwh) ? `${kwh.toFixed(1)} kWh${kw !== undefined && kw > 0 && kwh > 0.05 ? ` · ${duration((kwh / kw) * 60)}` : ""}` : ""}${stops ? " · the car stops at its limit" : ""}</span>${room > 0.05 ? html`<span class="rc">+${room.toFixed(1)} kWh ${Number.isFinite(awp) ? `below ${String(awp)} ${unitWord}` : "when cheap"}</span>` : nothing}</div>`,
       );
       // without an automation of one's own: the target moved elsewhere, the charger's energy follows
       const p = plan();
       const aim = `${String(key)}|${String(p?.to)}`;
-      const was = this._lastAim;
-      this._lastAim = aim;
+      const was = this.#lastAim;
+      this.#lastAim = aim;
       if (key === "ready" && p && Number.isFinite(p.to) && was !== undefined && was !== aim)
         readyEnergy(p.to);
     };
-  },
+  }
 
-  _evPartCost(c, el) {
-    const g = this._config.ev?.charger ?? {};
+  /** What charging costs, by the costs the YAML lists; null without any. */
+  cost(c: Ctx, el: HTMLElement): Redraw | null {
+    const h = this.#house;
+    const g = h._config.ev?.charger ?? {};
     const costs = list(g.costs).map(yaml);
     if (!costs.length) return null;
     paint(
@@ -621,7 +647,7 @@ const methods: Pick<
     const cd = oneOf(el, ".evcost", HTMLDetailsElement);
     const cg = one(el, ".cost");
     const cost = costs.map(
-      (x) => [x, this._evTile(cg, scalar(x.name), "", "", nonEmpty(x.cost))] as const,
+      (x) => [x, this.#ev.tile(cg, scalar(x.name), "", "", nonEmpty(x.cost))] as const,
     );
     // the same month last year, from Home Assistant's long-term statistics (kept for good when
     // the sensor has a state class); nothing is shown without them
@@ -629,7 +655,7 @@ const methods: Pick<
     const fetchLY = async (): Promise<void> => {
       for (const x of costs) {
         const price = nonEmpty(x.price);
-        const hass = this._hass;
+        const hass = h._hass;
         if (!x.last_year || !price || lastYear.has(price) || !hass?.callWS) continue;
         lastYear.set(price, null);
         const now = new Date();
@@ -651,8 +677,8 @@ const methods: Pick<
           if (typeof v === "number" && Number.isFinite(v)) {
             lastYear.set(price, {
               v,
-              u: shown(attr(this._st(price), "unit_of_measurement")),
-              label: a.toLocaleDateString(langOf(this), { month: "short", year: "numeric" }),
+              u: shown(attr(h._st(price), "unit_of_measurement")),
+              label: a.toLocaleDateString(this.#ev.lang, { month: "short", year: "numeric" }),
             });
             c.redraw();
           }
@@ -661,9 +687,9 @@ const methods: Pick<
         }
       }
     };
-    cd.open = this._pref("cost") === "1";
+    cd.open = h._pref("cost") === "1";
     cd.addEventListener("toggle", () => {
-      this._pref("cost", cd.open ? "1" : "0");
+      h._pref("cost", cd.open ? "1" : "0");
       if (cd.open) void fetchLY();
     });
     if (cd.open)
@@ -674,13 +700,13 @@ const methods: Pick<
       for (const [x, set] of cost) {
         const energy = nonEmpty(x.energy);
         const price = nonEmpty(x.price);
-        const e = this._num(energy);
+        const e = h._num(energy);
         const ly = price === null ? undefined : lastYear.get(price);
         set(
-          this._fmt(nonEmpty(x.cost)),
+          h._fmt(nonEmpty(x.cost)),
           [
             e > 0
-              ? [this._fmt(energy), this._fmt(price) ? this._fmt(price) + "/kWh" : ""]
+              ? [h._fmt(energy), h._fmt(price) ? h._fmt(price) + "/kWh" : ""]
                   .filter(Boolean)
                   .join(" · ")
               : "",
@@ -691,10 +717,12 @@ const methods: Pick<
         );
       }
     };
-  },
+  }
 
-  _evPartSettings(c, el) {
-    const S = this._evShared(c);
+  /** The charger's settings: the top-up, the price limit and the daily target. */
+  settings(c: Ctx, el: HTMLElement): Redraw {
+    const h = this.#house;
+    const S = this.shared(c);
     const { g, eff, setP } = S;
     paint(
       el,
@@ -708,7 +736,7 @@ const methods: Pick<
     const rp2 = oneOf(el, ".rp2", HTMLInputElement);
     // the daily target (ready_percent); Charge to sets an override for this charge
     rp2.addEventListener("change", () => {
-      const s = this._st(nonEmpty(g.ready_percent));
+      const s = h._st(nonEmpty(g.ready_percent));
       const v = Math.round(parseFloat(rp2.value));
       if (!Number.isFinite(v)) return;
       const to = Math.max(Number(attr(s, "min")) || 0, Math.min(Number(attr(s, "max")) || 100, v));
@@ -727,25 +755,25 @@ const methods: Pick<
     const top = one(set, ".evtop");
     top.addEventListener("click", () => {
       const topup = nonEmpty(g.cheap_topup);
-      const st = this._st(topup);
+      const st = h._st(topup);
       if (!st || st.state === "unavailable") return;
-      this._svc("homeassistant", st.state === "on" ? "turn_off" : "turn_on", { entity_id: topup });
-      this._ok(top);
+      h._svc("homeassistant", st.state === "on" ? "turn_off" : "turn_on", { entity_id: topup });
+      h._ok(top);
     });
     return () => {
-      const tu = this._st(nonEmpty(g.cheap_topup));
-      const mx = this._st(nonEmpty(g.max_price));
+      const tu = h._st(nonEmpty(g.cheap_topup));
+      const mx = h._st(nonEmpty(g.max_price));
       const awp = Number(eff("awp", g.max_price));
-      const rp = g.ready_override ? this._st(nonEmpty(g.ready_percent)) : undefined;
+      const rp = g.ready_override ? h._st(nonEmpty(g.ready_percent)) : undefined;
       set.hidden = !tu && !mx && !rp;
-      const active = this.shadowRoot?.activeElement;
+      const active = h.shadowRoot?.activeElement;
       {
         const r = one(set, ".evday");
         r.hidden = !rp;
         if (rp) {
           const v = Number(eff("rp", g.ready_percent));
-          const car = this._config.ev?.cars[this._evPlanCar()];
-          const lim = car ? this._carNow(car).target : NaN;
+          const car = h._config.ev?.cars[this.#ev.planCar()];
+          const lim = car ? this.#ev.carNow(car).target : NaN;
           rp2.step = String(Number(attr(rp, "step")) || 5);
           one(set, ".evdays").textContent =
             `0 = the car's limit${Number.isFinite(lim) ? ` (${String(Math.round(lim))} %)` : ""}`;
@@ -768,21 +796,21 @@ const methods: Pick<
         }
       }
     };
-  },
+  }
 
-  _evPartMore(_c, el) {
-    const g = this._config.ev?.charger ?? {};
+  /** "More about the charger": the values of its groups and of its device. */
+  more(_c: Ctx, el: HTMLElement): Redraw {
+    const h = this.#house;
+    const g = h._config.ev?.charger ?? {};
     paint(
       el,
       html`<details class="evmore"><summary>More about the charger</summary><div class="evlist"></div></details>`,
     );
     const more = oneOf(el, ".evmore", HTMLDetailsElement);
-    const draw = this._evMore(more, or(g.device, g.status), this._evGroups(g.more), []);
+    const draw = this.list(more, or(g.device, g.status), groups(g.more), []);
     more.addEventListener("toggle", () => {
       draw();
     });
     return draw;
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

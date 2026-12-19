@@ -18,7 +18,6 @@ import {
   type ConditionEnv,
 } from "../../model/windows.ts";
 import type { HouseView } from "../card.ts";
-import type { Shared } from "../ev/types.ts";
 import { paint } from "../lit.ts";
 import { warn } from "../../core/log.ts";
 
@@ -43,12 +42,6 @@ export interface Parts {
   readonly heroes?: Readonly<Record<string, Part>>;
   readonly blocks?: Readonly<Record<string, Part>>;
   readonly badges?: Readonly<Record<string, Badge>>;
-}
-
-/** What the parts of one window keep together. */
-export interface WindowShared {
-  /** The charger's parts': what was just chosen. */
-  ev?: Shared;
 }
 
 /** What every part of a window uses. */
@@ -85,7 +78,6 @@ export interface Ctx {
   readonly onChange: (f: Draw) => void;
   /** Draws every part again, now. */
   readonly redraw: () => void;
-  readonly shared: WindowShared;
   /** Stops what the window listens to: the templates of its conditions. */
   readonly done: () => void;
 }
@@ -272,7 +264,6 @@ export function kit(card: HouseView): Ctx {
       redraw = f;
     },
     redraw: () => redraw?.(),
-    shared: {},
     done,
   };
 }

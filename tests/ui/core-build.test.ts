@@ -4,6 +4,7 @@ import { fakeHass } from "../fixtures/hass.ts";
 import { mountRooms } from "../fixtures/rooms.ts";
 import { HouseView } from "../../src/ui/card.ts";
 import { Cameras } from "../../src/ui/cameras.ts";
+import { Ev } from "../../src/ui/ev/charger.ts";
 import { ScreenFit } from "../../src/ui/fit.ts";
 import { TapLog } from "../../src/ui/tap-log.ts";
 import type { CardConfig, Item } from "../../src/config/card.ts";
@@ -82,12 +83,12 @@ describe("building the house", () => {
       "_buildEntity",
       "_buildWaste",
       "_buildApp",
-      "_buildEv",
     ] as const;
     const spies = Object.fromEntries(
       names.map((n) => [n, vi.spyOn(HouseView.prototype, n).mockImplementation(() => undefined)]),
     );
     const cam = vi.spyOn(Cameras.prototype, "build").mockImplementation(() => undefined);
+    const ev = vi.spyOn(Ev.prototype, "build").mockImplementation(() => undefined);
     vi.spyOn(Cameras.prototype, "start").mockImplementation(() => undefined);
     const at = [0.5, 0.5];
     const items = [
@@ -117,6 +118,7 @@ describe("building the house", () => {
     });
     for (const n of names) expect(spies[n]?.mock.calls.length, n).toBe(n === "_buildWaste" ? 1 : 2);
     expect(cam).toHaveBeenCalledTimes(1);
+    expect(ev).toHaveBeenCalledTimes(2);
   });
 
   it("marks a marker of an indicators tab as one, but never a bin, and a room's own as the room's", async () => {

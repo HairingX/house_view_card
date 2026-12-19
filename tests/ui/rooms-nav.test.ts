@@ -247,13 +247,13 @@ describe("a window opened again by its key", () => {
 
   it("is the charging window, for the charger or a car", async () => {
     const { card } = await mountRooms({ ...CONFIG, ev: { cars: [] } });
-    const ev = vi.spyOn(card, "_evSheet").mockResolvedValue(undefined);
+    const ev = vi.spyOn(card.ev, "sheet").mockResolvedValue(undefined);
     card._openKey("ev:charger");
     card._openKey("ev:1");
     expect(ev.mock.calls).toEqual([["charger"], [1]]);
     document.body.textContent = "";
     const without = await mountRooms();
-    const none = vi.spyOn(without.card, "_evSheet");
+    const none = vi.spyOn(without.card.ev, "sheet");
     without.card._openKey("ev:charger");
     expect(none).not.toHaveBeenCalled();
   });

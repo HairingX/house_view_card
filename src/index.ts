@@ -22,10 +22,6 @@ import "./ui/covers.ts";
 import "./ui/controls.ts";
 import "./ui/warnings.ts";
 import "./ui/cameras.ts";
-import "./ui/ev/charger.ts";
-import "./ui/ev/car.ts";
-import "./ui/ev/parts.ts";
-import "./ui/ev/prices.ts";
 import "./ui/music/link.ts";
 
 /** A card the dashboard's card picker offers. */

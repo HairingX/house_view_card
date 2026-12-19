@@ -8,7 +8,8 @@
 
 import { html, svg, nothing, type TemplateResult } from "lit";
 import { attr, attrStr, isLive, type HassEntity } from "../../core/hass.ts";
-import { nonEmpty, or, str } from "../../core/values.ts";
+import { nonEmpty, or, str, type Yaml } from "../../core/values.ts";
+import { groups, scalar } from "../../model/ev.ts";
 import {
   CAR_SIDES,
   CONTROL_LOOKS,
@@ -44,11 +45,14 @@ import {
   tabLook,
   zoneName,
   type CarControl,
+  type CarOps,
   type CarStat,
   type CarTab,
   type Locale,
 } from "../../model/car.ts";
-import { HouseView } from "../card.ts";
+import type { HouseView } from "../card.ts";
+import type { Ev } from "./charger.ts";
+import type { Redraw } from "./types.ts";
 import { paint } from "../lit.ts";
 import { all, one, oneOf } from "./dom.ts";
 
@@ -83,9 +87,36 @@ function setIcon(e: Element | null | undefined, ic: string): void {
   if (e && e.getAttribute("icon") !== ic) e.setAttribute("icon", ic);
 }
 
-const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
-  _evCarPane(pane, c, i) {
-    const h = this._hass;
+/** The cars' panes in the charging window, and what each keeps while the card lives. */
+export class CarPanes {
+  readonly #house: HouseView;
+  readonly #ev: Ev;
+  /** The tab chosen in each car's pane, by the car's place. */
+  tabs: Record<number, string> = {};
+  /** The commands sent to each car, by its place: they outlive the window. */
+  ops: Record<number, CarOps> = {};
+  /** When the charge limit was last let go: the tap that ends a drag opens nothing. */
+  #noTap: number | undefined;
+
+  constructor(house: HouseView, ev: Ev) {
+    this.#house = house;
+    this.#ev = ev;
+  }
+
+  /** A car's own picture, shown large: from a URL, a brand or an entity; null for an icon. */
+  image(c: Yaml): string | null {
+    const h = this.#house;
+    if (!c.image || h._picOf(c.image) === "icon") return null;
+    const kind = h._picOf(c.image);
+    if (kind === "url") return scalar(c.image);
+    if (kind === "brand") return h._brandSrc(c.image) || null;
+    return nonEmpty(attrStr(h._st(str(c.image)), "entity_picture"));
+  }
+
+  /** Draws a car's pane in an element; gives what draws it again. */
+  pane(pane: HTMLElement, c: Yaml, i: number): Redraw {
+    const house = this.#house;
+    const h = house._hass;
     if (!h) return () => undefined;
     const L: Locale = nonEmpty(h.locale?.language) ?? [];
     // an entity the YAML names, when Home Assistant has it
@@ -106,13 +137,12 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
     };
     const SET = carSettings(c.settings, pid);
     const nameOf = (r: { label: string | undefined; id: string }): string =>
-      or(r.label, bareName(or(attrStr(this._st(r.id), "friendly_name"), r.id), cname));
+      or(r.label, bareName(or(attrStr(house._st(r.id), "friendly_name"), r.id), cname));
 
     // A command to the car takes minutes: what was pressed says it is on its way until the car
     // reports it done or failed, and the ops are kept on the card, so they outlive the window.
     const OP = carOperation(c.operation);
-    this._carOps ??= {};
-    const ops = (this._carOps[i] ??= newOps());
+    const ops = (this.ops[i] ??= newOps());
     const keys = (): [string, string][] => {
       const pairs: [string, string | null | undefined][] = [
         ...CTL.map((x, k): [string, string] => [`q:${String(k)}`, x.id]),
@@ -140,7 +170,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       if (has(target)) ks.push("lim");
       return ks;
     };
-    const opEntity = (): HassEntity | undefined => (OP?.entity ? this._st(OP.entity) : undefined);
+    const opEntity = (): HassEntity | undefined => (OP?.entity ? house._st(OP.entity) : undefined);
     const opBusy = (): boolean => !!OP && opsBusy(ops, OP, opEntity(), Date.now());
     const opTick = (): void => {
       if (ops.iv || !OP) return;
@@ -162,7 +192,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       draw();
       return ok;
     };
-    const isOn = (id: string): boolean | null => switchOn(id, this._st(id)?.state);
+    const isOn = (id: string): boolean | null => switchOn(id, house._st(id)?.state);
     const flip = (id: string): (() => boolean) => {
       const was = isOn(id);
       return () => was !== null && isOn(id) === !was;
@@ -171,7 +201,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       if (!OP) return;
       const more = runOps(ops, {
         op: OP,
-        st: (id) => this._st(id),
+        st: (id) => house._st(id),
         now: Date.now(),
         battery,
         keys: keys(),
@@ -241,7 +271,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       const bad = ops.flash.find((f) => f.res === "bad");
       const all0 = keys();
       const busySince = busy
-        .map((k) => Date.parse(this._st(all0.find(([kk]) => kk === k)?.[1])?.last_changed ?? ""))
+        .map((k) => Date.parse(house._st(all0.find(([kk]) => kk === k)?.[1])?.last_changed ?? ""))
         .filter(Number.isFinite);
       const since = Math.min(
         ...ops.pend.map((p) => p.t),
@@ -279,7 +309,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         (t === "doors" && (!!statusPic || drawn || !!listRows.length || !!c.locked)) ||
         (t === "car" && c.more),
     );
-    const kept = this._carTab?.[i];
+    const kept = this.tabs[i];
     let cur: string | undefined = kept && tabs.some(([t]) => t === kept) ? kept : tabs[0]?.[0];
 
     const ctlHtml = (t: string): TemplateResult | string =>
@@ -298,14 +328,14 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
             (r, k) =>
               html`<button type="button" class="c9s" data-t="${t}" data-v="${k}" @click=${() => {
                 statTap(r);
-              }}><ha-icon icon="${this._ic(r.ic)}"></ha-icon><b></b><small>${r.label}</small></button>`,
+              }}><ha-icon icon="${house._ic(r.ic)}"></ha-icon><b></b><small>${r.label}</small></button>`,
           )}</div>`
         : "";
     // settings change how the car behaves, not what it does now: folded away at the bottom
     const setHtml = (t: string): TemplateResult | string =>
       !SET.some((g) => g.tab === t)
         ? ""
-        : html`<details class="c9adv"><summary class="cr"><ha-icon class="cri" icon="${this._ic("settings")}"></ha-icon><span class="crl">Settings</span><span class="crv"></span>${CHEV}</summary><div class="c9advb">${SET.map(
+        : html`<details class="c9adv"><summary class="cr"><ha-icon class="cri" icon="${house._ic("settings")}"></ha-icon><span class="crl">Settings</span><span class="crv"></span>${CHEV}</summary><div class="c9advb">${SET.map(
             (g, gi) =>
               g.tab !== t
                 ? ""
@@ -313,7 +343,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
                     (r, ri) =>
                       html`<button type="button" class="c9t" role="switch" data-g="${gi}" data-r="${ri}" @click=${() => {
                         setTap(gi, ri, r.id);
-                      }}><span><ha-icon icon="${or(r.icon, this._ic("car_setting"))}"></ha-icon></span><small>${nameOf(r)}</small></button>`,
+                      }}><span><ha-icon icon="${or(r.icon, house._ic("car_setting"))}"></ha-icon></span><small>${nameOf(r)}</small></button>`,
                   )}</div>`,
           )}</div></details>`;
     const listName = (id: string): string =>
@@ -342,7 +372,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
                   ? html`<div class="c3list c7vals">${listRows.map(
                       (id, k) =>
                         html`<button type="button" class="cr" data-o="${k}" @click=${() => {
-                          this._moreInfo(id);
+                          house._moreInfo(id);
                         }}><span class="crl">${listName(id)}</span><span class="crv"></span>${CHEV}</button>`,
                     )}</div>`
                   : ""
@@ -355,9 +385,9 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       pane,
       html`<div class="car3 car7">
         <div class="c7head"><div class="c7t"><h3 class="c3name"></h3>
-            <button type="button" class="c7sum"><span class="c7cell"><i></i></span><b></b><ha-icon class="c7bolt" icon="${this._ic("car_battery")}"></ha-icon></button>
+            <button type="button" class="c7sum"><span class="c7cell"><i></i></span><b></b><ha-icon class="c7bolt" icon="${house._ic("car_battery")}"></ha-icon></button>
             <p class="c7say"></p></div><span class="c7upd"></span></div>
-        <button type="button" class="c7car" aria-label="The car"><img class="c7pic" alt=""><ha-icon class="c3none" icon="${this._ic("car_picture")}" hidden></ha-icon></button>
+        <button type="button" class="c7car" aria-label="The car"><img class="c7pic" alt=""><ha-icon class="c3none" icon="${house._ic("car_picture")}" hidden></ha-icon></button>
         <div class="c7bar" role="slider" aria-label="Charge limit" tabindex="0"><i class="f"></i><i class="k"></i><span class="kt"></span></div>
         <div class="c7looks" role="tablist">${tabs.map(
           ([t, n]) =>
@@ -384,7 +414,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
     }
     const tap = (sel: string, id: string | undefined): void => {
       q(sel)?.addEventListener("click", () => {
-        if (id) this._moreInfo(id);
+        if (id) house._moreInfo(id);
       });
     };
     tap(".c7sum", str(c.range));
@@ -397,7 +427,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       let drag: { v: number } | null = null;
       const settable = /^(number|input_number)\./.test(target ?? "");
       const lims = (): ReturnType<typeof limitRange> =>
-        limitRange({ ...this._st(target)?.attributes });
+        limitRange({ ...house._st(target)?.attributes });
       const at = (x: number): number => {
         const r = bar.getBoundingClientRect();
         return snapLimit(((x - r.left) / r.width) * 100, lims());
@@ -408,22 +438,22 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         bar.setAttribute("aria-valuenow", String(v));
       };
       const put = (v: number): void => {
-        if (!settable || !target || v === Math.round(this._num(target))) return;
-        if (!sent("lim", () => Math.round(this._num(target)) === v)) {
+        if (!settable || !target || v === Math.round(house._num(target))) return;
+        if (!sent("lim", () => Math.round(house._num(target)) === v)) {
           draw();
           return;
         }
-        this._svc(target.slice(0, target.indexOf(".")), "set_value", {
+        house._svc(target.slice(0, target.indexOf(".")), "set_value", {
           entity_id: target,
           value: v,
         });
-        this._ok(knob);
+        house._ok(knob);
       };
       bar.addEventListener("pointerdown", (e) => {
         if (knob.hidden || !settable) return;
         const kr = knob.getBoundingClientRect();
         if (Math.abs(e.clientX - (kr.left + kr.width / 2)) > 36) return;
-        drag = { v: Math.round(this._num(target)) };
+        drag = { v: Math.round(house._num(target)) };
         bar.setPointerCapture(e.pointerId);
         bar.classList.add("drag");
         e.preventDefault();
@@ -436,7 +466,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         const v = drag.v;
         drag = null;
         bar.classList.remove("drag");
-        this._noTap = Date.now();
+        this.#noTap = Date.now();
         put(v);
       };
       bar.addEventListener("pointerup", end);
@@ -446,7 +476,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         draw();
       });
       bar.addEventListener("click", () => {
-        if (Date.now() - (this._noTap ?? 0) > 400) this._moreInfo(battery);
+        if (Date.now() - (this.#noTap ?? 0) > 400) house._moreInfo(battery);
       });
       bar.addEventListener("keydown", (e) => {
         const d =
@@ -458,7 +488,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         if (!d || knob.hidden) return;
         e.preventDefault();
         const { lo, hi, step } = lims();
-        const v = Math.max(lo, Math.min(hi, Math.round(this._num(target)) + d * step));
+        const v = Math.max(lo, Math.min(hi, Math.round(house._num(target)) + d * step));
         show(v);
         put(v);
       });
@@ -467,35 +497,37 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
     // the tabs: the one chosen is kept for the car while the card lives
     const pick = (t: CarTab): void => {
       cur = t;
-      (this._carTab ??= {})[i] = t;
+      this.tabs[i] = t;
       for (const x of all(pane, ".c7l")) x.setAttribute("aria-selected", String(x.dataset.t === t));
       for (const x of all(pane, ".c7sec")) x.hidden = x.dataset.t !== t;
       draw();
     };
     const turn = (id: string, el: Element): void => {
-      const st = this._st(id);
+      const st = house._st(id);
       if (!st || st.state === "unavailable") return;
       const d = id.split(".")[0];
       const on = d === "climate" ? !["off", "unknown"].includes(st.state) : st.state === "on";
-      this._svc(d === "climate" ? "climate" : "homeassistant", on ? "turn_off" : "turn_on", {
+      house._svc(d === "climate" ? "climate" : "homeassistant", on ? "turn_off" : "turn_on", {
         entity_id: id,
       });
-      this._ok(el);
+      house._ok(el);
     };
     const ctlTap = (x: CarControl, k: number): void => {
       const qs = oneOf(pane, `.qs[data-k="${String(k)}"]`, HTMLButtonElement);
       if (qs.disabled) return;
       // charging: stop it while it charges, whatever the switch says
       const stop =
-        kindOf(x.id) === "charging" && this._carNow(c).charging && this._st(x.id)?.state !== "on";
-      if (!sent(`q:${String(k)}`, stop ? () => !this._carNow(c).charging : flip(x.id))) return;
+        kindOf(x.id) === "charging" &&
+        this.#ev.carNow(c).charging &&
+        house._st(x.id)?.state !== "on";
+      if (!sent(`q:${String(k)}`, stop ? () => !this.#ev.carNow(c).charging : flip(x.id))) return;
       if (
         kindOf(x.id) === "charging" &&
-        this._carNow(c).charging &&
-        this._st(x.id)?.state !== "on"
+        this.#ev.carNow(c).charging &&
+        house._st(x.id)?.state !== "on"
       ) {
-        this._svc("homeassistant", "turn_off", { entity_id: x.id });
-        this._ok(qs);
+        house._svc("homeassistant", "turn_off", { entity_id: x.id });
+        house._ok(qs);
         return;
       }
       turn(x.id, qs);
@@ -505,51 +537,51 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       turn(id, one(pane, `.c9t[data-g="${String(gi)}"][data-r="${String(ri)}"]`));
     };
     const dialTap = (d: number): void => {
-      const st = this._st(clim);
+      const st = house._st(clim);
       if (!clim || !st || st.state === "unavailable") return;
       const to = dialTarget(st.attributes, d);
-      if (!sent("temp", () => Math.abs(Number(attr(this._st(clim), "temperature")) - to) < 1e-6))
+      if (!sent("temp", () => Math.abs(Number(attr(house._st(clim), "temperature")) - to) < 1e-6))
         return;
-      this._svc("climate", "set_temperature", { entity_id: clim, temperature: to });
-      this._ok(one(pane, `.c9dial .c7st[data-d="${String(d)}"]`));
+      house._svc("climate", "set_temperature", { entity_id: clim, temperature: to });
+      house._ok(one(pane, `.c9dial .c7st[data-d="${String(d)}"]`));
     };
     const statTap = (r: CarStat): void => {
       const id = r.id === "svc" ? str(c.inspection) : r.id;
-      if (id) this._moreInfo(id);
+      if (id) house._moreInfo(id);
     };
     pane.addEventListener("click", (e) => {
       if (!(e.target instanceof Element)) return;
       const tg0 = e.target;
       const part = tg0.closest(".pt")?.getAttribute("data-p");
       if (part && PART[part]) {
-        this._moreInfo(PART[part]);
+        house._moreInfo(PART[part]);
         return;
       }
       if (tg0.closest(".c9stat")) {
-        const o = openList.find((k) => this._st(PART[k])?.state === "on");
-        this._moreInfo(o ? PART[o] : or(str(c.locked), statusPic));
+        const o = openList.find((k) => house._st(PART[k])?.state === "on");
+        house._moreInfo(o ? PART[o] : or(str(c.locked), statusPic));
       }
     });
     const more = pane.querySelector<HTMLDetailsElement>(".evmore");
     const moreDraw = more
-      ? this._evMore(more, or(str(c.device), battery), this._evGroups(c.more), [])
+      ? this.#ev.charger.list(more, or(str(c.device), battery), groups(c.more), [])
       : () => undefined;
     more?.addEventListener("toggle", () => {
       moreDraw();
     });
-    const zone = (): string => zoneName(this._st(where), h.states, this._fmt(where, "–"));
+    const zone = (): string => zoneName(house._st(where), h.states, house._fmt(where, "–"));
     // a number as [value, unit]: minutes as hours and minutes, the next inspection as days (or
     // the date it gives)
     const stat = (r: CarStat): [string, string] => {
       if (r.kind === "where") return [zone(), ""];
       if (r.kind === "svc") {
         const ins = str(c.inspection);
-        return inspectionStat(this._st(ins), this._fmt(ins, "–"), L);
+        return inspectionStat(house._st(ins), house._fmt(ins, "–"), L);
       }
-      const st = this._st(r.id);
+      const st = house._st(r.id);
       if (!isLive(st)) return ["–", ""];
-      if (r.kind === "min") return minutesStat(this._minLeft(r.id));
-      return numberStat(st, this._fmt(r.id, "–"), L);
+      if (r.kind === "min") return minutesStat(this.#ev.minutesLeft(r.id));
+      return numberStat(st, house._fmt(r.id, "–"), L);
     };
     const draw = (): void => {
       draw0();
@@ -558,7 +590,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
     };
     const draw0 = (): void => {
       moreDraw();
-      const n = this._carNow(c);
+      const n = this.#ev.carNow(c);
       const bat = Number.isFinite(n.bat) ? Math.max(0, Math.min(100, n.bat)) : 0;
       const lim = Number.isFinite(n.target) ? n.target : null;
       root.className =
@@ -567,7 +599,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         (n.charging ? " on" : n.plug ? " mid" : "") +
         (Number.isFinite(n.bat) && n.bat < 20 ? " low" : "");
       setText(q(".c3name"), cname || "Car");
-      const upd = this._st(str(c.updated))?.state;
+      const upd = house._st(str(c.updated))?.state;
       const d = upd ? new Date(upd) : null;
       setText(up, d && !isNaN(d.getTime()) ? `Updated ${ago(d.getTime(), Date.now(), L)}` : "");
       // the charge, in one line: how full, how far; then what it is doing
@@ -576,14 +608,14 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         bar.style.setProperty("--lim", String((lim ?? 100) / 100));
       setText(q(".c7sum b"), sumLine(n, L));
       one(pane, ".c7bolt").hidden = !n.charging;
-      const cu = this._unlocked(str(c.cable_lock) ?? "");
+      const cu = this.#ev.unlocked(str(c.cable_lock) ?? "");
       setText(q(".c7say"), sayLine(n, lim, cu, Date.now(), L));
-      const pic = this._carImage(c);
+      const pic = this.image(c);
       img.hidden = !pic;
       none.hidden = !!pic;
       if (pic && img.getAttribute("src") !== pic) img.src = pic;
       const image = str(c.image);
-      const ic = image && this._picOf(image) === "icon" ? image : this._ic("car_picture");
+      const ic = image && house._picOf(image) === "icon" ? image : house._ic("car_picture");
       if (none.getAttribute("icon") !== ic) none.setAttribute("icon", ic);
       if (!bar.classList.contains("drag")) {
         knob.hidden = knobText.hidden = lim == null;
@@ -591,11 +623,11 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         bar.setAttribute("aria-valuenow", lim != null ? String(lim) : "");
       }
       // the tabs say how each part is: its icon, a word, a count of what is open on Doors
-      const un = this._unlocked(str(c.locked) ?? "");
+      const un = this.#ev.unlocked(str(c.locked) ?? "");
       const opn = drawn
-        ? openList.filter((k) => this._st(PART[k])?.state === "on")
-        : listRows.filter((id) => this._st(id)?.state === "on");
-      const cl = this._st(clim);
+        ? openList.filter((k) => house._st(PART[k])?.state === "on")
+        : listRows.filter((id) => house._st(id)?.state === "on");
+      const cl = house._st(clim);
       const clOn = climateOn(cl);
       const tt = Number(attr(cl, "temperature"));
       const look = {
@@ -604,12 +636,12 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         climate: cl,
         unlocked: un,
         openCount: opn.length,
-        home: this._st(where)?.state === "home",
-        carSub: where ? zone() : c.mileage ? this._fmt(str(c.mileage), "–") : "",
+        home: house._st(where)?.state === "home",
+        carSub: where ? zone() : c.mileage ? house._fmt(str(c.mileage), "–") : "",
       };
       for (const [t, b] of tabEls) {
         const { icon: tic, sub, cls } = tabLook(t, look, L);
-        setIcon(b.querySelector("ha-icon"), this._ic(tic));
+        setIcon(b.querySelector("ha-icon"), house._ic(tic));
         setText(b.querySelector("small"), sub);
         for (const x of ["c3on", "c3alert", "c7go"]) b.classList.toggle(x, cls === x);
         const em = one(b, "em");
@@ -622,7 +654,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       const sc = one(pane, `.c7sec[data-t="${cur}"]`);
       const dial = sc.querySelector(".c9dial");
       if (dial) {
-        const out = this._num(str(c.outside_temperature));
+        const out = house._num(str(c.outside_temperature));
         setText(dial.querySelector(".tv"), Number.isFinite(tt) ? `${nf(tt, L, 1)}°` : "–");
         setText(
           dial.querySelector(".out"),
@@ -633,7 +665,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       for (const [k0, x] of CTL.entries()) {
         const b = sc.querySelector<HTMLButtonElement>(`.qs[data-k="${String(k0)}"]`);
         if (!b) continue;
-        const st = this._st(x.id);
+        const st = house._st(x.id);
         const k = kindOf(x.id);
         const na = !st || st.state === "unavailable";
         const on =
@@ -642,8 +674,8 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
             ? !["off", "unknown"].includes(st.state)
             : st.state === "on" || (k === "charging" && n.charging));
         const [icOn, icOff, word] = CONTROL_LOOKS[k] ?? ["control", "control_off", ""];
-        const ic0 = or(x.icon, this._ic(icOn));
-        const ic1 = or(x.icon_off, or(x.icon, this._ic(icOff)));
+        const ic0 = or(x.icon, house._ic(icOn));
+        const ic1 = or(x.icon_off, or(x.icon, house._ic(icOff)));
         if (k === "charging") {
           // an action, said as one: Stop / Start charging; grey while no cable is in
           const off = na || (!n.plug && !on);
@@ -669,7 +701,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       for (const [k0, r] of statsOf(cur).entries()) {
         const b = one(sc, `.c9s[data-v="${String(k0)}"]`);
         const [v, u] = stat(r);
-        const ws = r.kind === "where" ? this._st(where) : undefined;
+        const ws = r.kind === "where" ? house._st(where) : undefined;
         // what only means something while it charges
         b.hidden =
           (v === "–" && (r.kind === "min" || r.kind === "live")) ||
@@ -682,7 +714,7 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       }
       for (const b of sc.querySelectorAll<HTMLButtonElement>(".c9t")) {
         const r = SET[Number(b.dataset.g)]?.rows[Number(b.dataset.r)];
-        const st = this._st(r?.id);
+        const st = house._st(r?.id);
         const na = !st || st.state === "unavailable";
         const on = !na && st.state === "on";
         b.classList.toggle("on", on);
@@ -692,27 +724,27 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       }
       if (cur === "doors") {
         const sp = sc.querySelector<HTMLImageElement>(".c9stat");
-        const u = sp ? statusPicture(this._st(statusPic)) : null;
+        const u = sp ? statusPicture(house._st(statusPic)) : null;
         if (sp && u && sp.getAttribute("src") !== u) sp.src = u;
         for (const el of sc.querySelectorAll(".pt")) {
           const id = PART[String(el.getAttribute("data-p"))];
           el.classList.toggle("none", !id);
-          el.classList.toggle("open", !!id && this._st(id)?.state === "on");
+          el.classList.toggle("open", !!id && house._st(id)?.state === "on");
         }
         const lb = sc.querySelector<HTMLElement>(".c9lock");
         if (lb) {
           lb.hidden = un === null;
           lb.classList.toggle("c3alert", !!un);
-          setIcon(lb.querySelector("ha-icon"), this._ic(un ? "car_unlocked" : "car_locked"));
+          setIcon(lb.querySelector("ha-icon"), house._ic(un ? "car_unlocked" : "car_locked"));
         }
         const words = drawn
           ? opn.map((k) => String(PART_WORDS[k]))
-          : opn.map((id) => openWord(or(attrStr(this._st(id), "friendly_name"), id), cname));
+          : opn.map((id) => openWord(or(attrStr(house._st(id), "friendly_name"), id), cname));
         const sayEl = sc.querySelector(".c9say");
         setText(sayEl, doorsSay(un, words));
         sayEl?.classList.toggle("c3alert", !!un || !!opn.length);
         for (const r of sc.querySelectorAll<HTMLElement>("[data-o]")) {
-          const o = this._st(listRows[Number(r.dataset.o)])?.state === "on";
+          const o = house._st(listRows[Number(r.dataset.o)])?.state === "on";
           setText(r.querySelector(".crv"), o ? "Open" : "Closed");
           r.classList.toggle("c3alert", o);
         }
@@ -723,8 +755,8 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
         setText(
           sc.querySelector(".c9foot"),
           [
-            sw && `Software ${this._fmt(sw, "–")}`,
-            rc && (this._st(rc)?.state === "on" ? "Online" : "Offline"),
+            sw && `Software ${house._fmt(sw, "–")}`,
+            rc && (house._st(rc)?.state === "on" ? "Online" : "Offline"),
           ]
             .filter(Boolean)
             .join(" · "),
@@ -732,7 +764,5 @@ const methods: Pick<HouseView, "_evCarPane"> & ThisType<HouseView> = {
       }
     };
     return draw;
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

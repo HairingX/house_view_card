@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { duration } from "../../src/model/ev.ts";
 import type { Redraw } from "../../src/ui/ev/types.ts";
 import type { Mounted } from "../fixtures/card.ts";
 import { CAR, CHARGER, ctx, host, mountEv, q } from "../fixtures/ev.ts";
@@ -57,7 +58,7 @@ describe("the charger's hero", () => {
         "select.wb_force": "0",
       },
     );
-    run(card._evPartCharger(c, el));
+    run(card.ev.charger.hero(c, el));
     expect(text(el, ".st")).toBe("charging normal");
     expect(text(el, ".why")).toBe("Scheduled");
     expect(q(el, ".evhero").className).toBe("evhero on");
@@ -75,7 +76,7 @@ describe("the charger's hero", () => {
       "sensor.wb_status": "waiting",
       "select.wb_force": "0",
     });
-    const draw = run(card._evPartCharger(c, el));
+    const draw = run(card.ev.charger.hero(c, el));
     q(el, '[data-f="on"]').click();
     expect(calls(m)).toEqual([
       ["select", "select_option", { entity_id: "select.wb_force", option: "2" }],
@@ -100,12 +101,12 @@ describe("the charger's hero", () => {
       { ...CHARGER, force_states: { on: "Force" } },
       { "sensor.wb_status": "waiting", "select.wb_force": "0" },
     );
-    const draw = run(card._evPartCharger(c, el));
+    const draw = run(card.ev.charger.hero(c, el));
     q(el, '[data-f="on"]').click();
     m.set({ "select.wb_force": "Force", "sensor.wb_status": "waiting" });
     draw();
     expect(q(el, ".evovr").className).toBe("evovr on");
-    expect(card._evShared(c).pend.has("force")).toBe(false);
+    expect(card.ev.charger.shared(c).pend.has("force")).toBe(false);
   });
 
   it("says when the charger cannot be reached, and shows no reason then", async () => {
@@ -113,7 +114,7 @@ describe("the charger's hero", () => {
       "sensor.wb_status": "unavailable",
       "sensor.wb_reason": "Scheduled",
     });
-    const draw = run(card._evPartCharger(c, el));
+    const draw = run(card.ev.charger.hero(c, el));
     expect(text(el, ".st")).toBe("unavailable");
     expect(text(el, ".why")).toBe("The charger cannot be reached");
     expect(q(el, ".evovr").className).toBe("evovr off");
@@ -129,7 +130,7 @@ describe("the charger's hero", () => {
       "binary_sensor.wb_connected": "on",
       "sensor.wb_reason": "-none-",
     });
-    const draw = run(card._evPartCharger(c, el));
+    const draw = run(card.ev.charger.hero(c, el));
     expect(text(el, ".why")).toBe("");
     expect(q(el, ".evhero").className).toBe("evhero mid");
     m.set({ "binary_sensor.wb_connected": "off", "sensor.wb_reason": "none" });
@@ -142,7 +143,7 @@ describe("the charger's hero", () => {
       "sensor.wb_status": "error",
       "sensor.wb_error": "Ground fault",
     });
-    const draw = run(card._evPartCharger(c, el));
+    const draw = run(card.ev.charger.hero(c, el));
     expect(q(el, ".everr").hidden).toBe(false);
     expect(text(el, ".everr")).toBe("⚠ Ground fault");
     m.set({ "sensor.wb_error": "None" });
@@ -159,14 +160,14 @@ describe("the charger's hero", () => {
       { status: "sensor.wb_status" },
       { "sensor.wb_status": "idle" },
     );
-    run(card._evPartCharger(c, el));
+    run(card.ev.charger.hero(c, el));
     expect(q(el, ".evovr").hidden).toBe(true);
     expect(text(el, ".why")).toBe("");
   });
 
   it("shares one state between the parts of a window", async () => {
     const { card, c } = await setup(CHARGER);
-    expect(card._evShared(c)).toBe(card._evShared(c));
+    expect(card.ev.charger.shared(c)).toBe(card.ev.charger.shared(c));
   });
 });
 
@@ -179,7 +180,7 @@ describe("this session", () => {
       "sensor.wb_start_cost": "100",
       "sensor.wb_start": "2026-01-10 08:30:00",
     });
-    const draw = run(card._evPartSession(c, el));
+    const draw = run(card.ev.charger.session(c, el));
     const tiles = [...el.querySelectorAll(".evt")].map((b) => [
       b.querySelector("small")?.textContent,
       b.querySelector("b")?.textContent,
@@ -214,7 +215,7 @@ describe("this session", () => {
       { status: "sensor.wb_status" },
       { "sensor.wb_status": "charging" },
     );
-    run(card._evPartSession(c, el));
+    run(card.ev.charger.session(c, el));
     expect([...el.querySelectorAll(".evt b")].map((b) => b.textContent)).toEqual(["–", "–", "–"]);
   });
 
@@ -222,7 +223,7 @@ describe("this session", () => {
     const { mount } = await import("../fixtures/card.ts");
     const { card } = await mount({ tabs: [{ id: "a", items: [] }] });
     const el = host(card);
-    run(card._evPartSession(ctx(card).c, el));
+    run(card.ev.charger.session(ctx(card).c, el));
     expect(q(el, ".evsess").hidden).toBe(true);
   });
 });
@@ -241,15 +242,15 @@ describe("the price block", () => {
         prices: { entity: "sensor.price", unit: "kr" },
       },
     };
-    const prices = vi.spyOn(card, "_evPrices").mockReturnValue(() => undefined);
-    card._evPartPrices(c, el, {});
+    const prices = vi.spyOn(card.ev.prices, "chart").mockReturnValue(() => undefined);
+    card.ev.charger.prices(c, el, {});
     expect(prices).toHaveBeenLastCalledWith(
       el,
       expect.any(Function),
       { entity: "sensor.price", unit: "kr" },
       true,
     );
-    card._evPartPrices(c, el, { entity: "sensor.other", unit: "€", cheapest: false });
+    card.ev.charger.prices(c, el, { entity: "sensor.other", unit: "€", cheapest: false });
     expect(prices).toHaveBeenLastCalledWith(
       el,
       expect.any(Function),
@@ -263,10 +264,10 @@ describe("the price block", () => {
 
   it("is left out without a price sensor, and has no cheapest window without cars", async () => {
     const { card, c, el } = await setup(CHARGER, {}, []);
-    const prices = vi.spyOn(card, "_evPrices").mockReturnValue(() => undefined);
-    expect(card._evPartPrices(c, el, {})).toBeNull();
+    const prices = vi.spyOn(card.ev.prices, "chart").mockReturnValue(() => undefined);
+    expect(card.ev.charger.prices(c, el, {})).toBeNull();
     expect(prices).not.toHaveBeenCalled();
-    card._evPartPrices(c, el, { entity: "sensor.price" });
+    card.ev.charger.prices(c, el, { entity: "sensor.price" });
     expect(prices).toHaveBeenLastCalledWith(
       el,
       expect.any(Function),
@@ -278,7 +279,7 @@ describe("the price block", () => {
   it("draws nothing without ev: and no block sensor", async () => {
     const { mount } = await import("../fixtures/card.ts");
     const { card } = await mount({ tabs: [{ id: "a", items: [] }] });
-    expect(card._evPartPrices(ctx(card).c, host(card), {})).toBeNull();
+    expect(card.ev.charger.prices(ctx(card).c, host(card), {})).toBeNull();
   });
 });
 
@@ -301,7 +302,7 @@ const MODE_STATES: Readonly<Record<string, StateSpec>> = {
 describe("the charge mode", () => {
   it("is hidden without a mode entity", async () => {
     const { card, c, el } = await setup({ status: "sensor.wb_status" });
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     expect(q(el, ".evmc").hidden).toBe(true);
     draw();
     expect(q(el, ".evmc").classList.contains("off")).toBe(false);
@@ -312,7 +313,7 @@ describe("the charge mode", () => {
       { status: "sensor.wb_status", mode: "select.wb_mode", modes: { auto: "soon", now: 7 } },
       { "sensor.wb_status": "idle", "select.wb_mode": "7" },
     );
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     const shownModes = [...el.querySelectorAll<HTMLButtonElement>(".seg button")]
       .filter((b) => !b.hidden)
       .map((b) => [b.dataset.m, b.disabled]);
@@ -333,7 +334,7 @@ describe("the charge mode", () => {
       { ...MODE, modes: { price: null, ready: false, now: undefined } },
       MODE_STATES,
     );
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(
       [...el.querySelectorAll<HTMLButtonElement>(".seg button")].filter((b) => !b.hidden),
     ).toEqual([]);
@@ -347,7 +348,7 @@ describe("the charge mode", () => {
       "select.wb_mode": "3",
       "select.wb_force": "2",
     });
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     expect(q(el, '[data-m="now"]').classList.contains("cur")).toBe(true);
     expect(q(el, ".evmc").classList.contains("over")).toBe(true);
     q(el, '[data-m="ready"]').click();
@@ -372,7 +373,7 @@ describe("the charge mode", () => {
 
   it("does nothing for a mode still to come", async () => {
     const { m, card, c, el } = await setup({ ...MODE, modes: { auto: "soon" } }, MODE_STATES);
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     q(el, '[data-m="auto"]').dispatchEvent(new MouseEvent("click"));
     expect(calls(m)).toEqual([]);
   });
@@ -380,7 +381,7 @@ describe("the charge mode", () => {
   it("asks for Ready by's energy once, not again on the redraw it causes", async () => {
     clock(new Date("2026-01-10T12:00:00Z"));
     const { m, card, c, el } = await setup(MODE, MODE_STATES);
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     q(el, '[data-m="ready"]').click();
     q(el, '[data-m="ready"]').click();
     expect(calls(m).filter((x) => JSON.stringify(x).includes("wb_energy"))).toHaveLength(1);
@@ -391,13 +392,13 @@ describe("the charge mode", () => {
 
   it("leaves Ready by's energy to an automation when told, or when nothing is missing", async () => {
     const { m, card, c, el } = await setup({ ...MODE, ready_energy_write: false }, MODE_STATES);
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     q(el, '[data-m="ready"]').click();
     expect(calls(m)).toEqual([
       ["select", "select_option", { entity_id: "select.wb_mode", option: "5" }],
     ]);
     const full = await setup(MODE, { ...MODE_STATES, "sensor.zoe_battery": "90" });
-    run(full.card._evPartMode(full.c, full.el));
+    run(full.card.ev.charger.mode(full.c, full.el));
     q(full.el, '[data-m="ready"]').click();
     expect(calls(full.m)).toEqual([
       ["select", "select_option", { entity_id: "select.wb_mode", option: "5" }],
@@ -409,7 +410,7 @@ describe("the charge mode", () => {
       { ...MODE, ready_override: "number.wb_ov", ready_percent: "number.wb_daily" },
       { ...MODE_STATES, "number.wb_ov": "60", "number.wb_daily": "70" },
     );
-    run(ov.card._evPartMode(ov.c, ov.el));
+    run(ov.card.ev.charger.mode(ov.c, ov.el));
     q(ov.el, '[data-m="ready"]').click();
     expect(calls(ov.m)[0]).toEqual([
       "number",
@@ -420,7 +421,7 @@ describe("the charge mode", () => {
       { ...MODE, ready_percent: "number.wb_daily" },
       { ...MODE_STATES, "number.wb_daily": "70" },
     );
-    run(daily.card._evPartMode(daily.c, daily.el));
+    run(daily.card.ev.charger.mode(daily.c, daily.el));
     q(daily.el, '[data-m="ready"]').click();
     expect(calls(daily.m)[0]).toEqual([
       "number",
@@ -431,7 +432,7 @@ describe("the charge mode", () => {
 
   it("shows the ready time and the price limit, and sets them", async () => {
     const { m, card, c, el, redraw } = await setup(MODE, MODE_STATES);
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     const rt = q<HTMLInputElement>(el, ".rt");
     const mp = q<HTMLInputElement>(el, ".mp");
     expect(rt.value).toBe("07:30");
@@ -464,7 +465,7 @@ describe("the charge mode", () => {
 
   it("sets no ready time when the field is cleared", async () => {
     const { m, card, c, el, redraw } = await setup(MODE, MODE_STATES);
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     const rt = q<HTMLInputElement>(el, ".rt");
     rt.value = "";
     rt.dispatchEvent(new Event("change"));
@@ -474,7 +475,7 @@ describe("the charge mode", () => {
 
   it("reads a time of whole hours", async () => {
     const { m, card, c, el } = await setup(MODE, MODE_STATES);
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     const rt = q<HTMLInputElement>(el, ".rt");
     vi.spyOn(rt, "value", "get").mockReturnValue("6");
     rt.dispatchEvent(new Event("change"));
@@ -487,7 +488,7 @@ describe("the charge mode", () => {
 
   it("keeps what is being typed", async () => {
     const { card, c, el } = await setup(MODE, MODE_STATES);
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     const rt = q<HTMLInputElement>(el, ".rt");
     const mp = q<HTMLInputElement>(el, ".mp");
     rt.focus();
@@ -504,7 +505,7 @@ describe("the charge mode", () => {
   it("goes back to the charger's ready time after 15 s", async () => {
     clock(new Date("2026-01-10T12:00:00Z"));
     const { m, card, c, el } = await setup(MODE, MODE_STATES);
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     const rt = q<HTMLInputElement>(el, ".rt");
     rt.value = "06:15";
     rt.dispatchEvent(new Event("change"));
@@ -525,7 +526,7 @@ describe("the charge mode", () => {
     ) {
       return this.dataset.m ? new DOMRect(100, 0, 60, 30) : new DOMRect(20, 40, 300, 50);
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(q(el, ".card").style.getPropertyValue("--nx")).toBe("110px");
   });
 
@@ -534,7 +535,7 @@ describe("the charge mode", () => {
       ...MODE_STATES,
       "sensor.wb_status": "unavailable",
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(q(el, ".evmc").classList.contains("off")).toBe(true);
   });
 });
@@ -543,7 +544,7 @@ describe("Charge to", () => {
   it("works out where the charger's energy takes the battery, and steps it by 5 %", async () => {
     clock(new Date("2026-01-10T12:00:00Z"));
     const { m, card, c, el, redraw } = await setup(MODE, MODE_STATES);
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     expect(q(el, ".rgo").hidden).toBe(false);
     expect(text(el, ".rgv")).toBe("60 %");
     expect(text(el, ".rgs")).toBe("");
@@ -568,7 +569,7 @@ describe("Charge to", () => {
       ...MODE_STATES,
       "number.wb_energy": ["0", { unit_of_measurement: "kWh" }],
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgv")).toBe("40 %");
     expect(q<HTMLButtonElement>(el, '[data-d="-1"]').disabled).toBe(true);
     q(el, '[data-d="-1"]').click();
@@ -578,7 +579,7 @@ describe("Charge to", () => {
 
   it("is hidden when it cannot be worked out", async () => {
     const { m, card, c, el } = await setup(MODE, { ...MODE_STATES, "number.wb_energy": "unknown" });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(q(el, ".rgo").hidden).toBe(true);
     expect(text(el, ".rgv")).toBe("–");
     expect(text(el, ".rgav")).toBe("–");
@@ -589,7 +590,7 @@ describe("Charge to", () => {
 
   it("is hidden without anything to set", async () => {
     const { card, c, el } = await setup({ ...CHARGER, ready_energy: "" }, MODE_STATES);
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(q(el, ".rgo").hidden).toBe(true);
   });
 
@@ -598,7 +599,7 @@ describe("Charge to", () => {
       { ...MODE, ready_percent: "number.wb_pct" },
       { ...MODE_STATES, "number.wb_pct": "70" },
     );
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgv")).toBe("70 %");
     q(el, '[data-d="1"]').click();
     expect(calls(m)).toEqual([["number", "set_value", { entity_id: "number.wb_pct", value: 75 }]]);
@@ -616,7 +617,7 @@ describe("Charge to", () => {
       { ...MODE, ready_percent: "number.wb_pct" },
       { ...MODE_STATES, "number.wb_pct": "90", "number.zoe_target": "unknown" },
     );
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgv")).toBe("90 %");
   });
 
@@ -625,10 +626,10 @@ describe("Charge to", () => {
       ...MODE_STATES,
       "number.wb_energy": ["25", { unit_of_measurement: "kWh" }],
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgv")).toBe("90 %");
     expect(text(el, ".rsum")).toBe(
-      `25.0 kWh · ${card._dur((25 / 11) * 60)} · the car stops at its limit`,
+      `25.0 kWh · ${duration((25 / 11) * 60)} · the car stops at its limit`,
     );
     expect([...el.querySelectorAll(".rk span")].map((x) => x.textContent)).toEqual([
       "40 %",
@@ -650,7 +651,7 @@ describe("Charge to, overridden", () => {
       ...MODE_STATES,
       "number.wb_ov": ["0", { step: 5, min: 10, max: 90 }],
     });
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgs")).toBe("automatic");
     expect(q(el, ".rga").hidden).toBe(false);
     expect(q(el, ".rgo2").hidden).toBe(true);
@@ -673,7 +674,7 @@ describe("Charge to, overridden", () => {
       ...MODE_STATES,
       "number.wb_ov": ["0", { step: 10, min: 70, max: 75 }],
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     q(el, ".rset").click();
     expect(calls(m)).toEqual([["number", "set_value", { entity_id: "number.wb_ov", value: 70 }]]);
   });
@@ -683,7 +684,7 @@ describe("Charge to, overridden", () => {
       ...MODE_STATES,
       "number.wb_ov": ["70", { step: 5, min: 10, max: 75 }],
     });
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgs")).toBe("override");
     expect(text(el, ".rgv")).toBe("70 %");
     expect(q<HTMLButtonElement>(el, '[data-d="1"]').disabled).toBe(false);
@@ -703,7 +704,7 @@ describe("Charge to, overridden", () => {
 
   it("does not stop below its lower bound", async () => {
     const { card, c, el } = await setup(OV, { ...MODE_STATES, "number.wb_ov": "5" });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(q<HTMLButtonElement>(el, '[data-d="-1"]').disabled).toBe(true);
     expect(q<HTMLButtonElement>(el, '[data-d="1"]').disabled).toBe(false);
   });
@@ -714,7 +715,7 @@ describe("Charge to, overridden", () => {
       "number.wb_ov": "0",
       "number.wb_energy": "unknown",
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(q<HTMLButtonElement>(el, ".rset").disabled).toBe(true);
     q(el, ".rset").click();
     expect(calls(m)).toEqual([]);
@@ -736,7 +737,7 @@ describe("Charge to, overridden", () => {
       "timer.wb_b": ["idle", { finishes_at: b }],
     });
     const { m, card, c, el } = await setup(OV, states(at(0, 18), at(0, 14)));
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgs")).toBe(`override until ${hm(0, 18)}`);
     m.set(states(at(1, 6), at(0, 14)));
     draw();
@@ -749,7 +750,7 @@ describe("Charge to, overridden", () => {
 
   it("works without the override when its helper is unavailable", async () => {
     const { m, card, c, el } = await setup(OV, { ...MODE_STATES, "number.wb_ov": "unavailable" });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgs")).toBe("");
     q(el, '[data-d="1"]').click();
     expect(calls(m)).toEqual([
@@ -764,7 +765,7 @@ describe("Charge to's bar", () => {
       { ...MODE, cheap_topup: "switch.wb_topup" },
       { ...MODE_STATES, "switch.wb_topup": "on" },
     );
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     expect([...el.querySelectorAll(".rk")].map((x) => [x.className, x.textContent])).toEqual([
       ["rk now", "40 %"],
       ["rk to", "60 %"],
@@ -786,7 +787,7 @@ describe("Charge to's bar", () => {
         "number.wb_energy": ["0.01", { unit_of_measurement: "kWh" }],
       },
     );
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(el.querySelector(".rc")).toBeNull();
     expect(q(el, ".r2").getAttribute("style")).toBe("left:40.02%;width:0%");
     expect([...el.querySelectorAll(".rk")].map((x) => x.className)).toEqual(["rk now", "rk lim"]);
@@ -799,7 +800,7 @@ describe("Charge to's bar", () => {
       "number.zoe_target": "unknown",
       "number.wb_energy": ["30", { unit_of_measurement: "kWh" }],
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect([...el.querySelectorAll(".rk span")].map((x) => x.textContent)).toEqual([
       "40 %",
       "100 %",
@@ -812,14 +813,14 @@ describe("Charge to's bar", () => {
       { ...MODE, ready_percent: "number.wb_pct" },
       { ...MODE_STATES, "number.wb_pct": "70", "sensor.zoe_battery": "unknown" },
     );
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(text(el, ".rgv")).toBe("70 %");
     expect(el.querySelector(".rbar")).toBeNull();
   });
 
   it("follows a new target with the charger's energy in Ready by", async () => {
     const { m, card, c, el } = await setup(MODE, MODE_STATES);
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     draw();
     expect(calls(m)).toEqual([]);
     m.set({ "number.zoe_target": "70" });
@@ -831,7 +832,7 @@ describe("Charge to's bar", () => {
 
   it("leaves the charger's energy alone in another mode", async () => {
     const { m, card, c, el } = await setup(MODE, { ...MODE_STATES, "select.wb_mode": "3" });
-    const draw = run(card._evPartMode(c, el));
+    const draw = run(card.ev.charger.mode(c, el));
     m.set({ "select.wb_mode": "3", "number.zoe_target": "70" });
     draw();
     expect(calls(m)).toEqual([]);
@@ -839,7 +840,7 @@ describe("Charge to's bar", () => {
 
   it("works without cars", async () => {
     const { card, c, el } = await setup(MODE, MODE_STATES, []);
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(q(el, ".rgo").hidden).toBe(true);
   });
 });
@@ -866,13 +867,13 @@ const COST_STATES: Readonly<Record<string, StateSpec>> = {
 describe("the charging cost", () => {
   it("is left out without costs", async () => {
     const { card, c, el } = await setup(CHARGER);
-    expect(card._evPartCost(c, el)).toBeNull();
+    expect(card.ev.charger.cost(c, el)).toBeNull();
     expect(el.childElementCount).toBe(0);
   });
 
   it("shows each cost with its energy and price, and opens as it was left", async () => {
     const { card, c, el } = await setup({ ...CHARGER, costs: COSTS }, COST_STATES);
-    run(card._evPartCost(c, el));
+    run(card.ev.charger.cost(c, el));
     const d = q<HTMLDetailsElement>(el, ".evcost");
     expect(d.open).toBe(false);
     expect(
@@ -898,7 +899,7 @@ describe("the charging cost", () => {
       { ...CHARGER, costs: COSTS },
       { ...COST_STATES, "sensor.p_month": "" },
     );
-    run(card._evPartCost(c, el));
+    run(card.ev.charger.cost(c, el));
     expect(el.querySelector(".evt span")?.textContent).toBe("120 kWh");
   });
 
@@ -908,7 +909,7 @@ describe("the charging cost", () => {
     const { m, card, c, el, redraw } = await setup({ ...CHARGER, costs: COSTS }, COST_STATES);
     const ws = vi.fn().mockResolvedValue({ "sensor.p_month": [{ state: 1.2 }, { state: 1.45 }] });
     card._hass = { ...m.hass, callWS: ws };
-    const draw = run(card._evPartCost(c, el));
+    const draw = run(card.ev.charger.cost(c, el));
     expect(q<HTMLDetailsElement>(el, ".evcost").open).toBe(true);
     await vi.waitFor(() => {
       expect(redraw).toHaveBeenCalled();
@@ -939,7 +940,7 @@ describe("the charging cost", () => {
       ...m.hass,
       callWS: vi.fn().mockResolvedValue({ "sensor.p_month": [{ mean: 0.9 }] }),
     };
-    const draw = run(card._evPartCost(c, el));
+    const draw = run(card.ev.charger.cost(c, el));
     const d = q<HTMLDetailsElement>(el, ".evcost");
     d.open = true;
     d.dispatchEvent(new Event("toggle"));
@@ -962,7 +963,7 @@ describe("the charging cost", () => {
       const { m, card, c, el, redraw } = await setup({ ...CHARGER, costs: COSTS }, COST_STATES);
       const ws = vi.fn(answer);
       card._hass = { ...m.hass, callWS: ws };
-      const draw = run(card._evPartCost(c, el));
+      const draw = run(card.ev.charger.cost(c, el));
       const d = q<HTMLDetailsElement>(el, ".evcost");
       d.open = true;
       d.dispatchEvent(new Event("toggle"));
@@ -978,7 +979,7 @@ describe("the charging cost", () => {
 
   it("asks nothing without a websocket", async () => {
     const { card, c, el } = await setup({ ...CHARGER, costs: COSTS }, COST_STATES);
-    run(card._evPartCost(c, el));
+    run(card.ev.charger.cost(c, el));
     const d = q<HTMLDetailsElement>(el, ".evcost");
     d.open = true;
     d.dispatchEvent(new Event("toggle"));
@@ -989,7 +990,7 @@ describe("the charging cost", () => {
   it("has no tiles without ev:", async () => {
     const { mount } = await import("../fixtures/card.ts");
     const { card } = await mount({ tabs: [{ id: "a", items: [] }] });
-    expect(card._evPartCost(ctx(card).c, host(card))).toBeNull();
+    expect(card.ev.charger.cost(ctx(card).c, host(card))).toBeNull();
   });
 });
 
@@ -1010,7 +1011,7 @@ const SET_STATES: Readonly<Record<string, StateSpec>> = {
 describe("the charger's settings", () => {
   it("are hidden with nothing to set", async () => {
     const { card, c, el } = await setup({ status: "sensor.wb_status" });
-    run(card._evPartSettings(c, el));
+    run(card.ev.charger.settings(c, el));
     expect(q(el, ".evset").hidden).toBe(true);
     expect(q(el, ".evday").hidden).toBe(true);
     expect(q(el, ".evtop").hidden).toBe(true);
@@ -1019,7 +1020,7 @@ describe("the charger's settings", () => {
 
   it("show the daily target, the top-up and the price limit", async () => {
     const { card, c, el } = await setup(SET, SET_STATES);
-    run(card._evPartSettings(c, el));
+    run(card.ev.charger.settings(c, el));
     expect(q(el, ".evset").hidden).toBe(false);
     expect(q<HTMLInputElement>(el, ".rp2").value).toBe("70");
     expect(q<HTMLInputElement>(el, ".rp2").step).toBe("10");
@@ -1032,10 +1033,10 @@ describe("the charger's settings", () => {
 
   it("show the daily target only with an override, and without a limit when the car has none", async () => {
     const without = await setup({ ...SET, ready_override: "" }, SET_STATES);
-    run(without.card._evPartSettings(without.c, without.el));
+    run(without.card.ev.charger.settings(without.c, without.el));
     expect(q(without.el, ".evday").hidden).toBe(true);
     const { card, c, el } = await setup(SET, { "number.wb_pct": "unknown" }, []);
-    run(card._evPartSettings(c, el));
+    run(card.ev.charger.settings(c, el));
     expect(text(el, ".evdays")).toBe("0 = the car's limit");
     expect(q<HTMLInputElement>(el, ".rp2").step).toBe("5");
     expect(q<HTMLInputElement>(el, ".rp2").value).toBe("");
@@ -1043,7 +1044,7 @@ describe("the charger's settings", () => {
 
   it("set the daily target within its bounds, and the price limit", async () => {
     const { m, card, c, el, redraw } = await setup(SET, SET_STATES);
-    run(card._evPartSettings(c, el));
+    run(card.ev.charger.settings(c, el));
     const rp2 = q<HTMLInputElement>(el, ".rp2");
     const mp2 = q<HTMLInputElement>(el, ".mp2");
     for (const v of ["150", "2", "x", "64.6"]) {
@@ -1065,7 +1066,7 @@ describe("the charger's settings", () => {
 
   it("set the daily target between 0 and 100 when the helper gives no bounds", async () => {
     const { m, card, c, el } = await setup(SET, { ...SET_STATES, "number.wb_pct": "70" });
-    run(card._evPartSettings(c, el));
+    run(card.ev.charger.settings(c, el));
     const rp2 = q<HTMLInputElement>(el, ".rp2");
     rp2.value = "120";
     rp2.dispatchEvent(new Event("change"));
@@ -1074,7 +1075,7 @@ describe("the charger's settings", () => {
 
   it("turn topping up on and off, but not while it is unavailable", async () => {
     const { m, card, c, el } = await setup(SET, SET_STATES);
-    run(card._evPartSettings(c, el));
+    run(card.ev.charger.settings(c, el));
     q(el, ".evtop").click();
     m.set({ "switch.wb_topup": "off" });
     q(el, ".evtop").click();
@@ -1085,14 +1086,14 @@ describe("the charger's settings", () => {
       ["homeassistant", "turn_on", { entity_id: "switch.wb_topup" }],
     ]);
     const none = await setup({ ...SET, cheap_topup: "" }, SET_STATES);
-    run(none.card._evPartSettings(none.c, none.el));
+    run(none.card.ev.charger.settings(none.c, none.el));
     q(none.el, ".evtop").click();
     expect(calls(none.m)).toEqual([]);
   });
 
   it("keep what is being typed", async () => {
     const { card, c, el } = await setup(SET, SET_STATES);
-    const draw = run(card._evPartSettings(c, el));
+    const draw = run(card.ev.charger.settings(c, el));
     const rp2 = q<HTMLInputElement>(el, ".rp2");
     const mp2 = q<HTMLInputElement>(el, ".mp2");
     rp2.focus();
@@ -1108,7 +1109,7 @@ describe("the charger's settings", () => {
 
   it("show no price limit it does not know", async () => {
     const { card, c, el } = await setup(SET, { ...SET_STATES, "number.wb_max_price": "unknown" });
-    run(card._evPartSettings(c, el));
+    run(card.ev.charger.settings(c, el));
     expect(q(el, ".evprl").hidden).toBe(false);
     expect(q<HTMLInputElement>(el, ".mp2").value).toBe("");
     expect(text(el, ".mpu2")).toBe("¢/kWh");
@@ -1118,7 +1119,7 @@ describe("the charger's settings", () => {
     const { mount } = await import("../fixtures/card.ts");
     const { card } = await mount({ tabs: [{ id: "a", items: [] }] });
     const el = host(card);
-    run(card._evPartSettings(ctx(card).c, el));
+    run(card.ev.charger.settings(ctx(card).c, el));
     expect(q(el, ".evset").hidden).toBe(true);
   });
 });
@@ -1194,7 +1195,7 @@ describe("more about the charger", () => {
         "sensor.other": { device_id: "other" },
       },
     };
-    const draw = run(s.card._evPartMore(s.c, s.el));
+    const draw = run(s.card.ev.charger.more(s.c, s.el));
     return { ...s, draw, det: q<HTMLDetailsElement>(s.el, ".evmore") };
   }
 
@@ -1222,10 +1223,10 @@ describe("more about the charger", () => {
       ["r", "Limit · Cable", "32 A"],
       ["r", "Limit · Max", "16 A"],
       ["r", "Limit · Mode", "eco"],
-      ["r", "Text", card._evVal("sensor.wb_text", "pairs")],
-      ["r", "lock.wb_cable", card._evVal("lock.wb_cable")],
-      ["r w", "Cable", card._evVal("binary_sensor.wb_cable", "cable")],
-      ["r w", "Lid", card._evVal("binary_sensor.wb_lid", "open")],
+      ["r", "Text", card.ev.value("sensor.wb_text", "pairs")],
+      ["r", "lock.wb_cable", card.ev.value("lock.wb_cable")],
+      ["r w", "Cable", card.ev.value("binary_sensor.wb_cable", "cable")],
+      ["r w", "Lid", card.ev.value("binary_sensor.wb_lid", "open")],
     ]);
     expect(rows[4]?.querySelector(".sn")?.textContent).toBe(
       card._sinceText(card._st("lock.wb_cable")),
@@ -1242,7 +1243,7 @@ describe("more about the charger", () => {
   });
 
   it("lists the device's other values, and keeps them open or closed", async () => {
-    const { card, el, det, draw } = await more();
+    const { el, det, draw } = await more();
     det.open = true;
     draw();
     const rest = q<HTMLDetailsElement>(el, "details.rest");
@@ -1254,7 +1255,6 @@ describe("more about the charger", () => {
     ]);
     rest.open = true;
     rest.dispatchEvent(new Event("toggle"));
-    expect(card._evRestOpen).toBe(true);
     draw();
     const kept = q<HTMLDetailsElement>(el, "details.rest");
     expect(kept.open).toBe(true);
@@ -1286,7 +1286,6 @@ describe("more about the charger", () => {
     };
     draw();
     expect(q(el, "details.rest")).not.toBe(rest);
-    expect(card._evRestOpen).toBe(true);
     expect(q<HTMLDetailsElement>(el, "details.rest").open).toBe(true);
   });
 
@@ -1304,7 +1303,7 @@ describe("more about the charger", () => {
 
   it("has no other values without a device", async () => {
     const s = await setup({ status: "sensor.wb_status", more: MORE }, MORE_STATES);
-    const draw = run(s.card._evPartMore(s.c, s.el));
+    const draw = run(s.card.ev.charger.more(s.c, s.el));
     q<HTMLDetailsElement>(s.el, ".evmore").open = true;
     draw();
     expect(s.el.querySelector("details.rest")).toBeNull();
@@ -1317,7 +1316,7 @@ describe("more about the charger", () => {
     const { mount } = await import("../fixtures/card.ts");
     const { card } = await mount({ tabs: [{ id: "a", items: [] }] });
     const el = host(card);
-    const draw = run(card._evPartMore(ctx(card).c, el));
+    const draw = run(card.ev.charger.more(ctx(card).c, el));
     q<HTMLDetailsElement>(el, ".evmore").open = true;
     draw();
     expect(q(el, ".evlist").childElementCount).toBe(0);

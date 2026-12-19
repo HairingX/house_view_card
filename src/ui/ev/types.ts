@@ -8,18 +8,6 @@ import type { Yaml } from "../../core/values.ts";
 import type { WindowPane, WindowTab } from "../../config/windows.ts";
 import type { Ctx } from "../windows.ts";
 
-export type {
-  CarNow,
-  ChargerKind,
-  ChargerNow,
-  Group,
-  GroupRow,
-  Light,
-  Phases,
-  Plan,
-} from "../../model/ev.ts";
-export type { Cheapest, PricePoint, PriceWindow } from "../../model/prices.ts";
-
 /** What one of the charger's tabs refreshes. */
 export type Redraw = () => void;
 

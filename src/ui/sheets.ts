@@ -10,6 +10,7 @@ import { isYaml, nonEmpty } from "../core/values.ts";
 import { HouseView } from "./card.ts";
 import { keepPlace } from "./fit.ts";
 import { paint } from "./lit.ts";
+import * as windows from "./windows.ts";
 
 /** How long a press lasts before it is a hold, in milliseconds. */
 const HOLD_MS = 500;
@@ -18,7 +19,7 @@ const BACK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4
 
 const methods: Pick<
   HouseView,
-  "_ok" | "_hold" | "_drill" | "_sheet" | "_keepPlace" | "_closeSheet"
+  "_ok" | "_hold" | "_drill" | "_sheet" | "_keepPlace" | "_closeSheet" | "_win"
 > &
   ThisType<HouseView> = {
   _ok(el) {
@@ -179,6 +180,14 @@ const methods: Pick<
     this._sheetRenders = [];
     // it can close before the card is first built
     (this._card as HTMLElement | undefined)?.classList.remove("dim-sheet");
+  },
+
+  _win() {
+    if (!this._winMod) {
+      this._winMod = windows;
+      windows.registerParts(this.ev.parts());
+    }
+    return Promise.resolve(this._winMod);
   },
 };
 

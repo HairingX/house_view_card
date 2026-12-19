@@ -8,7 +8,7 @@
 import { html, nothing, svg } from "lit";
 import type { SVGTemplateResult } from "lit";
 import { attr } from "../../core/hass.ts";
-import { nonEmpty, str } from "../../core/values.ts";
+import { nonEmpty, str, type Yaml } from "../../core/values.ts";
 import {
   cheapest,
   hoursNeeded,
@@ -17,10 +17,10 @@ import {
   priceTicks,
   priceUnit,
 } from "../../model/prices.ts";
-import type { PricePoint } from "../../model/prices.ts";
-import { HouseView } from "../card.ts";
+import type { Cheapest, PricePoint } from "../../model/prices.ts";
+import type { HouseView } from "../card.ts";
 import { nodes, paint } from "../lit.ts";
-import { langOf } from "./charger.ts";
+import type { Ev } from "./charger.ts";
 import { all, one, oneOf } from "./dom.ts";
 
 const HOUR = 3600e3;
@@ -29,37 +29,43 @@ function hh(t: number): string {
   return String(new Date(t).getHours()).padStart(2, "0");
 }
 
-const methods: Pick<
-  HouseView,
-  "_priceSeries" | "_priceTxt" | "_evCheapest" | "_evSpark" | "_evPrices"
-> &
-  ThisType<HouseView> = {
-  _priceSeries(st) {
-    return priceSeries(st);
-  },
+/** The electricity prices: the chart with its cheapest window, and the charger's tiny bars. */
+export class Prices {
+  readonly #house: HouseView;
+  readonly #ev: Ev;
 
-  _priceTxt(v, given) {
+  constructor(house: HouseView, ev: Ev) {
+    this.#house = house;
+    this.#ev = ev;
+  }
+
+  /** A price in its unit, in the user's language; empty for no price. */
+  text(v: number, given?: Yaml): string {
+    const h = this.#house;
     if (!Number.isFinite(v)) return "";
-    const cfg = given ?? this._config.ev?.prices ?? {};
-    const st = this._st(str(cfg.entity));
-    return priceText(v, priceUnit(cfg.unit, attr(st, "unit_of_measurement")), langOf(this));
-  },
+    const cfg = given ?? h._config.ev?.prices ?? {};
+    const st = h._st(str(cfg.entity));
+    return priceText(v, priceUnit(cfg.unit, attr(st, "unit_of_measurement")), this.#ev.lang);
+  }
 
-  _evCheapest(points, fcOn = true) {
-    const plan = this._evPlan();
+  /** The cheapest hours in a row for what the planned car needs, before it must be ready. */
+  cheapest(points: readonly PricePoint[], fcOn = true): Cheapest {
+    const plan = this.#ev.plan();
     const L = hoursNeeded(plan);
     const dl = plan?.deadline ?? Infinity;
     return { plan, L, dl, best: cheapest(points, L, dl, Date.now(), fcOn) };
-  },
+  }
 
-  _evSpark() {
-    const st = this._st(str(this._config.ev?.prices?.entity));
+  /** The next day's prices as tiny bars, the cheapest window marked; null with too few. */
+  spark(): HTMLElement | null {
+    const h = this.#house;
+    const st = h._st(str(h._config.ev?.prices?.entity));
     if (!st) return null;
     const h0 = Math.floor(Date.now() / HOUR) * HOUR;
-    const series = this._priceSeries(st);
+    const series = priceSeries(st);
     const next = series.filter((e) => e.t >= h0 && e.t < h0 + 24 * HOUR);
     if (next.length < 6) return null;
-    const { L, best } = this._evCheapest(series);
+    const { L, best } = this.cheapest(series);
     const ps = next.map((e) => e.p);
     const lo = Math.min(0, ...ps);
     const hi = Math.max(...ps) || 1;
@@ -77,7 +83,7 @@ const methods: Pick<
     let tag: unknown = nothing;
     if (best) {
       const i0 = Math.round((best.t - h0) / HOUR);
-      const txt = `${hh(best.t)}–${hh(best.t + L * HOUR)} · ${this._priceTxt(best.m)}`;
+      const txt = `${hh(best.t)}–${hh(best.t + L * HOUR)} · ${this.text(best.m)}`;
       const cx = (i0 + L / 2) * (bw + gap) - gap / 2;
       const tw = Math.min(W, txt.length * 5.6);
       const x = Math.max(0, Math.min(W - tw, cx - tw / 2));
@@ -88,11 +94,16 @@ const methods: Pick<
       html`<div class="evspk" style="width:${W}px"><svg class="evspark" viewBox="0 0 ${W} ${Hh}" style="width:${W}px;height:${Hh}px">${bars}</svg>${tag}</div>`,
     );
     return one(frag, ".evspk");
-  },
+  }
 
-  _evPrices(host, onCar, given, withCheapest = true) {
-    const cfg = given ?? this._config.ev?.prices ?? {};
-    const cars = withCheapest ? (this._config.ev?.cars ?? []) : [];
+  /**
+   * Draws the price chart in an element, with the cheapest window for the planned car unless
+   * told not to; gives what draws it again.
+   */
+  chart(host: HTMLElement, onCar?: () => void, given?: Yaml, withCheapest = true): () => void {
+    const h = this.#house;
+    const cfg = given ?? h._config.ev?.prices ?? {};
+    const cars = withCheapest ? (h._config.ev?.cars ?? []) : [];
     const el = document.createElement("div");
     el.className = "evprice";
     host.appendChild(el);
@@ -118,16 +129,16 @@ const methods: Pick<
       unit: string;
       G: number;
     } | null = null;
-    let fcOn = this._pref("forecast") !== "0";
+    let fcOn = h._pref("forecast") !== "0";
     let hideT: ReturnType<typeof setTimeout> | undefined;
-    const lang = (): Intl.LocalesArgument => langOf(this);
+    const lang = (): Intl.LocalesArgument => this.#ev.lang;
     const redraw = (): void => {
       key = "";
       draw();
     };
     fct.addEventListener("click", () => {
       fcOn = !fcOn;
-      this._pref("forecast", fcOn ? "1" : "0");
+      h._pref("forecast", fcOn ? "1" : "0");
       redraw();
     });
     // which car the cheapest window is for: only asked when there is more than one
@@ -139,7 +150,7 @@ const methods: Pick<
         b.dataset.i = String(i);
         b.textContent = nonEmpty(c.name) ?? `Car ${String(i + 1)}`;
         b.addEventListener("click", () => {
-          this._evPC = i;
+          this.#ev.planFor = i;
           redraw();
           onCar?.();
         });
@@ -190,11 +201,11 @@ const methods: Pick<
       if (e.pointerType === "mouse") scrub.hidden = true;
     });
     const draw = (): void => {
-      const st = this._st(str(cfg.entity));
+      const st = h._st(str(cfg.entity));
       const unit = priceUnit(cfg.unit, attr(st, "unit_of_measurement"));
       const now = Date.now();
       const midnight = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
-      const points = this._priceSeries(st).filter((e) => e.t >= midnight);
+      const points = priceSeries(st).filter((e) => e.t >= midnight);
       const hasFc = points.some((e) => e.fc);
       const ser = fcOn ? points : points.filter((e) => !e.fc);
       fct.hidden = !hasFc;
@@ -209,11 +220,11 @@ const methods: Pick<
       const nowEl = one(el, ".now");
       paint(nowEl, Number.isFinite(cur) ? html`${cur.toFixed(2)}<small> ${unit}</small>` : "–");
       nowEl.className = "now " + lvl(cur);
-      const pi = this._evPlanCar();
+      const pi = this.#ev.planCar();
       for (const b of all(cs, "button")) b.classList.toggle("cur", Number(b.dataset.i) === pi);
       // the cheapest hours in a row for what the car needs, before the ready time
       const { plan, L, dl, best } = withCheapest
-        ? this._evCheapest(points, fcOn)
+        ? this.cheapest(points, fcOn)
         : { plan: null, L: undefined, dl: undefined, best: undefined };
       const hm = (t: number): string =>
         new Date(t).toLocaleTimeString(lang(), { hour: "2-digit", minute: "2-digit" });
@@ -242,7 +253,7 @@ const methods: Pick<
       paint(
         one(el, ".cheap"),
         best
-          ? html`<small>Cheapest for ${who}${need}${plan?.deadline ? " before " + hm(plan.deadline) : ""}${best.fc ? " (forecast)" : ""}</small><b>${day(best.t)} ${hm(best.t)}–${hm(best.t + hours * HOUR)}</b><span>${this._priceTxt(best.m, cfg)} avg${basis}</span>`
+          ? html`<small>Cheapest for ${who}${need}${plan?.deadline ? " before " + hm(plan.deadline) : ""}${best.fc ? " (forecast)" : ""}</small><b>${day(best.t)} ${hm(best.t)}–${hm(best.t + hours * HOUR)}</b><span>${this.text(best.m, cfg)} avg${basis}</span>`
           : plan && Number.isFinite(plan.need) && plan.need <= 0.05
             ? html`<small>Cheapest window</small><b>${carName ?? "The car"} is at its limit</b>`
             : nothing,
@@ -336,7 +347,5 @@ const methods: Pick<
       );
     };
     return draw;
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

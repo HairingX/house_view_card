@@ -51,7 +51,7 @@ function buildItem(card: HouseView, it: Item, own: Own, room: boolean): void {
       card._buildApp(it, own);
       break;
     case "ev":
-      card._buildEv(it, own);
+      card.ev.build(it, own);
       break;
     default:
       break;
@@ -204,7 +204,7 @@ const methods: Pick<
     this._ents = [];
     this._wastes = [];
     this._apps = [];
-    this._evs = [];
+    this.ev.markers = [];
     this._pinTabs = new Set();
     const dim = document.createElement("div");
     dim.className = "camdim";

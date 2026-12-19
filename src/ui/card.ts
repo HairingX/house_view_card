@@ -14,6 +14,7 @@ import { ReactiveElement, type ReactiveController } from "lit";
 import type { Hass, HassEntity } from "../core/hass.ts";
 import { Listener } from "./controllers.ts";
 import { Cameras } from "./cameras.ts";
+import { Ev } from "./ev/charger.ts";
 import type { Point, Yaml } from "../core/values.ts";
 import type {
   ApplianceItem,
@@ -21,7 +22,6 @@ import type {
   ClimateItem,
   CoverItem,
   EntityItem,
-  EvItem,
   Item,
   LightItem,
   MotionItem,
@@ -38,7 +38,6 @@ import type {
   CoverMarker,
   CurtainPart,
   EntityMarker,
-  EvMarker,
   Glow,
   LightMarker,
   Manifest,
@@ -61,10 +60,8 @@ import type { MusicMemory } from "./music/page.ts";
 import type { HeatHistory } from "./heat.ts";
 import type { TapLog } from "./tap-log.ts";
 import type { ScreenFit } from "./fit.ts";
-import type * as Ev from "./ev/types.ts";
 import type * as Wastes from "../model/waste.ts";
 import type * as Rooms from "../model/rooms.ts";
-import type { CarOps } from "../model/car.ts";
 import type { CropBounds } from "../model/crop.ts";
 
 export { CARD_TAG } from "../core/log.ts";
@@ -462,77 +459,8 @@ export class HouseView extends ReactiveElement {
   readonly cameras = new Cameras(this);
 
   // ---------- the charger and the cars (ev/*.ts) ----------
-  _evs: EvMarker[] = [];
-  /** The car the plan is for, as chosen in the window. */
-  _evPC: number | undefined;
-  _lastAte: { k: string; t: number } | undefined;
-  /** The energy Charge to just wrote, shown until the charger has it. */
-  _goPend: { kwh: number; t: number } | undefined;
-  /** The mode and the target the charger's energy was last given for. */
-  _lastAim: string | undefined;
-  _evRestOpen = false;
-  _carTab: Record<string, string> | undefined;
-  _carOps: Record<number, CarOps> | undefined;
-  /** When the charge limit was last let go: the tap that ends a drag opens nothing. */
-  _noTap: number | undefined;
-  declare _buildEv: (it: EvItem, own: Own) => void;
-  declare _evCar: (i: unknown) => Yaml | undefined;
-  declare _carNow: (c: Yaml) => Ev.CarNow;
-  declare _chgNow: () => Ev.ChargerNow;
-  declare _evIn: (list: unknown, v: string, re: RegExp) => boolean;
-  declare _evKind: (g: Yaml, st: string) => Ev.ChargerKind;
-  declare _evMin: (id: unknown) => number;
-  declare _evSetMin: (id: unknown, min: number) => void;
-  declare _evKwh: (id: unknown) => number;
-  declare _evSetKwh: (id: unknown, kwh: number) => void;
-  declare _evPlanCar: () => number;
-  declare _evCap: (c: Yaml, n?: Ev.CarNow) => number;
-  declare _evTarget: (c: Yaml, n?: Ev.CarNow) => number;
-  declare _evPlan: (target?: number) => Ev.Plan | null;
-  declare _minLeft: (id: unknown) => number;
-  declare _dur: (min: number) => string;
-  declare _evLight: () => Ev.Light;
-  declare _drawEvs: () => void;
-  declare _evWindow: () => WindowConfig;
-  declare _evSheet: (start: unknown) => Promise<void>;
-  declare _evParts: () => Ev.EvParts;
-  declare _priceSeries: (st: HassEntity | undefined) => Ev.PricePoint[];
-  declare _priceTxt: (v: number, cfg?: Yaml) => string;
-  declare _evCheapest: (all: readonly Ev.PricePoint[], fcOn?: boolean) => Ev.Cheapest;
-  declare _evSpark: () => HTMLElement | null;
-  declare _evPrices: (
-    host: HTMLElement,
-    onCar?: () => void,
-    cfg?: Yaml,
-    cheapest?: boolean,
-  ) => () => void;
-  declare _evTile: (
-    host: HTMLElement,
-    label: string,
-    value?: string,
-    sub?: string,
-    id?: string | null,
-    cls?: string,
-  ) => (v?: string, s?: string, c?: string) => void;
-  declare _unlocked: (id: string) => boolean | null;
-  declare _evVal: (id: string, kind?: unknown) => string | null;
-  declare _evGroups: (more: unknown) => Ev.Group[];
-  declare _evMore: (
-    det: HTMLDetailsElement,
-    device: unknown,
-    groups: readonly Ev.Group[],
-    own: readonly (string | undefined)[],
-  ) => () => void;
-  declare _evShared: (c: Windows.Ctx) => Ev.Shared;
-  declare _evPartCharger: (c: Windows.Ctx, el: HTMLElement) => Ev.Redraw | null;
-  declare _evPartSession: (c: Windows.Ctx, el: HTMLElement) => Ev.Redraw | null;
-  declare _evPartPrices: (c: Windows.Ctx, el: HTMLElement, x: Yaml) => Ev.Redraw | null;
-  declare _evPartMode: (c: Windows.Ctx, el: HTMLElement) => Ev.Redraw | null;
-  declare _evPartCost: (c: Windows.Ctx, el: HTMLElement) => Ev.Redraw | null;
-  declare _evPartSettings: (c: Windows.Ctx, el: HTMLElement) => Ev.Redraw | null;
-  declare _evPartMore: (c: Windows.Ctx, el: HTMLElement) => Ev.Redraw | null;
-  declare _carImage: (c: Yaml) => string | null;
-  declare _evCarPane: (pane: HTMLElement, c: Yaml, i: number) => Ev.Redraw;
+  /** The house's charger and cars. */
+  readonly ev = new Ev(this);
 
   // ---------- the bins and the Music link, the tap log, the heating history ----------
   _mlink: (HTMLButtonElement & { _k?: string }) | undefined;

@@ -235,7 +235,7 @@ const methods: Pick<
     this.cameras.render();
     for (const v of this.cameras.views) if (v.hass !== undefined) v.hass = h;
     this._drawApps();
-    this._drawEvs();
+    this.ev.draw();
     for (const { it, t, v, tg, hu, fo, co } of this._climates) {
       const r = climateReading(h, it);
       v.textContent = r.temperature;

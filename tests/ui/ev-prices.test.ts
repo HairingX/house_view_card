@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan } from "../../src/model/ev.ts";
+import { priceSeries } from "../../src/model/prices.ts";
 import { CAR, CHARGER, host, mountEv, q } from "../fixtures/ev.ts";
 
 const NOW = new Date(2026, 0, 10, 12, 0);
@@ -66,7 +67,7 @@ describe("the price chart", () => {
   it("shows the price now with its unit and level, and draws the chart", async () => {
     const { card } = await open();
     const el = host(card);
-    const draw = card._evPrices(el);
+    const draw = card.ev.prices.chart(el);
     draw();
     const root = q(el, ".evprice");
     expect(root.hidden).toBe(false);
@@ -86,7 +87,7 @@ describe("the price chart", () => {
       prices: { entity: "sensor.gone" },
     });
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     const root = q(el, ".evprice");
     expect(root.hidden).toBe(true);
     expect(q(root, ".now").textContent).toBe("–");
@@ -100,7 +101,7 @@ describe("the price chart", () => {
       { "sensor.price": ["unavailable", { raw_today: TODAY }] },
     );
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".evprice").hidden).toBe(true);
     expect(q(el, ".now").textContent).toBe("–");
   });
@@ -108,7 +109,7 @@ describe("the price chart", () => {
   it("says the price in the unit ev.prices.unit names, as every other price on the card", async () => {
     const { card } = await open();
     const el = host(card);
-    card._evPrices(el, undefined, { entity: "sensor.price", unit: "øre" })();
+    card.ev.prices.chart(el, undefined, { entity: "sensor.price", unit: "øre" })();
     expect(q(el, ".now").textContent).toBe("1.50 øre");
   });
 
@@ -118,7 +119,7 @@ describe("the price chart", () => {
       { "sensor.price": "1.5" },
     );
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".now").textContent).toBe("1.50 ");
     expect(el.querySelector("svg.pchart path")).toBeNull();
     expect(q(el, ".fct").hidden).toBe(true);
@@ -128,7 +129,7 @@ describe("the price chart", () => {
     const { card } = await open();
     const pref = vi.spyOn(card, "_pref").mockImplementation((_k, v) => v ?? "0");
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     const fct = q(el, ".fct");
     expect(fct.hidden).toBe(false);
     expect(fct.classList.contains("on")).toBe(false);
@@ -145,7 +146,7 @@ describe("the price chart", () => {
   it("keeps the drawing while nothing changed and draws again when the prices do", async () => {
     const { card, set } = await open();
     const el = host(card);
-    const draw = card._evPrices(el);
+    const draw = card.ev.prices.chart(el);
     draw();
     const chart = q(el, "svg.pchart");
     const before = chart.innerHTML;
@@ -164,9 +165,9 @@ describe("the price chart", () => {
     const two = { charger: CHARGER, cars: [CAR, { ...CAR, name: undefined }], prices: PRICE };
     const { card } = await open(undefined, two);
     const onCar = vi.fn();
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf());
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf());
     const el = host(card);
-    const draw = card._evPrices(el, onCar);
+    const draw = card.ev.prices.chart(el, onCar);
     draw();
     const buttons = [...el.querySelectorAll<HTMLButtonElement>(".cs button")];
     expect(buttons.map((b) => b.textContent)).toEqual(["Zoe", "Car 2"]);
@@ -174,7 +175,7 @@ describe("the price chart", () => {
     expect(buttons[0]?.classList.contains("cur")).toBe(true);
     expect(q(el, ".cheap small").textContent).toContain("Cheapest for Zoe: ");
     buttons[1]?.click();
-    expect(card._evPC).toBe(1);
+    expect(card.ev.planFor).toBe(1);
     expect(onCar).toHaveBeenCalledTimes(1);
     expect(buttons[1]?.classList.contains("cur")).toBe(true);
   });
@@ -182,19 +183,19 @@ describe("the price chart", () => {
   it("redraws on a car click without a callback, and names a car the plan lacks", async () => {
     const two = { charger: CHARGER, cars: [CAR, CAR], prices: PRICE };
     const { card } = await open(undefined, two);
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ car: {} }));
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ car: {} }));
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".cheap small").textContent).toContain("the car: ");
     expect(() => el.querySelectorAll<HTMLButtonElement>(".cs button")[1]?.click()).not.toThrow();
-    expect(card._evPC).toBe(1);
+    expect(card.ev.planFor).toBe(1);
   });
 
   it("names the cheapest window with its hours, price, deadline and what it is worked out from", async () => {
     const { card } = await open();
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ deadline: NOW.getTime() + 20 * HOUR }));
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ deadline: NOW.getTime() + 20 * HOUR }));
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     const cheap = q(el, ".cheap");
     expect(q(cheap, "small").textContent).toMatch(/^Cheapest for 11\.2 kWh · 3 h before /);
     expect(q(cheap, "b").textContent).toMatch(/^today \d\d?:\d\d/);
@@ -209,9 +210,9 @@ describe("the price chart", () => {
       raw_today: hours(10, 0, 12, () => 5),
       forecast: hours(10, 12, 40, (i) => 3 + (i % 3)),
     });
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ need: 0, hours: 1, bat: NaN }));
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ need: 0, hours: 1, bat: NaN }));
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".cheap small").textContent).toContain("Cheapest for 1 h");
     expect(q(el, ".cheap small").textContent).toContain("(forecast)");
     expect(q(el, ".cheap b").textContent).toMatch(/^(today|tomorrow|[A-Za-z]+) /);
@@ -222,11 +223,11 @@ describe("the price chart", () => {
       raw_today: hours(10, 0, 12, () => 9),
       forecast: hours(12, 0, 24, () => 1),
     });
-    vi.spyOn(card, "_evPlan").mockReturnValue(
+    vi.spyOn(card.ev, "plan").mockReturnValue(
       planOf({ hours: 1, deadline: NOW.getTime() + 72 * HOUR }),
     );
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".cheap b").textContent).toMatch(/^[A-Za-z]{3}/);
     expect(q(el, ".cheap b").textContent).not.toMatch(/^(today|tomorrow)/);
   });
@@ -236,51 +237,51 @@ describe("the price chart", () => {
       raw_today: hours(10, 0, 24, () => 9),
       raw_tomorrow: hours(11, 0, 24, (i) => (i === 3 ? 0.1 : 5)),
     });
-    vi.spyOn(card, "_evPlan").mockReturnValue(
+    vi.spyOn(card.ev, "plan").mockReturnValue(
       planOf({ hours: 1, deadline: NOW.getTime() + 30 * HOUR }),
     );
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".cheap b").textContent).toMatch(/^tomorrow 03/);
   });
 
   it("says the car is at its limit when it needs nothing", async () => {
     const { card } = await open();
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ need: 0, hours: 0 }));
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ need: 0, hours: 0 }));
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".cheap").textContent).toBe("Cheapest windowZoe is at its limit");
   });
 
   it("says The car is at its limit for a car without a name", async () => {
     const { card } = await open();
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ need: 0, hours: 0, car: {} }));
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ need: 0, hours: 0, car: {} }));
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".cheap b").textContent).toBe("The car is at its limit");
   });
 
   it("shows no cheapest window when the plan is unknown", async () => {
     const { card } = await open();
-    vi.spyOn(card, "_evPlan").mockReturnValue(null);
+    vi.spyOn(card.ev, "plan").mockReturnValue(null);
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".cheap").textContent).toBe("");
   });
 
   it("shows no cheapest window while the need is not a number", async () => {
     const { card } = await open();
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ need: NaN, hours: NaN }));
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ need: NaN, hours: NaN }));
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".cheap").textContent).toBe("");
   });
 
   it("leaves the cheapest window out when asked to", async () => {
     const { card } = await open();
-    const plan = vi.spyOn(card, "_evPlan").mockReturnValue(planOf());
+    const plan = vi.spyOn(card.ev, "plan").mockReturnValue(planOf());
     const el = host(card);
-    card._evPrices(el, undefined, PRICE, false)();
+    card.ev.prices.chart(el, undefined, PRICE, false)();
     expect(q(el, ".clg").hidden).toBe(true);
     expect(q(el, ".cheap").hidden).toBe(true);
     expect(q(el, ".cheap").textContent).toBe("");
@@ -296,7 +297,7 @@ describe("the price chart", () => {
       { "sensor.price": "9", "sensor.other": ["2", { raw_today: TODAY }] },
     );
     const el = host(card);
-    card._evPrices(el, undefined, { entity: "sensor.other" }, false)();
+    card.ev.prices.chart(el, undefined, { entity: "sensor.other" }, false)();
     expect(q(el, ".now").textContent).toContain("2.00");
     expect(el.querySelector("path.rl")).not.toBeNull();
   });
@@ -304,14 +305,14 @@ describe("the price chart", () => {
   it("falls back to an empty config without prices", async () => {
     const { card } = await mountEv({ charger: CHARGER, cars: [CAR] });
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".evprice").hidden).toBe(true);
   });
 
   it("draws only the forecast when nothing is published, and skips a day line left of the chart", async () => {
     const { card } = await open({ forecast: hours(10, 20, 4, (i) => 1 + i) });
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(el.querySelector("path.rl")).toBeNull();
     expect(el.querySelector("path.fl2")).not.toBeNull();
     expect(el.querySelectorAll("path.day")).toHaveLength(0);
@@ -321,15 +322,15 @@ describe("the price chart", () => {
     const { card } = await open();
     Reflect.deleteProperty(card._config.ev ?? {}, "cars");
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".pcar").hidden).toBe(true);
   });
 
   it("does not draw the deadline when it falls after the last hour", async () => {
     const { card } = await open({ raw_today: hours(10, 0, 24, (i) => 1 + (i % 3)) });
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ deadline: NOW.getTime() + 100 * HOUR }));
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ deadline: NOW.getTime() + 100 * HOUR }));
     const el = host(card);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(q(el, ".dlg").hidden).toBe(true);
     expect(el.querySelector("path.dll")).toBeNull();
   });
@@ -338,11 +339,11 @@ describe("the price chart", () => {
     const { card } = await open({ raw_today: hours(9, 0, 6, () => 0) });
     const el = host(card);
     vi.setSystemTime(new Date(2026, 0, 9, 3, 30));
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     expect(el.querySelector("path.nowl")).not.toBeNull();
     vi.setSystemTime(new Date(2026, 0, 10, 12));
     const el2 = host(card);
-    card._evPrices(el2)();
+    card.ev.prices.chart(el2)();
     expect(el2.querySelector("path.nowl")).toBeNull();
   });
 });
@@ -366,7 +367,7 @@ describe("reading a price off the chart", () => {
     const { card } = await open();
     const el = host(card);
     rect(500);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     const wrap = q(el, ".pwrap");
     const capture = vi.fn();
     Object.assign(wrap, {
@@ -442,7 +443,7 @@ describe("reading a price off the chart", () => {
     const { card } = await open({ raw_today: hours(10, 0, 3, () => 1) });
     const el = host(card);
     rect(500);
-    card._evPrices(el)();
+    card.ev.prices.chart(el)();
     const wrap = q(el, ".pwrap");
     wrap.dispatchEvent(pointer("pointerdown", 0, "mouse"));
     expect(q(el, ".scrub").hidden).toBe(true);
@@ -451,7 +452,7 @@ describe("reading a price off the chart", () => {
   it("reads nothing before anything is drawn", async () => {
     const { card } = await mountEv({ charger: CHARGER, cars: [CAR], prices: PRICE });
     const el = host(card);
-    card._evPrices(el);
+    card.ev.prices.chart(el);
     q(el, ".pwrap").dispatchEvent(pointer("pointerdown", 20, "mouse"));
     expect(q(el, ".scrub").hidden).toBe(true);
   });
@@ -460,33 +461,28 @@ describe("reading a price off the chart", () => {
 describe("the price helpers", () => {
   it("says a price in the sensor's unit, or the one the config names", async () => {
     const { card } = await open();
-    expect(card._priceTxt(1.5)).toBe(
+    expect(card.ev.prices.text(1.5)).toBe(
       `${(1.5).toLocaleString("en", { minimumFractionDigits: 2 })} kr`,
     );
-    expect(card._priceTxt(1.5, { entity: "sensor.price", unit: "øre" })).toContain("øre");
-    expect(card._priceTxt(NaN)).toBe("");
+    expect(card.ev.prices.text(1.5, { entity: "sensor.price", unit: "øre" })).toContain("øre");
+    expect(card.ev.prices.text(NaN)).toBe("");
   });
 
   it("says a price without prices configured", async () => {
     const { card } = await mountEv({ charger: CHARGER, cars: [CAR] });
-    expect(card._priceTxt(2, undefined)).toMatch(/2/);
-  });
-
-  it("returns the series of a sensor", async () => {
-    const { card } = await open({ raw_today: TODAY });
-    expect(card._priceSeries(card._st("sensor.price"))).toHaveLength(24);
+    expect(card.ev.prices.text(2, undefined)).toMatch(/2/);
   });
 
   it("works out the cheapest hours for the plan, and none without one", async () => {
     const { card } = await open({ raw_today: TODAY });
-    const series = card._priceSeries(card._st("sensor.price"));
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ hours: 2 }));
-    const r = card._evCheapest(series);
+    const series = priceSeries(card._st("sensor.price"));
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ hours: 2 }));
+    const r = card.ev.prices.cheapest(series);
     expect(r.L).toBe(2);
     expect(r.best).not.toBeNull();
     expect(r.dl).toBe(Infinity);
-    vi.spyOn(card, "_evPlan").mockReturnValue(null);
-    expect(card._evCheapest(series, false).best).toBeNull();
+    vi.spyOn(card.ev, "plan").mockReturnValue(null);
+    expect(card.ev.prices.cheapest(series, false).best).toBeNull();
   });
 });
 
@@ -495,8 +491,8 @@ describe("the bars in the charger's label", () => {
     const { card } = await open({
       raw_today: hours(10, 12, 12, (i) => (i === 4 || i === 5 ? 0.2 : 2 + i / 10)),
     });
-    vi.spyOn(card, "_evPlan").mockReturnValue(planOf({ hours: 2 }));
-    const spk = card._evSpark();
+    vi.spyOn(card.ev, "plan").mockReturnValue(planOf({ hours: 2 }));
+    const spk = card.ev.prices.spark();
     expect(spk?.querySelectorAll("rect")).toHaveLength(12);
     expect(spk?.querySelectorAll("rect.w")).toHaveLength(2);
     expect(spk?.querySelector("rect.n")).not.toBeNull();
@@ -508,7 +504,7 @@ describe("the bars in the charger's label", () => {
       raw_today: hours(10, 12, 2, () => 1),
       forecast: hours(10, 14, 6, (i) => 1 + i),
     });
-    const spk = card._evSpark();
+    const spk = card.ev.prices.spark();
     expect(spk?.querySelectorAll("rect.f")).toHaveLength(6);
     expect(spk?.querySelector(".evwin")).toBeNull();
   });
@@ -518,33 +514,33 @@ describe("the bars in the charger's label", () => {
       raw_today: hours(10, 12, 12, () => 1),
       raw_tomorrow: [...hours(11, 0, 12, () => 5), ...hours(11, 12, 2, () => 0.1)],
     });
-    vi.spyOn(card, "_evPlan").mockReturnValue(
+    vi.spyOn(card.ev, "plan").mockReturnValue(
       planOf({ hours: 1, deadline: NOW.getTime() + 100 * HOUR }),
     );
-    const spk = card._evSpark();
+    const spk = card.ev.prices.spark();
     expect(spk?.querySelector(".evwin")).toBeNull();
     expect(spk?.querySelectorAll("rect")).toHaveLength(24);
   });
 
   it("draws bars of the least height when every price is zero", async () => {
     const { card } = await open({ raw_today: hours(10, 12, 8, () => 0) });
-    const spk = card._evSpark();
+    const spk = card.ev.prices.spark();
     expect(spk?.querySelectorAll("rect")).toHaveLength(8);
     expect(spk?.querySelector("rect")?.getAttribute("height")).toBe("2.0");
   });
 
   it("draws bars of the least height when every price is the same below zero", async () => {
     const { card } = await open({ raw_today: hours(10, 12, 8, () => -1) });
-    expect(card._evSpark()?.querySelector("rect")?.getAttribute("height")).toBe("2.0");
+    expect(card.ev.prices.spark()?.querySelector("rect")?.getAttribute("height")).toBe("2.0");
   });
 
   it("draws nothing when fewer than six hours are left", async () => {
     const { card } = await open({ raw_today: hours(10, 12, 5, () => 1) });
-    expect(card._evSpark()).toBeNull();
+    expect(card.ev.prices.spark()).toBeNull();
   });
 
   it("draws nothing without a price sensor", async () => {
     const { card } = await mountEv({ charger: CHARGER, cars: [CAR] });
-    expect(card._evSpark()).toBeNull();
+    expect(card.ev.prices.spark()).toBeNull();
   });
 });

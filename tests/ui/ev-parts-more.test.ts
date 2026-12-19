@@ -52,7 +52,7 @@ const OV = { ...MODE, ready_override: "number.wb_ov" };
 describe("the charger's shared helpers", () => {
   it("send nothing without an entity to send it to", async () => {
     const { m, card, c } = await setup(MODE, MODE_STATES);
-    const S = card._evShared(c);
+    const S = card.ev.charger.shared(c);
     S.sel(undefined, "1");
     S.num(undefined, 1);
     expect(calls(m)).toEqual([]);
@@ -68,7 +68,7 @@ describe("the charger's shared helpers", () => {
 describe("Charge to, tapped", () => {
   it("ignores a tap that did not land on an element", async () => {
     const { m, card, c, el } = await setup(OV, { ...MODE_STATES, "number.wb_ov": "70" });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     const go = q(el, ".rgo");
     const t = document.createTextNode("x");
     go.append(t);
@@ -82,7 +82,7 @@ describe("Charge to, tapped", () => {
       "number.wb_ov": "0",
       "number.wb_energy": "unknown",
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     tap(q(el, ".rset"));
     expect(calls(m)).toEqual([]);
   });
@@ -92,7 +92,7 @@ describe("Charge to, tapped", () => {
       ...MODE_STATES,
       "number.wb_ov": ["75", { step: 5, min: 10, max: 75 }],
     });
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     tap(q(el, '[data-d="1"]'));
     expect(calls(m)).toEqual([]);
   });
@@ -102,7 +102,7 @@ describe("Charge to, tapped", () => {
       { ...MODE, ready_percent: "number.wb_pct" },
       { ...MODE_STATES, "number.wb_pct": "70", "sensor.zoe_battery": "unknown" },
     );
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     tap(q(el, '[data-d="1"]'));
     expect(calls(m)).toEqual([["number", "set_value", { entity_id: "number.wb_pct", value: 75 }]]);
   });
@@ -112,7 +112,7 @@ describe("Charge to, tapped", () => {
       { ...MODE, ready_percent: "number.wb_pct" },
       { ...MODE_STATES, "number.wb_pct": "100", "number.zoe_target": "unknown" },
     );
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     tap(q(el, '[data-d="1"]'));
     expect(calls(m)).toEqual([]);
   });
@@ -122,7 +122,7 @@ describe("Charge to, tapped", () => {
       { ...MODE, ready_percent: "number.wb_pct" },
       { ...MODE_STATES, "number.wb_pct": "40" },
     );
-    run(card._evPartMode(c, el));
+    run(card.ev.charger.mode(c, el));
     expect(q(el, ".rsum").textContent).toBe("0.0 kWh");
   });
 });
@@ -137,7 +137,7 @@ describe("Charge to, without the battery's size", () => {
       { ...MODE_STATES, "number.wb_pct": "70" },
     );
     const el = host(m.card);
-    run(m.card._evPartMode(ctx(m.card).c, el));
+    run(m.card.ev.charger.mode(ctx(m.card).c, el));
     expect(q(el, ".rsum").textContent).toBe("");
   });
 });
@@ -154,7 +154,7 @@ describe("the charging cost without a price", () => {
         "sensor.e": ["5", { unit_of_measurement: "kWh" }],
       },
     );
-    run(card._evPartCost(c, el));
+    run(card.ev.charger.cost(c, el));
     expect(q(el, ".evt span").textContent).toBe("5 kWh");
   });
 });
@@ -178,7 +178,12 @@ describe("more about the charger", () => {
     det.innerHTML = `<div class="evlist"></div>`;
     el.append(det);
     det.open = true;
-    const draw = card._evMore(det, "sensor.wb_status", [], ["sensor.wb_own", undefined, ""]);
+    const draw = card.ev.charger.list(
+      det,
+      "sensor.wb_status",
+      [],
+      ["sensor.wb_own", undefined, ""],
+    );
     draw();
     return { card, box: q(det, ".evlist") };
   }

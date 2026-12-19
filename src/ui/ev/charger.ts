@@ -6,20 +6,15 @@
  */
 
 import { html } from "lit";
-import { attrStr } from "../../core/hass.ts";
 import type { Yaml } from "../../core/values.ts";
-import { nonEmpty, num, str } from "../../core/values.ts";
+import { nonEmpty, num } from "../../core/values.ts";
 import {
-  capacity,
   carAt,
   carNow,
   carOf,
-  chargerKind,
   chargerLight,
   chargerNow,
   chargingWindow,
-  duration,
-  evIn,
   kwhOf,
   kwhWrite,
   minutesLeft,
@@ -27,29 +22,22 @@ import {
   minutesWrite,
   plan,
   planCar,
-  scalar,
-  readyTarget,
   stateOf,
   unlocked,
   valueText,
 } from "../../model/ev.ts";
-import type { States } from "../../model/ev.ts";
+import type { CarNow, ChargerNow, Light, Plan, States } from "../../model/ev.ts";
+import type { EvItem } from "../../config/card.ts";
+import type { WindowConfig } from "../../config/windows.ts";
+import type { EvMarker, Own } from "../types.ts";
 import { readWindow } from "../../config/windows.ts";
-import { HouseView } from "../card.ts";
+import type { HouseView } from "../card.ts";
 import { paint } from "../lit.ts";
-import * as windows from "../windows.ts";
 import { one } from "./dom.ts";
 import type { EvParts, PartFn } from "./types.ts";
-
-/** Home Assistant's states, or none before it has given them. */
-export function statesOf(card: HouseView): States {
-  return card._hass?.states ?? {};
-}
-
-/** The user's language, for numbers and times; the browser's when the profile gives none. */
-export function langOf(card: HouseView): Intl.LocalesArgument {
-  return nonEmpty(card._hass?.locale?.language) ?? [];
-}
+import { CarPanes } from "./car.ts";
+import { ChargerParts } from "./parts.ts";
+import { Prices } from "./prices.ts";
 
 function onEnter(el: HTMLElement, open: () => void): void {
   el.addEventListener("click", open);
@@ -58,105 +46,103 @@ function onEnter(el: HTMLElement, open: () => void): void {
   });
 }
 
-const methods: Pick<
-  HouseView,
-  | "_evCar"
-  | "_carNow"
-  | "_chgNow"
-  | "_evIn"
-  | "_evKind"
-  | "_evMin"
-  | "_evSetMin"
-  | "_evKwh"
-  | "_evSetKwh"
-  | "_evPlanCar"
-  | "_evCap"
-  | "_evTarget"
-  | "_evPlan"
-  | "_minLeft"
-  | "_dur"
-  | "_buildEv"
-  | "_evLight"
-  | "_drawEvs"
-  | "_evWindow"
-  | "_win"
-  | "_evSheet"
-  | "_evParts"
-  | "_evTile"
-  | "_unlocked"
-  | "_evVal"
-  | "_carImage"
-> &
-  ThisType<HouseView> = {
-  _evCar(i) {
-    return carAt(this._config.ev?.cars ?? [], i);
-  },
+/**
+ * The house's charger and cars: their markers, what each is doing, the charging plan, and the
+ * charging window with its parts.
+ */
+export class Ev {
+  readonly #house: HouseView;
+  /** Every marker of the charger or a car, as built. */
+  markers: EvMarker[] = [];
+  /** The car the plan is for, as chosen in the window. */
+  planFor: number | undefined;
+  /** The electricity prices: their chart and the charger's tiny bars. */
+  readonly prices: Prices;
+  /** The charger's parts of a window. */
+  readonly charger: ChargerParts;
+  /** The cars' panes in the charging window. */
+  readonly cars: CarPanes;
 
-  _carNow(c) {
-    return carNow(statesOf(this), c, Date.now());
-  },
+  constructor(house: HouseView) {
+    this.#house = house;
+    this.prices = new Prices(house, this);
+    this.charger = new ChargerParts(house, this);
+    this.cars = new CarPanes(house, this);
+  }
 
-  _chgNow() {
-    return chargerNow(statesOf(this), this._config.ev?.charger ?? {});
-  },
+  /** Home Assistant's states, or none before it has given them. */
+  get states(): States {
+    return this.#house._hass?.states ?? {};
+  }
 
-  _evIn(words, v, re) {
-    return evIn(words, v, re);
-  },
+  /** The user's language, for numbers and times; the browser's when the profile gives none. */
+  get lang(): Intl.LocalesArgument {
+    return nonEmpty(this.#house._hass?.locale?.language) ?? [];
+  }
 
-  _evKind(g, st) {
-    return chargerKind(g, st);
-  },
+  /** The car the YAML has at this place, if any. */
+  car(i: unknown): Yaml | undefined {
+    return carAt(this.#house._config.ev?.cars ?? [], i);
+  }
 
-  _evMin(id) {
-    return minutesOf(stateOf(statesOf(this), id));
-  },
+  /** What a car is doing now. */
+  carNow(c: Yaml): CarNow {
+    return carNow(this.states, c, Date.now());
+  }
 
-  _evSetMin(id, min) {
+  /** What the charger is doing now. */
+  chargerNow(): ChargerNow {
+    return chargerNow(this.states, this.#house._config.ev?.charger ?? {});
+  }
+
+  /** A time of day an entity holds, in minutes after midnight. */
+  minutes(id: unknown): number {
+    return minutesOf(stateOf(this.states, id));
+  }
+
+  /** Sets a time of day, in minutes after midnight, on an entity; nothing without one. */
+  setMinutes(id: unknown, min: number): void {
+    const h = this.#house;
     const key = nonEmpty(id);
     if (key === null) return;
-    const [domain, service, data] = minutesWrite(key, min, this._st(key));
-    this._svc(domain, service, data);
-  },
+    const [domain, service, data] = minutesWrite(key, min, h._st(key));
+    h._svc(domain, service, data);
+  }
 
-  _evKwh(id) {
-    return kwhOf(statesOf(this), id);
-  },
+  /** The energy an entity holds, in kWh. */
+  kwh(id: unknown): number {
+    return kwhOf(this.states, id);
+  }
 
-  _evSetKwh(id, kwh) {
+  /** Sets an energy, in kWh, on an entity in the unit it takes; nothing without one. */
+  setKwh(id: unknown, kwh: number): void {
+    const h = this.#house;
     const key = nonEmpty(id);
     if (key === null) return;
-    const [domain, service, data] = kwhWrite(key, kwh, this._st(key));
-    this._svc(domain, service, data);
-  },
+    const [domain, service, data] = kwhWrite(key, kwh, h._st(key));
+    h._svc(domain, service, data);
+  }
 
-  _evPlanCar() {
-    return planCar(statesOf(this), this._config.ev?.cars ?? [], this._evPC, Date.now());
-  },
+  /** The place of the car the plan is for, or -1 when there is none. */
+  planCar(): number {
+    return planCar(this.states, this.#house._config.ev?.cars ?? [], this.planFor, Date.now());
+  }
 
-  _evCap(c, n) {
-    return capacity(statesOf(this), c, n ?? this._carNow(c));
-  },
+  /** What charging the planned car needs, to the target given or its own. */
+  plan(target?: number): Plan | null {
+    return plan(this.states, this.#house._config.ev, this.planFor, target, Date.now());
+  }
 
-  _evTarget(c, n) {
-    return readyTarget(statesOf(this), this._config.ev?.charger ?? {}, n ?? this._carNow(c));
-  },
+  /** The minutes left until the time an entity gives. */
+  minutesLeft(id: unknown): number {
+    return minutesLeft(stateOf(this.states, id), Date.now());
+  }
 
-  _evPlan(target) {
-    return plan(statesOf(this), this._config.ev, this._evPC, target, Date.now());
-  },
-
-  _minLeft(id) {
-    return minutesLeft(stateOf(statesOf(this), id), Date.now());
-  },
-
-  _dur(min) {
-    return duration(min);
-  },
-
-  _buildEv(it, own) {
+  /** Builds a marker: the charger's status light, or a car's charge on the house or its roof. */
+  build(it: EvItem, own: Own): void {
+    const h = this.#house;
     const open = (): void => {
-      void this._evSheet(it.show === "car" ? it.car : "charger");
+      void this.sheet(it.show === "car" ? it.car : "charger");
     };
     const icon = nonEmpty(it.icon);
     if (it.show === "charger") {
@@ -165,7 +151,7 @@ const methods: Pick<
       t.className += " ent d-icon evc";
       t.setAttribute("role", "button");
       t.tabIndex = 0;
-      this._at(t, it.at, it.compact_at);
+      h._at(t, it.at, it.compact_at);
       const side =
         it.label_position === "left" ||
         it.label_position === "right" ||
@@ -176,27 +162,27 @@ const methods: Pick<
         t,
         html`<span class="ai"></span><div class="evlab ${side}"><i></i><b></b><small></small></div>`,
       );
-      this._icon(one(t, ".ai"), icon ?? this._ic("charger"));
+      h._icon(one(t, ".ai"), icon ?? h._ic("charger"));
       onEnter(t, open);
-      this._world.appendChild(t);
-      this._evs.push({ it, t, v: one(t, ".evlab b"), ph: one(t, ".evlab small") });
+      h._world.appendChild(t);
+      this.markers.push({ it, t, v: one(t, ".evlab b"), ph: one(t, ".evlab small") });
       return;
     }
     if (it.style === "roof") {
       // lying in the roof's plane, along the car: heading is its direction in the house, degrees from +x
       const t = own(document.createElement("div"));
       t.className += " evroof";
-      this._at(t, it.at, it.compact_at);
-      const P = this._m.projection ?? { ux: 1, uy: 0, vx: 0, vy: -1 };
-      const W = this._m.width;
-      const H = this._m.height;
-      const h = ((num(it.heading) ?? 0) * Math.PI) / 180;
+      h._at(t, it.at, it.compact_at);
+      const P = h._m.projection ?? { ux: 1, uy: 0, vx: 0, vy: -1 };
+      const W = h._m.width;
+      const H = h._m.height;
+      const hd = ((num(it.heading) ?? 0) * Math.PI) / 180;
       const scr = (dx: number, dy: number): [number, number] => [
         (P.ux * dx + P.uy * dy) * W,
         (P.vx * dx + P.vy * dy) * H,
       ];
-      let ex = scr(Math.cos(h), Math.sin(h));
-      let ey = scr(Math.sin(h), -Math.cos(h));
+      let ex = scr(Math.cos(hd), Math.sin(hd));
+      let ey = scr(Math.sin(hd), -Math.cos(hd));
       if (ex[0] < 0) {
         // reads left to right
         ex = [-ex[0], -ex[1]];
@@ -208,37 +194,40 @@ const methods: Pick<
       // its size in metres on the roof, but never too small to read on a phone
       t.style.fontSize = `max(9px, ${((((num(it.size) === undefined || it.size === 0 ? 0.55 : Number(it.size)) * L) / W) * 100).toFixed(3)}cqw)`;
       paint(t, html`<span class="v">–</span>`);
-      this._world.appendChild(t);
-      this._evs.push({ it, t, v: one(t, ".v"), ph: null });
+      h._world.appendChild(t);
+      this.markers.push({ it, t, v: one(t, ".v"), ph: null });
       return;
     }
     const t = own(document.createElement("div"));
     t.className += " tmp app ev";
     t.setAttribute("role", "button");
     t.tabIndex = 0;
-    this._at(t, it.at, it.compact_at);
+    h._at(t, it.at, it.compact_at);
     paint(
       t,
       html`<div class="main"><span class="ai"></span><span class="v">–</span></div><div class="sub"><span class="ph"></span></div>`,
     );
-    this._icon(one(t, ".ai"), icon ?? this._ic("car"));
+    h._icon(one(t, ".ai"), icon ?? h._ic("car"));
     onEnter(t, open);
-    this._world.appendChild(t);
-    this._evs.push({ it, t, v: one(t, ".v"), ph: one(t, ".ph") });
-  },
+    h._world.appendChild(t);
+    this.markers.push({ it, t, v: one(t, ".v"), ph: one(t, ".ph") });
+  }
 
-  _evLight() {
-    return chargerLight(this._chgNow(), statesOf(this), (id) => this._fmt(id));
-  },
+  /** The charger's status light: its colour, and what it says. */
+  light(): Light {
+    return chargerLight(this.chargerNow(), this.states, (id) => this.#house._fmt(id));
+  }
 
-  _drawEvs() {
-    const ev = this._config.ev;
+  /** Draws every marker as Home Assistant's state is now. */
+  draw(): void {
+    const h = this.#house;
+    const ev = h._config.ev;
     if (!ev) return;
-    for (const { it, t, v, ph } of this._evs) {
+    for (const { it, t, v, ph } of this.markers) {
       if (it.show === "car" || !ph) {
-        const c = this._evCar(it.car);
+        const c = this.car(it.car);
         if (!c) continue;
-        const n = this._carNow(c);
+        const n = this.carNow(c);
         v.textContent = Number.isFinite(n.bat) ? String(Math.round(n.bat)) + " %" : "–";
         if (it.style === "roof" || !ph) {
           const b = n.bat;
@@ -266,14 +255,14 @@ const methods: Pick<
         t.classList.toggle("unavailable", !Number.isFinite(n.bat));
         t.title = [c.name, v.textContent, ph.textContent].filter(Boolean).join(" · ");
       } else {
-        const L = this._evLight();
+        const L = this.light();
         v.textContent = L.text;
         ph.textContent = L.sub;
         ph.hidden = !L.sub;
         t.className = t.className.replace(/\s*\bs-\w+/g, "") + " s-" + L.k;
         if (it.idle) {
           // idle: none is no words (the ring says it), prices the next 24 hours' prices as tiny bars
-          const sp = L.k === "idle" && it.idle === "prices" ? this._evSpark() : null;
+          const sp = L.k === "idle" && it.idle === "prices" ? this.prices.spark() : null;
           const lab = one(t, ".evlab");
           const old = lab.querySelector(".evspk");
           if (sp) {
@@ -284,9 +273,9 @@ const methods: Pick<
           } else old?.remove();
           lab.classList.toggle("spark", !!sp);
           t.classList.toggle("nolab", L.k === "idle" && !sp);
-          if (this._roomOpen)
+          if (h._roomOpen)
             requestAnimationFrame(() => {
-              this._labFlip();
+              h._labFlip();
             });
         }
         if (it.only_active) {
@@ -304,58 +293,55 @@ const methods: Pick<
           .join(" · ");
       }
     }
-  },
+  }
 
-  _evWindow() {
-    const ev = this._config.ev;
-    return ev ? chargingWindow(ev, this._config.windows) : readWindow({});
-  },
+  /** The charging window, as the YAML shapes it. */
+  window(): WindowConfig {
+    const ev = this.#house._config.ev;
+    return ev ? chargingWindow(ev, this.#house._config.windows) : readWindow({});
+  }
 
-  _win() {
-    if (!this._winMod) {
-      this._winMod = windows;
-      windows.registerParts(this._evParts());
-    }
-    return Promise.resolve(this._winMod);
-  },
-
-  async _evSheet(start) {
-    if (!this._config.ev) return;
-    const w = this._evWindow();
-    const m = await this._win();
-    m.openWindow(this, "charging", w, null, {
+  /** Opens the charging window on a tab: the charger, or a car by its place. */
+  async sheet(start: unknown): Promise<void> {
+    const h = this.#house;
+    if (!h._config.ev) return;
+    const w = this.window();
+    const m = await h._win();
+    m.openWindow(h, "charging", w, null, {
       tab: start,
       key: (k) => `ev:${String(k)}`,
       cls: "evx",
     });
-  },
+  }
 
-  _evParts() {
-    // the parts of the charging window, for any window: without ev: only the price chart
+  /** The parts the charging window is built of, for any window. */
+  parts(): EvParts {
+    const h = this.#house;
+    // without ev: only the price chart
     const P =
       (f: PartFn, always = false): PartFn =>
       (c, el, x) =>
-        this._config.ev || always ? f(c, el, x) : null;
+        h._config.ev || always ? f(c, el, x) : null;
     const car = (x: unknown): readonly [Yaml | undefined, number] =>
-      carOf(this._config.ev?.cars ?? [], x);
+      carOf(h._config.ev?.cars ?? [], x);
     const partCar: PartFn = (_c, el, x) => {
       const [k, i] = car(x.car ?? 0);
-      return k ? this._evCarPane(el, k, i) : null;
+      return k ? this.cars.pane(el, k, i) : null;
     };
     return {
-      heroes: { charger: P((c, el) => this._evPartCharger(c, el)), car: partCar },
+      heroes: { charger: P((c, el) => this.charger.hero(c, el)), car: partCar },
       blocks: {
-        charger_session: P((c, el) => this._evPartSession(c, el)),
-        prices: P((c, el, x) => this._evPartPrices(c, el, x), true),
-        charge_mode: P((c, el) => this._evPartMode(c, el)),
-        charging_cost: P((c, el) => this._evPartCost(c, el)),
-        charger_settings: P((c, el) => this._evPartSettings(c, el)),
-        charger_more: P((c, el) => this._evPartMore(c, el)),
+        charger_session: P((c, el) => this.charger.session(c, el)),
+        prices: P((c, el, x) => this.charger.prices(c, el, x), true),
+        charge_mode: P((c, el) => this.charger.mode(c, el)),
+        charging_cost: P((c, el) => this.charger.cost(c, el)),
+        charger_settings: P((c, el) => this.charger.settings(c, el)),
+        charger_more: P((c, el) => this.charger.more(c, el)),
         car: partCar,
       },
       badges: {
         charger: () => {
-          const n = this._chgNow();
+          const n = this.chargerNow();
           return [
             n.charging ? "on" : n.connected ? "mid" : "",
             n.charging ? (n.w / 1000).toFixed(1) + " kW" : "",
@@ -364,7 +350,7 @@ const methods: Pick<
         car: (_c, t) => {
           const [k] = car(t.car ?? 0);
           if (!k) return null;
-          const n = this._carNow(k);
+          const n = this.carNow(k);
           return [
             n.charging ? "on" : n.plug ? "mid" : "",
             Number.isFinite(n.bat) ? String(Math.round(n.bat)) + " %" : "",
@@ -372,9 +358,18 @@ const methods: Pick<
         },
       },
     } satisfies EvParts;
-  },
+  }
 
-  _evTile(host, label, value, sub, id, cls) {
+  /** Adds a tile of a label, a value and a line under it; gives what sets them again. */
+  tile(
+    host: HTMLElement,
+    label: string,
+    value?: string,
+    sub?: string,
+    id?: string | null,
+    cls?: string,
+  ): (v?: string, s?: string, c?: string) => void {
+    const h = this.#house;
     const b = document.createElement("button");
     b.type = "button";
     b.className = "evt" + (cls ? " " + cls : "");
@@ -382,7 +377,7 @@ const methods: Pick<
     one(b, "small").textContent = label;
     if (id)
       b.addEventListener("click", () => {
-        this._moreInfo(id);
+        h._moreInfo(id);
       });
     host.appendChild(b);
     const set = (v?: string, s?: string, c?: string): void => {
@@ -392,30 +387,22 @@ const methods: Pick<
     };
     set(value, sub);
     return set;
-  },
+  }
 
-  _unlocked(id) {
-    return unlocked(statesOf(this), id);
-  },
+  /** Whether a lock or a cable lock is open, or null when it says neither. */
+  unlocked(id: string): boolean | null {
+    return unlocked(this.states, id);
+  }
 
-  _evVal(id, kind) {
+  /** An entity's value as a row shows it, by the kind of value it is. */
+  value(id: string, kind?: unknown): string | null {
+    const h = this.#house;
     return valueText(id, kind, {
-      states: statesOf(this),
-      lang: langOf(this),
-      formats: !!this._hass?.formatEntityState,
-      fmt: (x) => this._fmt(x),
+      states: this.states,
+      lang: this.lang,
+      formats: !!h._hass?.formatEntityState,
+      fmt: (x) => h._fmt(x),
       now: Date.now(),
     });
-  },
-
-  _carImage(c) {
-    // an image entity (or any entity with a picture), a URL or path, or an icon, shown large instead
-    if (!c.image || this._picOf(c.image) === "icon") return null;
-    const kind = this._picOf(c.image);
-    if (kind === "url") return scalar(c.image);
-    if (kind === "brand") return this._brandSrc(c.image) || null;
-    return nonEmpty(attrStr(this._st(str(c.image)), "entity_picture"));
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

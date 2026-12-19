@@ -135,7 +135,7 @@ const methods: Methods & ThisType<HouseView> = {
       }
     }
     if (t === "ev" && this._config.ev) {
-      void this._evSheet(a === "charger" ? a : +a);
+      void this.ev.sheet(a === "charger" ? a : +a);
       return;
     }
     if (t === "device" && this._hass?.states[a]) {

@@ -122,7 +122,7 @@ async function open(
   vi.spyOn(card, "_ok").mockImplementation(() => undefined);
   const pane = document.createElement("div");
   document.body.append(pane);
-  const draw = card._evCarPane(pane, car, i);
+  const draw = card.ev.cars.pane(pane, car, i);
   draw();
   const $ = (sel: string): HTMLElement => one(pane, sel);
   const $$ = (sel: string): HTMLElement[] => [...pane.querySelectorAll<HTMLElement>(sel)];
@@ -187,12 +187,12 @@ describe("a car's pane", () => {
     expect(p.$('.c7sec[data-t="climate"]').hidden).toBe(true);
     tab(p, "climate");
     expect(p.$('.c7sec[data-t="climate"]').hidden).toBe(false);
-    expect(p.card._carTab?.[0]).toBe("climate");
+    expect(p.card.ev.cars.tabs[0]).toBe("climate");
     p.$(".c7looks").click();
-    expect(p.card._carTab?.[0]).toBe("climate");
+    expect(p.card.ev.cars.tabs[0]).toBe("climate");
     const again = document.createElement("div");
     document.body.append(again);
-    p.card._evCarPane(again, CAR, 0);
+    p.card.ev.cars.pane(again, CAR, 0);
     expect(again.querySelector('.c7l[data-t="climate"]')?.getAttribute("aria-selected")).toBe(
       "true",
     );
@@ -718,7 +718,7 @@ describe("a car's pane", () => {
     const m = await mount({ tabs: [{ id: "a", name: "A", items: [] }] });
     m.card._hass = undefined;
     const pane = document.createElement("div");
-    const draw = m.card._evCarPane(pane, CAR, 0);
+    const draw = m.card.ev.cars.pane(pane, CAR, 0);
     draw();
     expect(pane.childElementCount).toBe(0);
   });

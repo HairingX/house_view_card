@@ -15,6 +15,19 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+describe("the card's own options", () => {
+  it("name a cover's old room as cover_room, worked out from its entity, and any other's as room_view", () => {
+    const at = (it: Record<string, unknown>): string[] =>
+      unknownKeys({ tabs: [{ id: "a", items: [it] }] }, HOUSE).map(issueText);
+    expect(at({ entity: "cover.den", at: [0, 0], room: "den" })).toEqual([
+      "tabs[0].items[0]: room is now called cover_room",
+    ]);
+    expect(at({ entity: "light.den", at: [0, 0], room: "den" })).toEqual([
+      "tabs[0].items[0]: room is now called room_view",
+    ]);
+  });
+});
+
 describe("the flat example in the docs", () => {
   it("uses only options the card knows", () => {
     expect(unknownKeys(load(read("house.yaml")), HOUSE).map(issueText)).toEqual([]);

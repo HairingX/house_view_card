@@ -20,6 +20,8 @@ export interface KeysShape {
   readonly by?: {
     readonly key: string;
     readonly shapes: Readonly<Record<string, KeysShape>>;
+    /** The kind of a map that does not name it, worked out as the card does. */
+    readonly infer?: (value: Yaml) => string | undefined;
   };
   /** Old names of keys, and the name each has now. */
   readonly renamed?: Readonly<Record<string, string>>;
@@ -89,14 +91,17 @@ export function nearest(key: string, known: readonly string[]): string | undefin
   return best;
 }
 
-/** The keys a map of this shape may hold, with the given value of its `by` key. */
-function keysOf(shape: KeysShape, value: Yaml): Readonly<Record<string, Shape>> {
-  if (!shape.by) return shape.keys;
-  const kind = value[shape.by.key];
+/** The keys a map of this shape may hold, and its renamed keys, with the given value of its `by` key. */
+function keysOf(shape: KeysShape, value: Yaml): KeysShape {
+  if (!shape.by) return shape;
+  const kind = shape.by.infer ? shape.by.infer(value) : value[shape.by.key];
   const one = typeof kind === "string" ? shape.by.shapes[kind] : undefined;
   // A kind not named, or not known, may be any of them: only a key none of them has is reported.
   const all = one ? [one] : Object.values(shape.by.shapes);
-  return Object.assign({}, shape.keys, ...all.map((s) => s.keys)) as Record<string, Shape>;
+  return {
+    keys: Object.assign({}, shape.keys, ...all.map((s) => s.keys)) as Record<string, Shape>,
+    renamed: { ...shape.renamed, ...one?.renamed },
+  };
 }
 
 /** Every key in a value that its shape does not have, but those starting with `x-` or `_`. */
@@ -110,7 +115,7 @@ export function unknownKeys(value: unknown, shape: Shape, path = ""): ConfigIssu
   const at = (k: string): string => (path ? `${path}.${k}` : k);
   if ("map" in shape)
     return Object.entries(value).flatMap(([k, v]) => unknownKeys(v, shape.map, at(k)));
-  const keys = keysOf(shape, value);
+  const { keys, renamed } = keysOf(shape, value);
   const out: ConfigIssue[] = [];
   for (const [k, v] of Object.entries(value)) {
     // a place to define YAML anchors, as the x- keys of a Docker Compose file are
@@ -120,7 +125,7 @@ export function unknownKeys(value: unknown, shape: Shape, path = ""): ConfigIssu
       out.push(...unknownKeys(v, known, at(k)));
       continue;
     }
-    const now = shape.renamed?.[k];
+    const now = renamed?.[k];
     const hint = now ?? nearest(k, Object.keys(keys));
     out.push({
       path,

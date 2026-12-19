@@ -51,9 +51,14 @@ function chip(fields: Record<string, unknown>): CoverRoomItem {
   return it;
 }
 
-const roller = cover({ entity: "cover.den_roller", room: "den" });
-const tdbu = cover({ kind: "tdbu", top: "cover.den_top", bottom: "cover.den_bottom", room: "den" });
-const win = cover({ kind: "window", entity: "cover.den_window", room: "den" });
+const roller = cover({ entity: "cover.den_roller", cover_room: "den" });
+const tdbu = cover({
+  kind: "tdbu",
+  top: "cover.den_top",
+  bottom: "cover.den_bottom",
+  cover_room: "den",
+});
+const win = cover({ kind: "window", entity: "cover.den_window", cover_room: "den" });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -216,10 +221,10 @@ describe("a room's scenes", () => {
       "cover.den_roller": entity("cover.den_roller", "open", {}, "2026-01-01T19:00:00Z"),
     };
     expect(roomState(r, later, [roller])).toBe("Custom");
-    expect(roomState(r, later, [cover({ entity: "cover.den_other", room: "den" })])).toBe(
+    expect(roomState(r, later, [cover({ entity: "cover.den_other", cover_room: "den" })])).toBe(
       "Evening",
     );
-    expect(roomState(r, later, [cover({ entity: "cover.den_roller", room: "hall" })])).toBe(
+    expect(roomState(r, later, [cover({ entity: "cover.den_roller", cover_room: "hall" })])).toBe(
       "Evening",
     );
   });
@@ -234,9 +239,9 @@ describe("a room's scenes", () => {
 });
 
 describe("a room's curtains", () => {
-  const plain2 = cover({ entity: "cover.den_left", room: "den" });
-  const sky = cover({ entity: "cover.den_roof", room: "den", protect: true });
-  const hall = cover({ entity: "cover.hall_small", room: "hall" });
+  const plain2 = cover({ entity: "cover.den_left", cover_room: "den" });
+  const sky = cover({ entity: "cover.den_roof", cover_room: "den", protect: true });
+  const hall = cover({ entity: "cover.hall_small", cover_room: "hall" });
 
   it("are each curtain of the room once, the protected ones apart", () => {
     const got = roomCurtains({ id: "den" }, [roller, roller, plain2, sky, hall, tdbu]);

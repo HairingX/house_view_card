@@ -31,7 +31,7 @@ const COMPASS = {
   ],
   targets: {
     south: { close: ["cover.south"], open: ["cover.south"] },
-    west: { close: [{ wait: 1 }, "cover.west_top"] },
+    west: { close: [{ delay: 1 }, "cover.west_top"] },
     all: { close: { from: ["south", "west"] } },
     up: {},
   },

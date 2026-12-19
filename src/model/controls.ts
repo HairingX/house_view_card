@@ -87,9 +87,9 @@ export function itemEntity(it: unknown): string | undefined {
   return typeof it === "string" ? it : isYaml(it) ? str(it.entity) : undefined;
 }
 
-/** A step of running items: a wait, or a call to a service. */
+/** A step of running items: a delay, or a call to a service. */
 export type Step =
-  | { readonly kind: "wait"; readonly ms: number }
+  | { readonly kind: "delay"; readonly ms: number }
   | {
       readonly kind: "call";
       readonly domain: string;
@@ -106,7 +106,7 @@ interface Call {
 
 /**
  * The steps that run the items, in order: the same service with the same data for several
- * entities is one call, up to the next wait or action. An item with nothing to do is said in the
+ * entities is one call, up to the next delay or action. An item with nothing to do is said in the
  * console and left out.
  */
 export function* controlSteps(items: readonly unknown[]): Generator<Step, void, undefined> {
@@ -128,9 +128,9 @@ export function* controlSteps(items: readonly unknown[]): Generator<Step, void, 
     calls.set(k, c);
   };
   for (const it of items) {
-    if (isYaml(it) && "wait" in it) {
+    if (isYaml(it) && "delay" in it) {
       yield* flush();
-      yield { kind: "wait", ms: (Number(it.wait) || 0) * 1000 };
+      yield { kind: "delay", ms: (Number(it.delay) || 0) * 1000 };
       continue;
     }
     if (isYaml(it) && it.action) {

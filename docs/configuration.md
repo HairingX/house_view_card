@@ -455,13 +455,14 @@ each. The window's address is `climate:<its first entity>[:<tab>]`.
 **`cover`** is a curtain, shade or motorised window. The icon shows its position.
 
 ```yaml
-- { entity: cover.room_1_curtain, room: room_1, at: [0.26, 0.32] }
-- { top: cover.kitchen_top, bottom: cover.kitchen_bottom, room: main_room, at: [0.44, 0.43] }   # TDBU
-- { entity: cover.bathroom_window, kind: window, room: bathroom_2, at: [0.55, 0.75] }
-- { entity: cover.room_1_curtain, room: room_1, at: [0.26, 0.32], open: scene.room_1_open, close: scene.room_1_close }
-- { entity: cover.roof_shade, name: Roof shade, protect: true, room: main_room, at: [0.50, 0.34] }
+- { entity: cover.room_1_curtain, cover_room: room_1, at: [0.26, 0.32] }
+- { top: cover.kitchen_top, bottom: cover.kitchen_bottom, cover_room: main_room, at: [0.44, 0.43] }   # TDBU
+- { entity: cover.bathroom_window, kind: window, cover_room: bathroom_2, at: [0.55, 0.75] }
+- { entity: cover.room_1_curtain, cover_room: room_1, at: [0.26, 0.32], open: scene.room_1_open, close: scene.room_1_close }
+- { entity: cover.roof_shade, name: Roof shade, protect: true, cover_room: main_room, at: [0.50, 0.34] }
 ```
 
+- **`cover_room:`** is the `id` of the `cover_room` item it belongs to: its chip, its scenes and its window.
 - **Tap:** opens or closes fully. On a TDBU curtain the top rail goes first when both go up.
 - **Hold:** the curtain's slider, and a button to the room sheet.
 - **`open:` / `close:`:** what a tap runs instead, for example the room's scenes.
@@ -479,7 +480,7 @@ each. The window's address is `climate:<its first entity>[:<tab>]`.
 - **`name:`** replaces the entity's friendly name in the sheets.
 - **Handles** show the cover's `target_position` when it is set (TDBU: the top and the bottom cover's), otherwise `current_position`. While the two differ, a dashed line in the sheet shows `current_position`.
 
-**`cover_room`** is a room chip. It shows the last scene run in the room, or _Custom_ when a curtain moved afterwards. Tap it for the room sheet: the favorite scenes as big icon buttons, sliders for every curtain in the room (`room:` on the covers), protected covers in their own block, and the other scenes folded away under _More scenes_.
+**`cover_room`** is a room chip. It shows the last scene run in the room, or _Custom_ when a curtain moved afterwards. Tap it for the room sheet: the favorite scenes as big icon buttons, sliders for every curtain in the room (the covers whose `cover_room:` is its `id`), protected covers in their own block, and the other scenes folded away under _More scenes_.
 
 ```yaml
 - type: cover_room
@@ -747,7 +748,7 @@ controls:
       west:
         open:
           - { entity: cover.kitchen_top, do: close }   # TDBU: top rail up first...
-          - wait: 1                                     # ...pause...
+          - delay: 1                                    # ...pause...
           - cover.kitchen_bottom                        # ...then the bottom rail
         default: [scene.bathroom_2_default, scene.main_room_west_default]
       north:
@@ -772,8 +773,8 @@ A list may mix:
   - `{ position: N }` for covers
   - `{ brightness: N }` for lights
 - **`{ entity, do }`** for an entity that should do something else than the button says.
-- **`{ action: domain.service, target, data }`** for any HA action.
-- **`{ wait: N }`** pauses N seconds. Lists run in order.
+- **`{ action: domain.service, target, data }`** for any HA action, written as a step of a Home Assistant script.
+- **`{ delay: N }`** pauses N seconds, as `delay:` in a Home Assistant script. Lists run in order.
 
 A direction with nothing for an action shows that button greyed out.
 
@@ -858,7 +859,7 @@ rooms:
 
 Opening a room with its own render, the picture grows out of the room's floor on the plan and turns into place; going back (✕, the tab's button or the back button) it shrinks back into the floor. It is one CSS transform on the picture, so it costs next to nothing; with _reduce motion_ set on the device it switches at once.
 
-**What is shown in a room:** every marker whose entity belongs to the room's HA area (a curtain drawn just outside the wall on the plan still comes along), and markers on its floor on the plan that HA does not put in another area. Markers never cover each other: overlapping ones are pushed apart a little. The tap zone on the plan is the room as seen at the top of its walls.
+**What is shown in a room:** every marker whose entity belongs to the room's HA area (a curtain drawn just outside the wall on the plan still comes along), and markers on its floor on the plan that HA does not put in another area. `room_view: <room id>` on an item shows it in that room's view only, whatever its area or place: a sensor above a door, drawn on the plan inside the next room. Markers never cover each other: overlapping ones are pushed apart a little. The tap zone on the plan is the room as seen at the top of its walls.
 
 **Where markers go in a room.** The card works out each marker's place from its plan position:
 

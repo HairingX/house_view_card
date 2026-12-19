@@ -163,7 +163,7 @@ export function roomState(r: CoverRoomItem, states: States, covers: readonly Cov
   const ct = Math.max(
     0,
     ...covers
-      .filter((c) => c.room === r.id && c.kind !== "window")
+      .filter((c) => c.cover_room === r.id && c.kind !== "window")
       .flatMap((c) => [c.entity, c.top, c.bottom])
       .filter((id): id is string => !!id)
       .map((id) => Date.parse(String(states[id]?.last_updated)) || 0),
@@ -201,7 +201,7 @@ export interface RoomCurtains {
 export function roomCurtains(r: Yaml, covers: readonly CoverItem[]): RoomCurtains {
   const seen = new Set<string | undefined>();
   const cs = covers.filter((c) => {
-    if (c.room !== r.id || seen.has(coverKey(c))) return false;
+    if (c.cover_room !== r.id || seen.has(coverKey(c))) return false;
     seen.add(coverKey(c));
     return true;
   });

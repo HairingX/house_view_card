@@ -635,9 +635,8 @@ const methods: Methods & ThisType<HouseViewCard> = {
             .map((id) => this._areaOf(id))
             .filter(Boolean)
         : [];
-      // room_view (or room, where it names a room) puts it in that room only: a sensor above a
-      // door, on the plan inside the next room
-      const rv = [it?.room_view, it?.room].find(Boolean);
+      // room_view puts it in that room only: a sensor above a door, on the plan inside the next room
+      const rv = it?.room_view;
       const own = rv && this._rooms?.some((q) => q.id === rv) ? rv === r.id : null;
       let on =
         !!it &&

@@ -393,6 +393,23 @@ function base(raw: Yaml, type: ItemType, tab: string): ItemBase {
   ) as unknown as ItemBase;
 }
 
+/** An item's type: the one given, else its entity's domain, else a cover for two rails, else an entity. */
+export function itemType(raw: Yaml): string | undefined {
+  const entity = str(raw.entity);
+  const domain = entity?.split(".")[0];
+  const implied: Record<string, ItemType> = {
+    light: "light",
+    cover: "cover",
+    camera: "camera",
+    climate: "climate",
+  };
+  return (
+    str(raw.type) ??
+    (domain !== undefined ? implied[domain] : undefined) ??
+    (raw.top && raw.bottom ? "cover" : entity ? "entity" : undefined)
+  );
+}
+
 /**
  * An item read from its YAML, or null when it cannot be shown: what is wrong is said in the
  * console. A string is an entity. The type follows from the entity's domain where none is given.
@@ -401,17 +418,7 @@ export function normItem(value: unknown, tab: string): Item | null {
   const raw: Yaml = typeof value === "string" ? { entity: value } : yaml(value);
   const entity = str(raw.entity);
   const domain = entity?.split(".")[0];
-  const given = str(raw.type);
-  const implied: Record<string, ItemType> = {
-    light: "light",
-    cover: "cover",
-    camera: "camera",
-    climate: "climate",
-  };
-  const type =
-    given ??
-    (domain !== undefined ? implied[domain] : undefined) ??
-    (raw.top && raw.bottom ? "cover" : entity ? "entity" : undefined);
+  const type = itemType(raw);
   if (!type) return bad(tab, "item without type or entity", raw);
   if (type === "warning_pins") return { ...base({}, type, tab), type };
   const it = base(raw, type as ItemType, tab);

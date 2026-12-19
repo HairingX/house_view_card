@@ -14,7 +14,7 @@ const ITEM: KeysShape = {
     key: "type",
     shapes: {
       light: { keys: { glow: ANY } },
-      cover: { keys: { top: ANY, bottom: ANY } },
+      cover: { keys: { top: ANY, bottom: ANY }, renamed: { room: "cover_room" } },
     },
   },
   renamed: { tap: "tap_action" },
@@ -111,6 +111,29 @@ describe("the keys a configuration holds that the card does not know", () => {
       renamed: true,
     });
     expect(issue && issueText(issue)).toBe("tabs[0].items[0]: tap is now called tap_action");
+  });
+
+  it("name the new name a kind gives a renamed key, only for that kind", () => {
+    const at = (it: Record<string, unknown>) => unknownKeys({ tabs: [{ items: [it] }] }, HOUSE);
+    expect(at({ type: "cover", room: "den" })).toEqual([
+      { path: "tabs[0].items[0]", key: "room", hint: "cover_room", renamed: true },
+    ]);
+    expect(at({ type: "light", room: "den" })).toEqual([{ path: "tabs[0].items[0]", key: "room" }]);
+  });
+
+  it("work out the kind of a map that does not name it, as the card does", () => {
+    const shape: KeysShape = {
+      keys: {},
+      by: {
+        ...ITEM.by,
+        key: "type",
+        shapes: ITEM.by?.shapes ?? {},
+        infer: (v) => (v.top ? "cover" : undefined),
+      },
+    };
+    expect(unknownKeys({ top: "cover.a", room: "den" }, shape)).toEqual([
+      { path: "", key: "room", hint: "cover_room", renamed: true },
+    ]);
   });
 
   it("read as a line naming where the key is and the key meant", () => {

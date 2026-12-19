@@ -21,15 +21,15 @@ export const DOOR = [
 
 /** The tab's items. */
 export const ITEMS: readonly Record<string, unknown>[] = [
-  { type: "cover", entity: "cover.roller", at: [0.2, 0.2], room: "living" },
+  { type: "cover", entity: "cover.roller", at: [0.2, 0.2], cover_room: "living" },
   {
     type: "cover",
     top: "cover.tdbu_top",
     bottom: "cover.tdbu_bottom",
     at: [0.3, 0.2],
-    room: "living",
+    cover_room: "living",
   },
-  { type: "cover", entity: "cover.pane", kind: "window", at: [0.4, 0.2], room: "living" },
+  { type: "cover", entity: "cover.pane", kind: "window", at: [0.4, 0.2], cover_room: "living" },
   {
     type: "cover",
     entity: "cover.garage",

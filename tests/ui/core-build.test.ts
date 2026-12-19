@@ -706,11 +706,11 @@ describe("laying the house out", () => {
             {
               type: "cover",
               entity: "cover.c",
-              room: "den",
+              cover_room: "den",
               at: [0.1, 0.2],
               compact_at: [0.5, 0.6],
             },
-            { type: "cover", entity: "cover.d", room: "den", at: [0.3, 0.4] },
+            { type: "cover", entity: "cover.d", cover_room: "den", at: [0.3, 0.4] },
             { type: "cover_room", id: "den", name: "Den" },
           ],
         },

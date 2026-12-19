@@ -374,7 +374,7 @@ describe("what a room shows", () => {
             { type: "motion", occupancy: "binary_sensor.motion", at: [0.2, 0.2] },
             { type: "camera", entity: "camera.door", at: [0.2, 0.2] },
             { type: "light", entity: "light.hall", at: [0.2, 0.25], room_view: "hall" },
-            { type: "light", entity: "light.porch", at: [0.2, 0.25], room: "porch" },
+            { type: "light", entity: "light.porch", at: [0.2, 0.25], room_view: "porch" },
             { type: "light", entity: "light.far", at: [0.8, 0.8], room_view: "kitchen" },
           ],
         },

@@ -114,14 +114,14 @@ const methods: Pick<
       b,
       () => {
         if (c.protect) {
-          this._coverSheet(c, this._room(str(c.room)));
+          this._coverSheet(c, this._room(str(c.cover_room)));
           return;
         }
         this._ok(b);
         this._toggleCover(c);
       },
       () => {
-        this._coverSheet(c, this._room(str(c.room)));
+        this._coverSheet(c, this._room(str(c.cover_room)));
       },
     );
     let door = null;
@@ -135,7 +135,7 @@ const methods: Pick<
       s.appendChild(pg);
       b.classList.add("hasdoor");
       pg.addEventListener("click", () => {
-        this._coverSheet(c, this._room(str(c.room)));
+        this._coverSheet(c, this._room(str(c.cover_room)));
       });
       this._world.appendChild(s);
       door = { svg: s, pg };
@@ -162,7 +162,7 @@ const methods: Pick<
 
   _buildRoomChip(r, own) {
     const cs = this._coverList.filter(
-      (c) => c.room === r.id && c.tab === r.tab && c.kind !== "window",
+      (c) => c.cover_room === r.id && c.tab === r.tab && c.kind !== "window",
     );
     let at: Point | undefined = r.at;
     let phone: Point | undefined = r.compact_at;

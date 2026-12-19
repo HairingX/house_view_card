@@ -133,7 +133,7 @@ const methods: Pick<
 
   async _runItems(items) {
     for (const step of controlSteps(items)) {
-      if (step.kind === "wait") await new Promise((r) => setTimeout(r, step.ms));
+      if (step.kind === "delay") await new Promise((r) => setTimeout(r, step.ms));
       else this._svc(step.domain, step.service, step.data);
     }
   },

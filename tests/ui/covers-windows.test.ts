@@ -540,7 +540,7 @@ describe("the curtains in a window", () => {
           { covers: ["cover.none"] },
         ],
       },
-      ITEMS.map((x) => (x.entity === "cover.sliding" ? { ...x, room: "living" } : x)),
+      ITEMS.map((x) => (x.entity === "cover.sliding" ? { ...x, cover_room: "living" } : x)),
     );
     const grps = [...h.s.querySelectorAll<HTMLElement>(".wgrp")];
     expect(q(h.s, ".wins").classList.contains("grouped")).toBe(true);
@@ -572,7 +572,7 @@ describe("the curtains in a window", () => {
         kind: "window",
         protect: false,
         at: [0.4, 0.2],
-        room: "living",
+        cover_room: "living",
       },
       {
         type: "cover",
@@ -580,7 +580,7 @@ describe("the curtains in a window", () => {
         kind: "window",
         protect: false,
         at: [0.5, 0.2],
-        room: "living",
+        cover_room: "living",
       },
       { type: "cover_room", id: "living", name: "Living room", at: [0.5, 0.5] },
     ]);
@@ -648,14 +648,14 @@ describe("the curtains in a window", () => {
           top: "cover.tdbu_top",
           bottom: "cover.tdbu_bottom",
           at: [0.3, 0.2],
-          room: "living",
+          cover_room: "living",
         },
         {
           type: "cover",
           top: "cover.twin_top",
           bottom: "cover.twin_bottom",
           at: [0.4, 0.2],
-          room: "living",
+          cover_room: "living",
         },
         { type: "cover_room", id: "living", name: "Living room" },
       ],

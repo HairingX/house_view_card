@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 
+import { itemType } from "./card.ts";
 import { DEFAULT_ICONS } from "./icons.ts";
 import { ANY, type KeysShape, type Shape } from "./schema.ts";
 
@@ -91,9 +92,10 @@ const CONTROL_ROW: KeysShape = {
 /** What to do with an entity: open, close, on, off, toggle, stop, or a position or brightness. */
 const DO: KeysShape = { keys: keys("position", "brightness") };
 
-/** What a control runs: an entity and what to do with it, a wait, or a service of its own. */
+/** What a control runs: an entity and what to do with it, a delay, or a service of its own. */
 const CONTROL_ITEM: KeysShape = {
-  keys: { ...keys("entity", "wait", "action", "data", "target"), do: DO },
+  keys: { ...keys("entity", "delay", "action", "data", "target"), do: DO },
+  renamed: { wait: "delay" },
 };
 
 /** A line of a history chart. */
@@ -380,7 +382,6 @@ const ITEM_BASE: Record<string, Shape> = {
     "humidity",
     "floor",
     "co2",
-    "room",
     "room_view",
     "room_extra",
     "z",
@@ -412,6 +413,7 @@ export const ITEM: KeysShape = {
   keys: {},
   by: {
     key: "type",
+    infer: itemType,
     shapes: {
       light: item(keys("glow", "glow_size")),
       entity: item(keys("display", "decimals")),
@@ -422,11 +424,23 @@ export const ITEM: KeysShape = {
         blocks: { list: BLOCK },
         heating: { list: HEATING },
       }),
-      cover: item({
-        ...keys("kind", "protect", "door", "room_door", "door_room", "group", "group_name"),
-        open: { list: CONTROL_ITEM },
-        close: { list: CONTROL_ITEM },
-      }),
+      cover: {
+        ...item({
+          ...keys(
+            "kind",
+            "cover_room",
+            "protect",
+            "door",
+            "room_door",
+            "door_room",
+            "group",
+            "group_name",
+          ),
+          open: { list: CONTROL_ITEM },
+          close: { list: CONTROL_ITEM },
+        }),
+        renamed: { room: "cover_room" },
+      },
       cover_room: item({
         ...keys("id", "scenes", "strip"),
         favorites: {
@@ -456,6 +470,7 @@ export const ITEM: KeysShape = {
   renamed: {
     tap: "tap_action",
     phone_at: "compact_at",
+    room: "room_view",
     label: "label_position",
     motion: "sensors",
     presence: "sensors",

@@ -98,7 +98,7 @@ describe("controlItems", () => {
     ],
     targets: {
       north: {
-        open: ["cover.n1", { entity: "cover.n2", do: "close" }, { wait: 1 }, 5],
+        open: ["cover.n1", { entity: "cover.n2", do: "close" }, { delay: 1 }, 5],
         close: { same_as: "open" },
         half: { same_list_as: "open" },
         loop: { same_as: "loop" },
@@ -125,7 +125,7 @@ describe("controlItems", () => {
     expect(controlItems(ctl, "north", act("open"))).toEqual([
       { entity: "cover.n1", do: "open" },
       { entity: "cover.n2", do: "close" },
-      { wait: 1 },
+      { delay: 1 },
       5,
     ]);
   });
@@ -184,17 +184,17 @@ describe("itemEntity", () => {
 });
 
 describe("controlSteps", () => {
-  it("calls each service once for its entities, up to a wait or an action", () => {
+  it("calls each service once for its entities, up to a delay or an action", () => {
     const steps = [
       ...controlSteps([
         { entity: "cover.a", do: "open" },
         { entity: "cover.b", do: "open" },
         { entity: "cover.c", do: { position: 30 } },
-        { wait: "2" },
+        { delay: "2" },
         { entity: "light.a", do: "on" },
         { action: "notify.example", data: { message: "hi" }, target: { device_id: "d1" } },
         { entity: "light.b", do: "off" },
-        { wait: "soon" },
+        { delay: "soon" },
         "scene.evening",
         "script.night",
         "automation.morning",
@@ -213,7 +213,7 @@ describe("controlSteps", () => {
         service: "set_cover_position",
         data: { position: 30, entity_id: "cover.c" },
       },
-      { kind: "wait", ms: 2000 },
+      { kind: "delay", ms: 2000 },
       { kind: "call", domain: "homeassistant", service: "turn_on", data: { entity_id: "light.a" } },
       {
         kind: "call",
@@ -227,7 +227,7 @@ describe("controlSteps", () => {
         service: "turn_off",
         data: { entity_id: "light.b" },
       },
-      { kind: "wait", ms: 0 },
+      { kind: "delay", ms: 0 },
       { kind: "call", domain: "scene", service: "turn_on", data: { entity_id: "scene.evening" } },
       { kind: "call", domain: "script", service: "turn_on", data: { entity_id: "script.night" } },
       {
@@ -242,7 +242,7 @@ describe("controlSteps", () => {
   it("moves curtains every way they move", () => {
     const run = (d: unknown): string[] =>
       [...controlSteps([{ entity: "cover.a", do: d }])].map((s) =>
-        s.kind === "call" ? s.service : "wait",
+        s.kind === "call" ? s.service : "delay",
       );
     expect(run("on")).toEqual(["open_cover"]);
     expect(run("close")).toEqual(["close_cover"]);
@@ -267,7 +267,7 @@ describe("controlSteps", () => {
   it("switches anything else on, off or over", () => {
     const run = (d: unknown): string[] =>
       [...controlSteps([{ entity: "switch.a", do: d }])].map((s) =>
-        s.kind === "call" ? s.service : "wait",
+        s.kind === "call" ? s.service : "delay",
       );
     expect(run("open")).toEqual(["turn_on"]);
     expect(run("close")).toEqual(["turn_off"]);
@@ -296,7 +296,7 @@ describe("controlCovers", () => {
   const ctl = {
     actions: [{ id: "a" }, { id: "b" }],
     targets: {
-      north: { a: ["cover.n", "light.x", { wait: 1 }], b: "scene.morning" },
+      north: { a: ["cover.n", "light.x", { delay: 1 }], b: "scene.morning" },
       south: { a: "scene.unknown", b: "scene.empty" },
     },
   };

@@ -4,6 +4,7 @@ import { fakeHass } from "../fixtures/hass.ts";
 import { mountRooms } from "../fixtures/rooms.ts";
 import { HouseView } from "../../src/ui/card.ts";
 import { Cameras } from "../../src/ui/cameras.ts";
+import { Covers } from "../../src/ui/covers.ts";
 import { ScreenFit } from "../../src/ui/fit.ts";
 import { TapLog } from "../../src/ui/tap-log.ts";
 import type { CardConfig, Item } from "../../src/config/card.ts";
@@ -77,7 +78,6 @@ describe("building the house", () => {
     const names = [
       "_buildLight",
       "_buildClimate",
-      "_buildCover",
       "_buildMot",
       "_buildEntity",
       "_buildWaste",
@@ -87,6 +87,7 @@ describe("building the house", () => {
     const spies = Object.fromEntries(
       names.map((n) => [n, vi.spyOn(HouseView.prototype, n).mockImplementation(() => undefined)]),
     );
+    const cover = vi.spyOn(Covers.prototype, "build").mockImplementation(() => undefined);
     const cam = vi.spyOn(Cameras.prototype, "build").mockImplementation(() => undefined);
     vi.spyOn(Cameras.prototype, "start").mockImplementation(() => undefined);
     const at = [0.5, 0.5];
@@ -116,6 +117,7 @@ describe("building the house", () => {
       ],
     });
     for (const n of names) expect(spies[n]?.mock.calls.length, n).toBe(n === "_buildWaste" ? 1 : 2);
+    expect(cover).toHaveBeenCalledTimes(2);
     expect(cam).toHaveBeenCalledTimes(1);
   });
 
@@ -831,16 +833,16 @@ describe("laying the house out", () => {
   it("centres an open control panel on the house in the next frame, but not the heating history", async () => {
     const { card } = await mount({ tabs: ONE });
     boxAt(card._card, 0, 0, 1400, 900);
-    const pan = vi.spyOn(card, "_panFor").mockImplementation(() => undefined);
-    card._cpanel = { heat: false } as unknown as NonNullable<HouseView["_cpanel"]>;
+    const pan = vi.spyOn(card.controls, "pan").mockImplementation(() => undefined);
+    card.controls.panel = { heat: false } as unknown as NonNullable<HouseView["controls"]["panel"]>;
     card._layout();
     runFrames();
     expect(pan).toHaveBeenCalledTimes(1);
-    card._cpanel = { heat: true } as unknown as NonNullable<HouseView["_cpanel"]>;
+    card.controls.panel = { heat: true } as unknown as NonNullable<HouseView["controls"]["panel"]>;
     card._layout();
     runFrames();
     expect(pan).toHaveBeenCalledTimes(1);
-    card._cpanel = null;
+    card.controls.panel = null;
   });
 
   it("gives an open room's panel the side on a wide screen and the bottom on a tall one", async () => {

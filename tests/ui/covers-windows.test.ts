@@ -39,7 +39,7 @@ function qb(root: ParentNode, sel: string): HTMLButtonElement {
 }
 
 function chip(card: HouseView): RoomChip {
-  const r = card._roomItems[0];
+  const r = card.covers.chips[0];
   if (!r) throw new Error("no room");
   return r;
 }
@@ -79,7 +79,7 @@ afterEach(() => {
 describe("a room's window", () => {
   it("shows its favorites, runs a scene or a list, and marks the scene that ran last", async () => {
     const h = await house(WITH_FAVS);
-    h.card._sceneSheet(chip(h.card));
+    h.card.covers.sceneSheet(chip(h.card));
     const s = sheet(h.card);
     const favs = buttons(s, ".favs button");
     expect(favs.map((b) => b.textContent.trim())).toEqual(["Cosy", "Evening", "Scene"]);
@@ -110,7 +110,7 @@ describe("a room's window", () => {
 
   it("folds the other scenes away, and runs one on a tap", async () => {
     const h = await house(WITH_FAVS);
-    h.card._sceneSheet(chip(h.card));
+    h.card.covers.sceneSheet(chip(h.card));
     const more = q(sheet(h.card), "details.more");
     expect(q(more, "summary").textContent).toBe("More scenes (1)");
     const b = byText(more, "Bright");
@@ -128,7 +128,7 @@ describe("a room's window", () => {
       "scene.living_cosy": ["unknown", { friendly_name: "Living room cosy" }],
       "scene.living_bright": ["unknown", { friendly_name: "Living room bright" }],
     });
-    h.card._sceneSheet(chip(h.card));
+    h.card.covers.sceneSheet(chip(h.card));
     const s = sheet(h.card);
     expect(q(s, "details.more summary").textContent).toBe("Scenes (2)");
     expect(s.querySelector(".favs")).toBeNull();
@@ -137,7 +137,7 @@ describe("a room's window", () => {
 
   it("puts the curtains that move first, and the protected ones apart below them", async () => {
     const h = await house();
-    h.card._sceneSheet(chip(h.card));
+    h.card.covers.sceneSheet(chip(h.card));
     const s = sheet(h.card);
     expect(frames(s).length).toBe(2);
     expect(q(s, ".sky").className).toBe("sky sep");
@@ -145,7 +145,7 @@ describe("a room's window", () => {
 
   it("has no curtains or scenes for a room with none", async () => {
     const h = await house([{ type: "cover_room", id: "den", name: "Den", at: [0.5, 0.5] }]);
-    h.card._sceneSheet(chip(h.card));
+    h.card.covers.sceneSheet(chip(h.card));
     const s = sheet(h.card);
     expect(s.querySelector(".wins, .sky, details")).toBeNull();
   });
@@ -154,9 +154,9 @@ describe("a room's window", () => {
 describe("a curtain's window", () => {
   it("is named after the curtain, and leads on to its room", async () => {
     const h = await house();
-    const c = h.card._coverList[1];
+    const c = h.card.covers.items[1];
     if (!c) throw new Error("no curtain");
-    h.card._coverSheet(c, h.card._room("living"));
+    h.card.covers.sheet(c, h.card.covers.room("living"));
     const s = sheet(h.card);
     expect(q(s, "h3 span").textContent).toBe("Tdbu");
     const room = qb(s, "button.room");
@@ -167,22 +167,22 @@ describe("a curtain's window", () => {
 
   it("goes nowhere else for a curtain in no room, and takes its name from the YAML or the id", async () => {
     const h = await house();
-    const c = h.card._coverList[4];
+    const c = h.card.covers.items[4];
     if (!c) throw new Error("no curtain");
-    h.card._coverSheet(c, null);
+    h.card.covers.sheet(c, null);
     expect(q(sheet(h.card), "h3 span").textContent).toBe("Cover.sliding");
     expect(sheet(h.card).querySelector("button.room")).toBeNull();
-    h.card._coverSheet({ ...c, name: "Patio" }, h.card._room("study"));
+    h.card.covers.sheet({ ...c, name: "Patio" }, h.card.covers.room("study"));
     expect(q(sheet(h.card), "h3 span").textContent).toBe("Patio");
     expect(sheet(h.card).querySelector("button.room")).toBeNull();
   });
 
   it("is named from the YAML alone without Home Assistant", async () => {
     const h = await house();
-    const c = h.card._coverList[0];
+    const c = h.card.covers.items[0];
     if (!c) throw new Error("no curtain");
     h.card._hass = undefined;
-    h.card._coverSheet(noEntity(c), null);
+    h.card.covers.sheet(noEntity(c), null);
     expect(q(sheet(h.card), "h3 span").textContent).toBe("");
   });
 
@@ -206,9 +206,9 @@ describe("a curtain's window", () => {
       },
       { type: "cover", entity: "cover.garage", kind: "garage", at: [0.3, 0.1] },
     ]);
-    const c = h.card._coverList[0];
+    const c = h.card.covers.items[0];
     if (!c) throw new Error("no door");
-    h.card._coverSheet(c, null);
+    h.card.covers.sheet(c, null);
     const s = sheet(h.card);
     expect(q(s, "h3 span").textContent).toBe("Yard");
     expect(s.querySelectorAll(".tile").length).toBe(2);
@@ -227,9 +227,9 @@ describe("a roof window, roof shade or garage door tile", () => {
       states,
     );
     const host = document.createElement("div");
-    const [pane] = h.card._coverList;
+    const [pane] = h.card.covers.items;
     if (!pane) throw new Error("no cover");
-    h.card._skyControls(host, [...h.card._coverList, noEntity(pane)]);
+    h.card.covers.skyControls(host, [...h.card.covers.items, noEntity(pane)]);
     return { ...h, host };
   }
 
@@ -305,11 +305,11 @@ describe("a roof window, roof shade or garage door tile", () => {
     const h = await house([
       { type: "cover", entity: "cover.pane", kind: "window", at: [0.1, 0.1] },
     ]);
-    const c = h.card._coverList[0];
+    const c = h.card.covers.items[0];
     if (!c) throw new Error("no cover");
     h.card._hass = undefined;
     const host = document.createElement("div");
-    h.card._skyControls(host, [c, noEntity(c)]);
+    h.card.covers.skyControls(host, [c, noEntity(c)]);
     expect([...host.querySelectorAll(".hd span:not(.st)")].map((s) => s.textContent)).toEqual([
       "Cover.pane",
       "",
@@ -327,7 +327,7 @@ describe("the curtains in a window", () => {
       items.map((x) => (x.type === "cover_room" ? { ...x, ...extra } : x)),
       states,
     );
-    h.card._sceneSheet(chip(h.card));
+    h.card.covers.sceneSheet(chip(h.card));
     return { ...h, s: sheet(h.card) };
   }
 
@@ -611,10 +611,10 @@ describe("the curtains in a window", () => {
 
   it("show a window without an entity as shut", async () => {
     const h = await room();
-    const pane = h.card._coverList[2];
+    const pane = h.card.covers.items[2];
     if (!pane) throw new Error("no window");
     const host = document.createElement("div");
-    h.card._winControls(host, [noEntity(pane)]);
+    h.card.covers.winControls(host, [noEntity(pane)]);
     h.card._sheetRenders.forEach((r) => {
       r();
     });
@@ -626,9 +626,9 @@ describe("the curtains in a window", () => {
     const h = await house();
     vi.spyOn(Element.prototype, "setPointerCapture").mockImplementation(() => undefined);
     vi.useFakeTimers();
-    const c = h.card._coverList[0];
+    const c = h.card.covers.items[0];
     if (!c) throw new Error("no curtain");
-    h.card._coverSheet(c, null);
+    h.card.covers.sheet(c, null);
     const [roller] = frames(sheet(h.card));
     if (!roller) throw new Error("no frame");
     expect(sheet(h.card).querySelector(".wsel")).toBeNull();
@@ -708,9 +708,13 @@ describe("the curtains in a window", () => {
     const h = await room();
     const host = document.createElement("div");
     h.card._hass = undefined;
-    const [roller, , pane] = h.card._coverList;
+    const [roller, , pane] = h.card.covers.items;
     if (!roller || !pane) throw new Error("no covers");
-    h.card._winControls(host, [...h.card._coverList.slice(0, 3), noEntity(roller), noEntity(pane)]);
+    h.card.covers.winControls(host, [
+      ...h.card.covers.items.slice(0, 3),
+      noEntity(roller),
+      noEntity(pane),
+    ]);
     h.card._sheetRenders.forEach((r) => {
       r();
     });

@@ -75,7 +75,7 @@ export async function house(
   const shadow = m.card.shadowRoot;
   if (!shadow) throw new Error("no shadow root");
   const marker = (i: number): HTMLButtonElement => {
-    const b = m.card._coverEls[i]?.b;
+    const b = m.card.covers.markers[i]?.b;
     if (!(b instanceof HTMLButtonElement)) throw new Error(`no marker ${String(i)}`);
     return b;
   };

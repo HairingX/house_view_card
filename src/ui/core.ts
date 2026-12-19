@@ -77,7 +77,7 @@ const methods: Pick<
     // Room chips show the last scene run.
     if (!this._sceneIds || Date.now() - this._sceneT > 60000) {
       this._sceneT = Date.now();
-      this._sceneIds = this._roomItems.flatMap((r) => this._roomScenes(r, b));
+      this._sceneIds = this.covers.chips.flatMap((r) => this.covers.scenes(r, b));
     }
     return this._sceneIds.some((id) => a.states[id] !== b.states[id]);
   },
@@ -229,7 +229,7 @@ const methods: Pick<
     this._renderWarnings();
     this._renderMusicLink();
     if (this._roomOpen) this._renderRoomPanel();
-    this._renderCovers();
+    this.covers.render();
     if (this._tabHas("motion")) this._renderMotion();
     this._renderWaste();
     this.cameras.render();

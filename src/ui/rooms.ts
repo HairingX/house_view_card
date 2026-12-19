@@ -394,8 +394,8 @@ const methods: Methods & ThisType<HouseView> = {
   },
 
   _openRoom(r, quiet) {
-    if (this._cpanel) {
-      this._closeCPanel(); // a tap beside an open panel only closes it
+    if (this.controls.panel) {
+      this.controls.close(); // a tap beside an open panel only closes it
       return;
     }
     if (this._sheetEl) return;
@@ -597,7 +597,7 @@ const methods: Methods & ThisType<HouseView> = {
 
   _applyVis() {
     this._applyVis0();
-    this._syncDoors();
+    this.covers.syncDoors();
   },
 
   // the tab's markers; in a room, everything placed on its floor, each thing once (the first tab

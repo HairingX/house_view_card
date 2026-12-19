@@ -147,7 +147,7 @@ const methods: Methods & ThisType<HouseView> = {
   // every scene of a room in a window: a search field and a compact list, by name
   _allScenes(ids, room) {
     const body = this._sheet(`Scenes · ${room}`, null);
-    const nm = (id: string): string => this._sceneName(id, { name: room });
+    const nm = (id: string): string => this.covers.sceneName(id, { name: room });
     const q = document.createElement("input");
     q.type = "search";
     q.className = "scq";
@@ -188,7 +188,7 @@ const methods: Methods & ThisType<HouseView> = {
     if (!r || !p || !h) return;
     const t = this._roomThings(r);
     const few = this._recentScenes(t.scenes).slice(0, SHOW);
-    const nm = (id: string): string => this._sceneName(id, { name: t.name });
+    const nm = (id: string): string => this.covers.sceneName(id, { name: t.name });
     const key = JSON.stringify([t.name, t.scenes, few, t.list.map((x) => x.id)]);
     if (key !== this._rpKey) {
       this._rpKey = key;

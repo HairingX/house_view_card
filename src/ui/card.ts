@@ -14,12 +14,13 @@ import { ReactiveElement, type ReactiveController } from "lit";
 import type { Hass, HassEntity } from "../core/hass.ts";
 import { Listener } from "./controllers.ts";
 import { Cameras } from "./cameras.ts";
+import { Controls } from "./controls.ts";
+import { Covers } from "./covers.ts";
 import type { Point, Yaml } from "../core/values.ts";
 import type {
   ApplianceItem,
   CardConfig,
   ClimateItem,
-  CoverItem,
   EntityItem,
   EvItem,
   Item,
@@ -34,9 +35,6 @@ import type { LoadedHouse } from "./load.ts";
 import type {
   AppMarker,
   ClimateMarker,
-  ControlFab,
-  CoverMarker,
-  CurtainPart,
   EntityMarker,
   EvMarker,
   Glow,
@@ -44,7 +42,6 @@ import type {
   Manifest,
   MarkerEl,
   MotionMarker,
-  OpenPanel,
   Own,
   PointerDown,
   Room,
@@ -58,7 +55,6 @@ import type {
 } from "./types.ts";
 import type * as Windows from "./windows.ts";
 import type { MusicMemory } from "./music/page.ts";
-import type { HeatHistory } from "./heat.ts";
 import type { TapLog } from "./tap-log.ts";
 import type { ScreenFit } from "./fit.ts";
 import type * as Ev from "./ev/types.ts";
@@ -212,7 +208,6 @@ export class HouseView extends ReactiveElement {
   declare _setMode: (k: string) => void;
   declare _armIdle: () => void;
   declare _at: (el: MarkerEl, at: Point, compact?: Point) => void;
-  declare _padFor: (el: HTMLElement | null) => void;
 
   // ---------- icons and pictures (icons.ts) ----------
   _picEls: Set<HTMLElement & { _seen?: boolean }> | undefined;
@@ -385,53 +380,12 @@ export class HouseView extends ReactiveElement {
   declare _renderRoomPanel0: () => void;
 
   // ---------- curtains and scenes (covers.ts) ----------
-  _coverEls: CoverMarker[] = [];
-  _coverList: CoverItem[] = [];
-  _roomItems: RoomChip[] = [];
-  /** The open window's curtain selection: draws it, and starts it with one curtain picked. */
-  _paintSel: (() => void) | undefined;
-  _selOn: ((me: CurtainPart) => void) | undefined;
-  declare _buildCover: (c: CoverItem, own: Own) => void;
-  declare _syncDoors: () => void;
-  declare _room: (id: string | undefined) => RoomChip | Yaml | null;
-  declare _buildRoomChip: (r: RoomChip, own: Own) => void;
-  declare _roomScenes: (r: Yaml, h?: Hass) => string[];
-  declare _sceneName: (id: string, r?: Yaml) => string;
-  declare _roomState: (r: RoomChip) => string;
-  declare _toggleCover: (c: CoverItem) => void;
-  declare _sceneSheet: (r: RoomChip) => void;
-  declare _favs: (r: Yaml) => Yaml[];
-  declare _roomLast: (r: Yaml) => string | null;
-  declare _coverSheet: (c: CoverItem, r?: RoomChip | Yaml | null) => void;
-  declare _skyControls: (host: HTMLElement, list: readonly CoverItem[]) => void;
-  declare _winControls: (
-    host: HTMLElement,
-    list: readonly CoverItem[],
-    groups?: readonly { name: string; list: readonly CoverItem[] }[] | null,
-  ) => void;
-  declare _pos: (id: string | undefined) => number;
-  declare _fabricNow: (c: CoverItem) => [number, number];
-  declare _fabric: (c: CoverItem) => [number, number];
-  declare _scene: (id: string | undefined) => void;
-  declare _setFabric: (c: CoverItem, a: number, b: number) => void;
-  declare _coveredNow: (c: CoverItem) => boolean;
-  declare _covered: (c: CoverItem) => boolean;
-  declare _renderCovers: () => void;
+  /** The house's curtains, windows and garage doors, and its rooms' curtains chips. */
+  readonly covers = new Covers(this);
 
   // ---------- action panels (controls.ts) ----------
-  _ctls: ControlFab[] = [];
-  _cpanel: OpenPanel | null = null;
-  _heat: HeatHistory | undefined;
-  declare _buildControls: () => void;
-  declare _placeControls: () => void;
-  declare _ctlItems: (ctl: Yaml, side: string | null, act: Yaml, depth?: number) => unknown[];
-  declare _runItems: (items: readonly unknown[]) => Promise<void>;
-  declare _closeCPanel: () => void;
-  declare _panFor: () => void;
-  declare _openHeat: (c: ControlFab) => Promise<void>;
-  declare _ctlCovers: (ctl: Yaml, sd: string) => Set<string>;
-  declare _ctlHl: (set: Set<string> | null) => void;
-  declare _openCPanel: (c: ControlFab) => void;
+  /** The controls in the card's corners and their panels. */
+  readonly controls = new Controls(this);
 
   // ---------- warnings (warnings.ts) ----------
   _warnList: Warning[] = [];

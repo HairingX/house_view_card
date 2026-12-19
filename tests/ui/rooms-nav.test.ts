@@ -37,11 +37,11 @@ describe("the address", () => {
     const { card } = await mountRooms();
     const push = vi.spyOn(history, "pushState");
     card._openRoom(room(card, "kitchen"), true);
-    expect(await hash()).toBe("#room=kitchen");
+    expect(await hash()).toBe("#hv-room=kitchen");
     expect(history.state).toEqual({ hv: 1, hvN: 1 });
     card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
     card._warnSheet();
-    expect(await hash()).toBe("#room=kitchen&sheet=warnings");
+    expect(await hash()).toBe("#hv-room=kitchen&hv-window=warnings");
     expect(history.state).toEqual({ hv: 1, hvN: 2 });
     expect(push).toHaveBeenCalledTimes(2);
   });
@@ -52,7 +52,7 @@ describe("the address", () => {
     card._openRoom(room(card, "kitchen"), true);
     card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
     card._warnSheet();
-    expect(await hash()).toBe("#room=kitchen&sheet=warnings");
+    expect(await hash()).toBe("#hv-room=kitchen&hv-window=warnings");
     expect(push).toHaveBeenCalledTimes(1);
   });
 
@@ -89,14 +89,14 @@ describe("the address", () => {
 
   it("counts from nothing where its own step does not say how deep it is", async () => {
     const { card } = await mountRooms();
-    history.replaceState({ hv: 1 }, "", "#x");
+    history.replaceState({ hv: 1 }, "", "#");
     const push = vi.spyOn(history, "pushState");
     card._openRoom(room(card, "kitchen"), true);
-    expect(await hash()).toBe("#room=kitchen");
+    expect(await hash()).toBe("#hv-room=kitchen");
     expect(push).toHaveBeenCalledWith(
       { hv: 1, hvN: 1 },
       "",
-      `${location.origin}/lovelace/house#room=kitchen`,
+      `${location.origin}/lovelace/house#hv-room=kitchen`,
     );
   });
 
@@ -107,22 +107,32 @@ describe("the address", () => {
     const push = vi.spyOn(history, "pushState");
     card._closeRoom();
     card._openRoom(room(card, "hall"), true);
-    expect(await hash()).toBe("#room=hall");
+    expect(await hash()).toBe("#hv-room=hall");
     expect(push).not.toHaveBeenCalled();
     expect(history.state).toEqual({ hv: 1, hvN: 1 });
   });
 
   it("keeps Home Assistant's own step where the card added none", async () => {
     const { card } = await mountRooms();
-    history.replaceState({ dialog: 1 }, "", "#other");
+    history.replaceState({ dialog: 1 }, "", "#hv-room=kitchen");
     card._syncNav();
     expect(location.hash).toBe("");
     expect(history.state).toEqual({ dialog: 1 });
   });
 
+  it("keeps what else the address holds, and reads only its own part of it", async () => {
+    const { card } = await mountRooms();
+    history.replaceState(null, "", "#edit=1&room=other");
+    card._openRoom(room(card, "kitchen"), true);
+    expect(await hash()).toBe("#edit=1&room=other&hv-room=kitchen");
+    card._leaveRoom(true);
+    expect(await hash()).toBe("#edit=1&room=other");
+    expect(card._navParse()).toEqual({ room: null, sheet: null });
+  });
+
   it("is left alone where it says what is open already", async () => {
     const { card } = await mountRooms();
-    history.replaceState({ hv: 1, hvN: 1 }, "", "#room=kitchen");
+    history.replaceState({ hv: 1, hvN: 1 }, "", "#hv-room=kitchen");
     card._roomOpen = room(card, "kitchen");
     const replace = vi.spyOn(history, "replaceState");
     card._syncNav();
@@ -137,16 +147,16 @@ describe("the address", () => {
     fresh._fromUrl(false);
     const { card } = await mountRooms();
     card.remove();
-    history.replaceState(null, "", "#room=kitchen");
+    history.replaceState(null, "", "#hv-room=kitchen");
     replace.mockClear();
     card._syncNav();
     expect(replace).not.toHaveBeenCalled();
-    expect(location.hash).toBe("#room=kitchen");
+    expect(location.hash).toBe("#hv-room=kitchen");
   });
 
   it("reads the room and the window", async () => {
     const { card } = await mountRooms();
-    history.replaceState(null, "", "#room=kitchen&sheet=warnings");
+    history.replaceState(null, "", "#hv-room=kitchen&hv-window=warnings");
     expect(card._navParse()).toEqual({ room: "kitchen", sheet: "warnings" });
   });
 });
@@ -155,14 +165,14 @@ describe("coming back by the address", () => {
   it("opens the room it names, in place of the one open", async () => {
     const { card } = await mountRooms();
     card._openRoom(room(card, "kitchen"), true);
-    history.replaceState(null, "", "#room=hall");
+    history.replaceState(null, "", "#hv-room=hall");
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(card._roomOpen?.id).toBe("hall");
   });
 
   it("opens the room it names on the plan", async () => {
     const { card } = await mountRooms();
-    history.replaceState(null, "", "#room=kitchen");
+    history.replaceState(null, "", "#hv-room=kitchen");
     card._onPop();
     expect(card._roomOpen?.id).toBe("kitchen");
   });
@@ -182,7 +192,7 @@ describe("coming back by the address", () => {
     const { card } = await mountRooms();
     card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
     card._warnSheet();
-    history.replaceState(null, "", "#room=attic");
+    history.replaceState(null, "", "#hv-room=attic");
     card._onPop();
     expect(card._roomOpen).toBeNull();
     expect(card._sheetEl).toBeNull();
@@ -192,7 +202,7 @@ describe("coming back by the address", () => {
     const { card } = await mountRooms();
     card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
     const open = vi.spyOn(card, "_openKey");
-    history.replaceState(null, "", "#sheet=warnings");
+    history.replaceState(null, "", "#hv-window=warnings");
     card._onPop();
     expect(card._sheetKey).toBe("warnings");
     card._onPop();
@@ -215,7 +225,7 @@ describe("coming back by the address", () => {
 
   it("does nothing on a card without rooms", async () => {
     const { card } = await mountRooms({ ...CONFIG, rooms: [] });
-    history.replaceState(null, "", "#sheet=warnings");
+    history.replaceState(null, "", "#hv-window=warnings");
     card._rooms = undefined;
     card._fromUrl(false);
     expect(card._sheetEl).toBeNull();

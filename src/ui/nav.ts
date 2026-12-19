@@ -1,5 +1,6 @@
 /**
- * Where one is, the open room and the open window, as part of the address (`#room=<id>&sheet=<key>`):
+ * Where one is, the open room and the open window, as part of the address
+ * (`#hv-room=<id>&hv-window=<key>`), beside whatever else the address holds:
  * the back button steps out of them, and coming back to the dashboard from another page opens them
  * again, as the dashboard may have been built anew meanwhile.
  *
@@ -12,6 +13,12 @@
 
 import { isYaml, num } from "../core/values.ts";
 import { HouseViewCard } from "./card.ts";
+
+/** The address's key for the open room. */
+export const ROOM = "hv-room";
+
+/** The address's key for the open window. */
+export const WINDOW = "hv-window";
 
 /** Whether the card has drawn its house yet: its parts exist only from then on. */
 function built(card: HouseViewCard): boolean {
@@ -26,7 +33,7 @@ type Methods = Pick<
 const methods: Methods & ThisType<HouseViewCard> = {
   _navParse() {
     const p = new URLSearchParams(location.hash.slice(1));
-    return { room: p.get("room"), sheet: p.get("sheet") };
+    return { room: p.get(ROOM), sheet: p.get(WINDOW) };
   },
 
   // the steps of one tap become one
@@ -49,9 +56,12 @@ const methods: Methods & ThisType<HouseViewCard> = {
     }
     const room = this._roomOpen?.id ?? null;
     const sheet = this._sheetEl ? this._sheetKey : null;
-    const p = new URLSearchParams();
-    if (room) p.set("room", room);
-    if (sheet) p.set("sheet", sheet);
+    // the address may hold more than this card's part: another card's, or the browser's own
+    const p = new URLSearchParams(location.hash.slice(1));
+    p.delete(ROOM);
+    p.delete(WINDOW);
+    if (room) p.set(ROOM, room);
+    if (sheet) p.set(WINDOW, sheet);
     const want = p.toString();
     if (want === location.hash.slice(1)) return;
     const url = location.href.replace(/#.*/s, "") + (want ? `#${want}` : "");

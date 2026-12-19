@@ -823,9 +823,9 @@ A room opens **Simple**: what is seldom used there is left out, so the picture i
 
 The button at the top of the room's panel hides the panel (more room for the picture) and brings it back; the button left in the tab bar - the tab the room was opened from - leads back to the plan on that tab, as does the back button. See `ui.room_panel`.
 
-Where you are is part of the dashboard's address: the open room and the open window (`#room=<id>&sheet=window:<name>`). The back button (the browser's, or Android's) steps out of the window, then out of the room, and coming back to the dashboard from another page - a device's page in Settings, say - opens the same room and window again. A link to the dashboard with that address opens them, whether the dashboard is loaded by it or already open - as Home Assistant's own navigation goes to it, from a notification's tap or a `navigate` action. The windows that can be opened this way, each by its `sheet=`:
+Where you are is part of the dashboard's address: the open room and the open window (`#hv-room=<id>&hv-window=window:<name>`; anything else after `#` is left as it is). The back button (the browser's, or Android's) steps out of the window, then out of the room, and coming back to the dashboard from another page - a device's page in Settings, say - opens the same room and window again. A link to the dashboard with that address opens them, whether the dashboard is loaded by it or already open - as Home Assistant's own navigation goes to it, from a notification's tap or a `navigate` action. The windows that can be opened this way, each by its `hv-window=`:
 
-| `sheet=`                             | Opens                                                                                                                                   |
+| `hv-window=`                         | Opens                                                                                                                                   |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `window:<name>[:<tab>]`              | A window of `windows:`, on a tab of it                                                                                                  |
 | `ev:<car index>`, `ev:charger`       | The charging window on a car's tab (`ev:0` the first) or the charger's                                                                  |
@@ -837,7 +837,7 @@ Where you are is part of the dashboard's address: the open room and the open win
 | `lights:<room id>`                   | A room's lights                                                                                                                         |
 | `warnings`                           | The list of warnings                                                                                                                    |
 
-`room=<room id>&` before it opens the room first. The dashboard's own path comes before the `#`, as in `/dashboard-house/0#sheet=history:switch.fridge`. The idle timeout (`ui.idle`) still goes back to the plan: it closes the window and the room and takes back the steps they added.
+`hv-room=<room id>&` before it opens the room first. The dashboard's own path comes before the `#`, as in `/dashboard-house/0#hv-window=history:switch.fridge`. The idle timeout (`ui.idle`) still goes back to the plan: it closes the window and the room and takes back the steps they added.
 
 On a small screen the room's picture moves down by just enough when a marker would sit under the home button, and a charger's label that would be cut off at the top goes below its marker. Markers that would cover each other on a phone are pushed apart just enough; their places in the configuration stay as they are.
 

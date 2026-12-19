@@ -190,7 +190,6 @@ describe("the warnings at the side", () => {
     const card = new HouseViewCard();
     card._renderWarnings();
     expect(card._warnings()).toEqual([]);
-    expect(card._excluded("light.a", {})).toBe(false);
     card._renderMotion();
     expect(card._wpins).toEqual([]);
   });
@@ -462,31 +461,22 @@ describe("a motion sensor's marker", () => {
 });
 
 describe("the warnings' settings", () => {
-  it("are given with their defaults", async () => {
-    const off = await house([PUMP]);
-    expect(off.card._warnCfg()).toEqual({
-      rules: [PUMP],
-      un: { enabled: false },
-      bat: { enabled: false, threshold: 20 },
-      missing: false,
-      placed: false,
-    });
-    const on = await mount({
-      ...tabOf([]),
-      warnings: { battery: { below: 15 }, offline: true, missing: true },
-    });
-    expect(on.card._warnCfg()).toMatchObject({
-      un: { enabled: true, after_minutes: 10 },
-      bat: { enabled: true, threshold: 15, below: 15 },
-      missing: true,
-    });
-  });
-
   it("know what the card shows, once worked out", async () => {
     const m = await house([PUMP]);
     const refs = m.card._referenced();
     expect(refs).toContain("switch.pump");
     expect(m.card._referenced()).toBe(refs);
-    expect(m.card._excluded("switch.pump", { exclude: ["switch.pump"] })).toBe(true);
+  });
+
+  it("name an entity the YAML gives that Home Assistant does not have, with missing: true", async () => {
+    const m = await mount(
+      {
+        ...tabOf([{ type: "entity", entity: "sensor.gone", at: [0.5, 0.5] }]),
+        warnings: { missing: true },
+      },
+      {},
+    );
+    wide(m.card);
+    expect(texts(findAll(m.card, ".warn .txt"))).toContain("Unknown: sensor.gone");
   });
 });

@@ -7,9 +7,8 @@
  */
 
 import { html } from "lit";
-import { strings, type Yaml } from "../core/values.ts";
+import { strings } from "../core/values.ts";
 import {
-  excluded,
   levelOf,
   nextDue,
   pinGroups,
@@ -56,9 +55,7 @@ function button(className: string): HTMLButtonElement {
 
 const methods: Pick<
   HouseViewCard,
-  | "_warnCfg"
   | "_referenced"
-  | "_excluded"
   | "_warnings"
   | "_warnBtn"
   | "_warnOpen"
@@ -71,29 +68,9 @@ const methods: Pick<
   | "_renderMotion"
 > &
   ThisType<HouseViewCard> = {
-  _warnCfg(): Yaml {
-    const w = this._config.warnings;
-    return {
-      rules: w.rules,
-      un: { enabled: !!w.offline, ...(w.offline || {}) },
-      bat: {
-        enabled: !!w.battery,
-        threshold: w.battery ? w.battery.below : 20,
-        ...(w.battery || {}),
-      },
-      missing: w.missing,
-      placed: w.placed,
-    };
-  },
-
   _referenced() {
     this._refs ??= referenced(this._config, this._ids);
     return this._refs;
-  },
-
-  _excluded(id, o) {
-    const h = this._hass;
-    return h ? excluded(h, id, o) : false;
   },
 
   _warnings() {

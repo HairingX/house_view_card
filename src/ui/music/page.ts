@@ -14,6 +14,7 @@ import { html, nothing, render, type TemplateResult } from "lit";
 import type { Hass, HassEntity, HassLocale, HassMessage } from "../../core/hass.ts";
 import { isLive } from "../../core/hass.ts";
 import { isYaml, list, nonEmpty, num, or, str, text, yaml, type Yaml } from "../../core/values.ts";
+import type { IdleUi } from "../../config/card.ts";
 import type { MusicConfig, MusicPersonConfig } from "../../config/music.ts";
 import {
   LIKED,
@@ -47,7 +48,7 @@ export type { MusicMemory };
 /** What the page is opened with. */
 export interface MusicPageOptions {
   readonly music: MusicConfig;
-  readonly ui?: { readonly idle?: Yaml };
+  readonly idle: IdleUi;
 }
 
 /** Something on its way: a command sent, until what it asked for has happened. */
@@ -356,7 +357,7 @@ export class MusicPage {
     this.card = card;
     this.cfg = cfg.music;
     this.m = cfg.music;
-    this.idleSec = Number(yaml(cfg.ui?.idle).seconds ?? 300);
+    this.idleSec = cfg.idle.seconds;
     this.base = musicEntities(this.m);
     this.ids = this.base;
     this.ctx = storedCtx();

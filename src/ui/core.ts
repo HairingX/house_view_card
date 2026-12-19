@@ -7,8 +7,8 @@
 
 import { load as loadYaml } from "js-yaml";
 import { html } from "lit";
-import { isYaml, toNum, type Yaml } from "../core/values.ts";
-import { normalize } from "../config/card.ts";
+import { isYaml, toNum, yaml, type Yaml } from "../core/values.ts";
+import { idleUi, normalize } from "../config/card.ts";
 import { HOUSE } from "../config/house-schema.ts";
 import { readManifest } from "../config/manifest.ts";
 import { normMusic } from "../config/music.ts";
@@ -125,8 +125,7 @@ const methods: Pick<
       if (raw.page === "music") {
         const music = normMusic(raw.music);
         if (!music) throw new Error("page: music needs music: in the configuration");
-        const idle = isYaml(raw.ui) && isYaml(raw.ui.idle) ? raw.ui.idle : {};
-        this._musicPage = new MusicPage(this, { music, ui: { idle: { seconds: 300, ...idle } } });
+        this._musicPage = new MusicPage(this, { music, idle: idleUi(yaml(raw.ui).idle) });
         if (this._hass) this._musicPage.hass = this._hass;
         return;
       }

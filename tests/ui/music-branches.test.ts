@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { idleUi } from "../../src/config/card.ts";
 import { html } from "lit";
 import { MusicPage } from "../../src/ui/music/page.ts";
 import {
@@ -245,7 +246,7 @@ describe("a page that has no Home Assistant yet", () => {
     const o = await openMusic(MUSIC, house());
     const host = document.createElement("div");
     document.body.append(host);
-    const page = new MusicPage(host, { music: o.page.cfg });
+    const page = new MusicPage(host, { music: o.page.cfg, idle: idleUi({}) });
     page._act("pp", { g: KITCHEN });
     page._stopAll();
     page._positions();

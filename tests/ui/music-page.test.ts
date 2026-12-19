@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { idleUi } from "../../src/config/card.ts";
 import { MusicPage } from "../../src/ui/music/page.ts";
 import {
   ALEX,
@@ -250,7 +251,7 @@ describe("the page's life", () => {
   it("draws on a page opened without an idle time", async () => {
     const { page, host } = await openMusic(MUSIC, busy());
     const cfg = page.cfg;
-    const again = new MusicPage(host, { music: cfg });
+    const again = new MusicPage(host, { music: cfg, idle: idleUi({}) });
     expect(again.idleSec).toBe(300);
     expect(() => again.$("#nothing")).toThrow("house-view-card music: no #nothing");
     again.destroy();

@@ -484,9 +484,7 @@ export class HouseViewCard extends HTMLElement {
   _wDueHit = false;
   _wpins: HTMLElement[] = [];
   _since: Map<string, number> | undefined;
-  declare _warnCfg: () => Yaml;
   declare _referenced: () => string[];
-  declare _excluded: (id: string, o: Yaml) => boolean;
   declare _warnings: () => Warning[];
   declare _warnBtn: (w: Warning) => HTMLButtonElement;
   declare _warnOpen: (w: Warning) => void;

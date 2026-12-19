@@ -549,6 +549,17 @@ function crop(value: unknown): Crop | undefined {
  *
  * @throws Error when it has no tab.
  */
+/** How long the card waits untouched before it goes back, from `ui.idle`. */
+export function idleUi(value: unknown): IdleUi {
+  const idle = yaml(value);
+  return {
+    ...omit(idle, ["tab"]),
+    seconds: numOr(idle.seconds, 300),
+    camera_seconds: numOr(idle.camera_seconds, 600),
+    ...(typeof idle.tab === "string" ? { tab: idle.tab } : {}),
+  };
+}
+
 export function normalize(raw: Yaml): CardConfig {
   const ui = yaml(raw.ui);
   const given = yaml(raw.background);
@@ -589,7 +600,6 @@ export function normalize(raw: Yaml): CardConfig {
   const warnings = yaml(w);
   const tabsUi = yaml(ui.tabs);
   const warnUi = yaml(ui.warnings);
-  const idle = yaml(ui.idle);
   const height = str(ui.height);
   const ev = isYaml(raw.ev) ? raw.ev : null;
   const evWindow = ev ? str(ev.window) : undefined;
@@ -612,12 +622,7 @@ export function normalize(raw: Yaml): CardConfig {
         width: typeof width === "number" || typeof width === "string" ? width : 260,
         position: position(warnUi.position, "top-right"),
       },
-      idle: {
-        ...omit(idle, ["tab"]),
-        seconds: numOr(idle.seconds, 300),
-        camera_seconds: numOr(idle.camera_seconds, 600),
-        ...(typeof idle.tab === "string" ? { tab: idle.tab } : {}),
-      },
+      idle: idleUi(ui.idle),
       room_hide_motion: ui.room_hide_motion,
       room_hide_climate: ui.room_hide_climate,
       room_panel: ui.room_panel === "closed" ? "closed" : "open",

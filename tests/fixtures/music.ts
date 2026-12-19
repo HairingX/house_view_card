@@ -6,6 +6,7 @@
  * @packageDocumentation
  */
 
+import { idleUi } from "../../src/config/card.ts";
 import { vi } from "vitest";
 import type { Hass, HassEntity, HassMessage } from "../../src/core/hass.ts";
 import { normMusic } from "../../src/config/music.ts";
@@ -468,7 +469,7 @@ export async function openMusic(
   sim.hass = sim.build();
   const host = document.createElement("div");
   document.body.append(host);
-  const page = new MusicPage(host, { music: cfg, ui: { idle: { seconds: idle } } });
+  const page = new MusicPage(host, { music: cfg, idle: idleUi({ seconds: idle }) });
   sim.onPush = (h) => {
     page.hass = h;
   };

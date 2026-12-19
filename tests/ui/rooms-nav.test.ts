@@ -348,7 +348,7 @@ describe("a window opened again by its key", () => {
         },
       ],
     });
-    const scenes = vi.spyOn(card, "_sceneSheet").mockImplementation(() => undefined);
+    const scenes = vi.spyOn(card.covers, "sceneSheet").mockImplementation(() => undefined);
     const lamps = vi.spyOn(card, "_openLights").mockResolvedValue(undefined);
     card._openKey("scenes:living");
     card._openKey("scenes:attic");

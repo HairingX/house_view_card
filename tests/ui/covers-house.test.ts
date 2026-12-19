@@ -95,10 +95,10 @@ describe("curtains on the house", () => {
       "cover.tdbu_bottom": ["open", { current_position: 0 }],
     });
     vi.useFakeTimers();
-    const c = card._coverList[1];
+    const c = card.covers.items[1];
     if (!c) throw new Error("no tdbu");
     const before = calls().length;
-    card._setFabric(c, 0, 0.2);
+    card.covers.setFabric(c, 0, 0.2);
     expect(calls().slice(before)).toEqual([
       {
         domain: "cover",
@@ -111,7 +111,7 @@ describe("curtains on the house", () => {
       data: { entity_id: "cover.tdbu_bottom", position: 80 },
     });
     const mid = calls().length;
-    card._setFabric(c, 0.5, 0.5);
+    card.covers.setFabric(c, 0.5, 0.5);
     expect(calls().length).toBe(mid);
     vi.advanceTimersByTime(0);
     expect(calls().at(-1)).toMatchObject({
@@ -123,7 +123,7 @@ describe("curtains on the house", () => {
 describe("a garage door drawn over the picture", () => {
   it("is drawn shut, open and moving, and a tap on it opens its window", async () => {
     const { card, set } = await house();
-    const door = card._coverEls[3]?.door;
+    const door = card.covers.markers[3]?.door;
     expect(door?.svg.getAttribute("class")).toBe("door shut");
     expect(door?.pg.getAttribute("points")).toBe("0.1,0.1 0.2,0.1 0.2,0.2");
     set({ "cover.garage": ["opening", { current_position: 40 }] });
@@ -139,22 +139,22 @@ describe("a garage door drawn over the picture", () => {
     const { card } = await house([
       { type: "cover", top: "cover.gt", bottom: "cover.gb", at: [0.5, 0.5], door: DOOR },
     ]);
-    expect(card._coverEls[0]?.door?.svg.getAttribute("class")).toBe("door open unavailable");
+    expect(card.covers.markers[0]?.door?.svg.getAttribute("class")).toBe("door open unavailable");
   });
 
   it("follows into the garage's own picture, takes taps only where its button shows, and hides elsewhere", async () => {
     const { card, marker } = await house();
-    const door = card._coverEls[3]?.door;
+    const door = card.covers.markers[3]?.door;
     marker(3).classList.add("vis");
-    card._syncDoors();
+    card.covers.syncDoors();
     expect(door?.pg.style.pointerEvents).toBe("");
     marker(3).classList.remove("vis");
     card._roomOpen = { id: "garage", items: [], outline: [], pack: {} };
-    card._syncDoors();
+    card.covers.syncDoors();
     expect(door?.svg.style.display).toBe("");
     expect(door?.pg.style.pointerEvents).toBe("none");
     card._roomOpen = { id: "kitchen", items: [], outline: [], pack: {} };
-    card._syncDoors();
+    card.covers.syncDoors();
     expect(door?.svg.style.display).toBe("none");
   });
 });
@@ -162,7 +162,7 @@ describe("a garage door drawn over the picture", () => {
 describe("a room's curtains chip", () => {
   it("sits beside the room's curtains, says the last scene, and opens the room's window on a tap or a hold", async () => {
     const { card, set } = await house();
-    const ch = card._roomItems[0]?.ch;
+    const ch = card.covers.chips[0]?.ch;
     expect(ch?.classList.contains("croom")).toBe(true);
     expect(ch?.style.left).toBe(`${String(((0.2 + 0.3) / 2 + 0.035) * 100)}%`);
     expect(ch?.textContent).toBe("Cosy ▾");
@@ -180,13 +180,13 @@ describe("a room's curtains chip", () => {
 
   it("sits where the YAML puts it", async () => {
     const { card } = await house([{ type: "cover_room", id: "den", name: "Den", at: [0.7, 0.7] }]);
-    expect(card._roomItems[0]?.ch?.style.left).toBe("70%");
+    expect(card.covers.chips[0]?.ch?.style.left).toBe("70%");
   });
 
   it("is left out, and said, without a place or curtains to sit by", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { card } = await house([{ type: "cover_room", id: "den", name: "Den" }]);
-    expect(card._roomItems).toEqual([]);
+    expect(card.covers.chips).toEqual([]);
     expect(warn).toHaveBeenCalledWith(
       "house-view-card: cover_room den has no at and no curtains in its tab",
     );
@@ -194,30 +194,29 @@ describe("a room's curtains chip", () => {
 
   it("names a room it does not know by its id", async () => {
     const { card } = await house();
-    expect(card._room("study")).toEqual({ id: "study", name: "study", scenes: [] });
-    expect(card._room(undefined)).toBeNull();
-    expect(card._room("living")).toBe(card._roomItems[0]);
+    expect(card.covers.room("study")).toEqual({ id: "study", name: "study", scenes: [] });
+    expect(card.covers.room(undefined)).toBeNull();
+    expect(card.covers.room("living")).toBe(card.covers.chips[0]);
   });
 });
 
 describe("what the card reads of curtains before Home Assistant is there", () => {
   it("reads nothing, and moves nothing", async () => {
     const { card } = await house();
-    const c = card._coverList[0];
+    const c = card.covers.items[0];
     if (!c) throw new Error("no curtain");
-    const r = card._roomItems[0];
+    const r = card.covers.chips[0];
     if (!r) throw new Error("no room");
     card._hass = undefined;
-    expect(card._pos("cover.roller")).toBe(0);
-    expect(card._fabricNow(c)).toEqual([0, 1]);
-    expect(card._fabric(c)).toEqual([0, 1]);
-    expect(card._covered(c)).toBe(true);
-    expect(card._coveredNow(c)).toBe(true);
-    expect(card._roomScenes(r)).toEqual([]);
-    expect(card._sceneName("scene.x")).toBe("Scene.x");
-    expect(card._roomState(r)).toBe("Living room");
-    expect(card._favs(r)).toEqual([]);
-    expect(card._roomLast(r)).toBeNull();
-    card._scene(undefined);
+    expect(card.covers.fabricNow(c)).toEqual([0, 1]);
+    expect(card.covers.fabric(c)).toEqual([0, 1]);
+    expect(card.covers.covered(c)).toBe(true);
+    expect(card.covers.coveredNow(c)).toBe(true);
+    expect(card.covers.scenes(r)).toEqual([]);
+    expect(card.covers.sceneName("scene.x")).toBe("Scene.x");
+    expect(card.covers.roomState(r)).toBe("Living room");
+    expect(card.covers.favorites(r)).toEqual([]);
+    expect(card.covers.lastScene(r)).toBeNull();
+    card.covers.scene(undefined);
   });
 });

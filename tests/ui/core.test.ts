@@ -455,7 +455,7 @@ describe("what it watches", () => {
 
   it("draws again when the last scene a room chip shows changes", async () => {
     const { card } = await mount({ tabs: ONE });
-    card._roomItems = [
+    card.covers.chips = [
       {
         type: "cover_room",
         id: "r",

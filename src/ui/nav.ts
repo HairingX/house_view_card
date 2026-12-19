@@ -111,7 +111,7 @@ const methods: Methods & ThisType<HouseView> = {
     const r = id ? this._rooms.find((x) => x.id === id) : undefined;
     if (r && this._roomOpen !== r) {
       this._closeSheet();
-      this._closeCPanel();
+      this.controls.close();
       if (this._roomOpen) this._closeRoom(true);
       this._openRoom(r, quiet);
     } else if (!r && this._roomOpen) {
@@ -166,9 +166,9 @@ const methods: Methods & ThisType<HouseView> = {
       }
     }
     if (t === "scenes") {
-      const r = this._roomItems.find((x) => x.id === a);
+      const r = this.covers.chips.find((x) => x.id === a);
       if (r) {
-        this._sceneSheet(r);
+        this.covers.sceneSheet(r);
         return;
       }
     }

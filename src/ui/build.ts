@@ -13,6 +13,7 @@ import { hexRgb } from "../model/day.ts";
 import { declutter, type Spot } from "../model/declutter.ts";
 import { HouseView } from "./card.ts";
 import { ScreenFit } from "./fit.ts";
+import { Listener, Pause, SizeWatcher, Ticker } from "./controllers.ts";
 import { add, paint } from "./lit.ts";
 import { layerAt } from "./layers.ts";
 import { cardStyles } from "./styles.ts";
@@ -264,10 +265,34 @@ const methods: Pick<
     }
     this._ui.append(this._nav ?? this._modes, this._warn);
     this._buildControls();
-    clearInterval(this._motTimer);
-    this._motTimer = setInterval(() => {
-      if (this._tabHas("motion")) this._renderMotion();
-    }, 30000);
+    for (const c of this._live) {
+      c.hostDisconnected?.();
+      this.removeController(c);
+    }
+    this._live = [
+      new Ticker(this, 30000, () => {
+        if (this._tabHas("motion")) this._renderMotion();
+      }),
+      // Taking the pictures away ends their streams.
+      new Pause(
+        this,
+        () => {
+          this._stopCams();
+        },
+        () => {
+          if (this._tabHas("camera")) this._startCams();
+        },
+      ),
+      new Pause(
+        this,
+        () => {
+          clearTimeout(this._idle);
+        },
+        () => {
+          this._armIdle();
+        },
+      ),
+    ];
     this._card.addEventListener("pointerdown", () => {
       this._armIdle();
     });
@@ -313,19 +338,21 @@ const methods: Pick<
       }, 60);
     });
     // Also when it lifts off the card.
-    for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, lift, true);
-    this._ro?.disconnect();
-    this._ro = new ResizeObserver(() => {
-      this._layout();
-    });
-    this._ro.observe(this._card);
+    for (const ev of ["pointerup", "pointercancel"])
+      this._live.push(new Listener(this, window, ev, lift, true));
+    this._live.push(
+      new SizeWatcher(this, this._card, () => {
+        this._layout();
+      }),
+    );
     // fit: the card is exactly as tall as what is left of the screen below Home Assistant's
     // header, with tabs, notches and the iPhone's toolbar too, so the page never scrolls.
-    this._onVp = () => {
+    const onVp = (this._onVp ??= () => {
       this._fitHeight();
-    };
-    window.addEventListener("resize", this._onVp);
-    window.visualViewport?.addEventListener("resize", this._onVp);
+    });
+    this._live.push(new Listener(this, window, "resize", onVp));
+    if (window.visualViewport)
+      this._live.push(new Listener(this, window.visualViewport, "resize", onVp));
     requestAnimationFrame(() => {
       this._fitHeight();
     });

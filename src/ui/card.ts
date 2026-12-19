@@ -10,7 +10,9 @@
  * @packageDocumentation
  */
 
+import { ReactiveElement, type ReactiveController } from "lit";
 import type { Hass, HassEntity } from "../core/hass.ts";
+import { Listener } from "./controllers.ts";
 import type { Point, Yaml } from "../core/values.ts";
 import type {
   ApplianceItem,
@@ -71,7 +73,7 @@ export { CARD_TAG } from "../core/log.ts";
  * A picture of the house with live, configurable layers on top. Everything it shows comes from
  * its configuration; it knows nothing about any particular house.
  */
-export class HouseView extends HTMLElement {
+export class HouseView extends ReactiveElement {
   // ---------- the house and Home Assistant (core.ts) ----------
   _hass: Hass | undefined;
   declare _config: CardConfig;
@@ -117,6 +119,8 @@ export class HouseView extends HTMLElement {
     // The same function is added and removed as the window's listener.
     this._onPop = this._onPop.bind(this);
     this._onNavigate = this._onNavigate.bind(this);
+    new Listener(this, window, "popstate", this._onPop);
+    new Listener(this, window, "location-changed", this._onNavigate);
   }
 
   /** Shows the house a loaded configuration describes, with Home Assistant when it is there. */
@@ -139,32 +143,20 @@ export class HouseView extends HTMLElement {
     this._fillPics();
   }
 
-  connectedCallback(): void {
+  override connectedCallback(): void {
+    super.connectedCallback();
     if (this._sf)
       requestAnimationFrame(() => {
         this._fitHeight();
       });
     this._page = location.pathname;
-    window.addEventListener("popstate", this._onPop);
-    window.addEventListener("location-changed", this._onNavigate);
     if (this._rooms) this._fromUrl(true);
   }
 
-  disconnectedCallback(): void {
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
     this._sf?.stop();
-    clearInterval(this._brandIv);
     clearTimeout(this._wtT);
-    this._brandAsk = false;
-    window.removeEventListener("popstate", this._onPop);
-    window.removeEventListener("location-changed", this._onNavigate);
-    if (this._onVp) {
-      window.removeEventListener("resize", this._onVp);
-      window.visualViewport?.removeEventListener("resize", this._onVp);
-    }
-    this._ro?.disconnect();
-    clearTimeout(this._idle);
-    clearInterval(this._motTimer);
-    this._stopCams();
   }
 
   // ---------- the house and its layers (build.ts) ----------
@@ -192,8 +184,8 @@ export class HouseView extends HTMLElement {
   _safeTop = 0;
   _szT: ReturnType<typeof setTimeout> | undefined;
   _idle: ReturnType<typeof setTimeout> | undefined;
-  _motTimer: ReturnType<typeof setInterval> | undefined;
-  _ro: ResizeObserver | undefined;
+  /** What the house does only while it is on the page, as its last build set it up. */
+  _live: ReactiveController[] = [];
   _sf: ScreenFit | undefined;
   _onVp: (() => void) | undefined;
   _page: string | undefined;
@@ -226,7 +218,6 @@ export class HouseView extends HTMLElement {
   _picEls: Set<HTMLElement & { _seen?: boolean }> | undefined;
   _brandTok: string | false | undefined;
   _brandAsk = false;
-  _brandIv: ReturnType<typeof setInterval> | undefined;
   _icObs: MutationObserver | undefined;
   _icT: ReturnType<typeof setTimeout> | undefined;
   _icSeen: WeakMap<Element, number> | undefined;

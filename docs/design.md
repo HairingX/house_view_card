@@ -55,7 +55,11 @@ Object.assign(HouseView.prototype, methods);
 So every area calls every other through the house, and each call is checked against the one
 declaration. `src/index.ts` imports every area, then defines both elements.
 
-The house is a plain `HTMLElement` and draws in its own shadow root as Home Assistant's state arrives.
+The house is a lit `ReactiveElement` and draws in its own shadow root as Home Assistant's state arrives.
+What it does only while it is on the page - listening to the window, ticking, watching its size, playing
+its cameras, waiting to go back to its first tab - is a reactive controller (`src/ui/controllers.ts`),
+as Home Assistant takes a card off the page on a change of view and puts the same element back later:
+each stops on the way out and starts again on the way back.
 When an entity it shows changes, it draws its markers again; when only other entities change, it draws
 only the warnings, an open room's panel and an open window. The picture of the house is built once. lit
 draws the parts: a part drawn whole is made from a `html` (or `svg`) template with `paint()` from
@@ -64,25 +68,25 @@ elements finds them at once. lit escapes every value, so no text is put together
 
 ## Where the code is
 
-| Area                                                                      | Model (what it decides)                                               | UI (what it draws)                                                                         |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| The elements: configuration, loading, Home Assistant's updates, rendering | `src/model/day.ts`, `src/model/watched.ts`                            | `src/ui/host.ts`, `src/ui/load.ts`, `src/ui/card.ts`, `src/ui/core.ts`, `src/ui/editor.ts` |
-| The house, its layers, tabs, crop and fitting                             | `src/model/crop.ts`, `src/model/declutter.ts`                         | `src/ui/build.ts`, `src/ui/layers.ts`, `src/ui/styles.ts`, `src/ui/fit.ts`                 |
-| Icons and pictures                                                        | `src/model/icons.ts`                                                  | `src/ui/icons.ts`, `src/ui/glyphs.ts`                                                      |
-| Markers: lights, entities, climate, appliances, motion                    | `src/model/markers.ts`, `src/model/climate.ts`, `src/model/motion.ts` | `src/ui/markers.ts`                                                                        |
-| The bins                                                                  | `src/model/waste.ts`                                                  | `src/ui/waste.ts`                                                                          |
-| Sheets, a device's values, the TV and receiver                            | `src/model/device.ts`, `src/model/media.ts`                           | `src/ui/sheets.ts`, `src/ui/device.ts`, `src/ui/media.ts`                                  |
-| The address                                                               |                                                                       | `src/ui/nav.ts`                                                                            |
-| Rooms and a room's panel                                                  | `src/model/rooms.ts`                                                  | `src/ui/rooms.ts`, `src/ui/room-panel.ts`                                                  |
-| Curtains and scenes                                                       | `src/model/covers.ts`                                                 | `src/ui/covers.ts`                                                                         |
-| Action panels                                                             | `src/model/controls.ts`                                               | `src/ui/controls.ts`                                                                       |
-| Warnings                                                                  | `src/model/warnings.ts`                                               | `src/ui/warnings.ts`                                                                       |
-| Cameras                                                                   | `src/model/cameras.ts`                                                | `src/ui/cameras.ts`                                                                        |
-| The charger, the cars and the prices                                      | `src/model/ev.ts`, `src/model/car.ts`, `src/model/prices.ts`          | `src/ui/ev/`                                                                               |
-| Windows put together in the YAML: heroes, blocks, history                 | `src/model/windows.ts`                                                | `src/ui/windows.ts`, `src/ui/windows/`                                                     |
-| The Music page and the Music link                                         | `src/config/music.ts`, `src/model/music.ts`                           | `src/ui/music/`                                                                            |
-| The heating history                                                       | `src/model/heat.ts`                                                   | `src/ui/heat.ts`                                                                           |
-| The tap log                                                               |                                                                       | `src/ui/tap-log.ts`                                                                        |
+| Area                                                                      | Model (what it decides)                                               | UI (what it draws)                                                                                                  |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| The elements: configuration, loading, Home Assistant's updates, rendering | `src/model/day.ts`, `src/model/watched.ts`                            | `src/ui/host.ts`, `src/ui/load.ts`, `src/ui/card.ts`, `src/ui/core.ts`, `src/ui/controllers.ts`, `src/ui/editor.ts` |
+| The house, its layers, tabs, crop and fitting                             | `src/model/crop.ts`, `src/model/declutter.ts`                         | `src/ui/build.ts`, `src/ui/layers.ts`, `src/ui/styles.ts`, `src/ui/fit.ts`                                          |
+| Icons and pictures                                                        | `src/model/icons.ts`                                                  | `src/ui/icons.ts`, `src/ui/glyphs.ts`                                                                               |
+| Markers: lights, entities, climate, appliances, motion                    | `src/model/markers.ts`, `src/model/climate.ts`, `src/model/motion.ts` | `src/ui/markers.ts`                                                                                                 |
+| The bins                                                                  | `src/model/waste.ts`                                                  | `src/ui/waste.ts`                                                                                                   |
+| Sheets, a device's values, the TV and receiver                            | `src/model/device.ts`, `src/model/media.ts`                           | `src/ui/sheets.ts`, `src/ui/device.ts`, `src/ui/media.ts`                                                           |
+| The address                                                               |                                                                       | `src/ui/nav.ts`                                                                                                     |
+| Rooms and a room's panel                                                  | `src/model/rooms.ts`                                                  | `src/ui/rooms.ts`, `src/ui/room-panel.ts`                                                                           |
+| Curtains and scenes                                                       | `src/model/covers.ts`                                                 | `src/ui/covers.ts`                                                                                                  |
+| Action panels                                                             | `src/model/controls.ts`                                               | `src/ui/controls.ts`                                                                                                |
+| Warnings                                                                  | `src/model/warnings.ts`                                               | `src/ui/warnings.ts`                                                                                                |
+| Cameras                                                                   | `src/model/cameras.ts`                                                | `src/ui/cameras.ts`                                                                                                 |
+| The charger, the cars and the prices                                      | `src/model/ev.ts`, `src/model/car.ts`, `src/model/prices.ts`          | `src/ui/ev/`                                                                                                        |
+| Windows put together in the YAML: heroes, blocks, history                 | `src/model/windows.ts`                                                | `src/ui/windows.ts`, `src/ui/windows/`                                                                              |
+| The Music page and the Music link                                         | `src/config/music.ts`, `src/model/music.ts`                           | `src/ui/music/`                                                                                                     |
+| The heating history                                                       | `src/model/heat.ts`                                                   | `src/ui/heat.ts`                                                                                                    |
+| The tap log                                                               |                                                                       | `src/ui/tap-log.ts`                                                                                                 |
 
 ## Entities come from the YAML
 

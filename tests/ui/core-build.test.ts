@@ -329,7 +329,7 @@ describe("building the house", () => {
       expect(fit).toHaveBeenCalledTimes(5);
       const off = vi.spyOn(viewport, "removeEventListener");
       card.remove();
-      expect(off).toHaveBeenCalledWith("resize", card._onVp);
+      expect(off).toHaveBeenCalledWith("resize", card._onVp, false);
     } finally {
       Reflect.deleteProperty(window, "visualViewport");
     }

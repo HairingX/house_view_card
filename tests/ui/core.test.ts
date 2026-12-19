@@ -238,7 +238,7 @@ describe("loading the configuration", () => {
     expect(now._config.tabs.map((t) => t.id)).toEqual(["b"]);
     expect(now.isConnected).toBe(true);
     expect(old.isConnected).toBe(false);
-    expect(off).toHaveBeenCalledWith("popstate", old._onPop);
+    expect(off).toHaveBeenCalledWith("popstate", old._onPop, false);
   });
 
   it("asks for the whole width of the dashboard and eight rows", () => {
@@ -367,7 +367,7 @@ describe("the element", () => {
     const { card } = await mount({ tabs: ONE });
     const off = vi.spyOn(window, "removeEventListener");
     card.remove();
-    expect(off).toHaveBeenCalledWith("resize", card._onVp);
+    expect(off).toHaveBeenCalledWith("resize", card._onVp, false);
   });
 
   it("draws what Home Assistant gives once built, when none was given before", () => {

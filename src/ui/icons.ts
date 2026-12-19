@@ -11,6 +11,7 @@ import { or, text, yaml } from "../core/values.ts";
 import { DEFAULT_ICONS } from "../config/icons.ts";
 import { brandName, brandUrl, picKind, plainLogo } from "../model/icons.ts";
 import { HouseView } from "./card.ts";
+import { Ticker } from "./controllers.ts";
 import {
   LAMP_ICONS,
   SHADES_ALL,
@@ -188,8 +189,7 @@ const methods: Pick<
         },
       );
     };
-    get();
-    this._brandIv = setInterval(get, BRAND_TOKEN_EVERY);
+    new Ticker(this, BRAND_TOKEN_EVERY, get, true);
   },
 
   _brandImg(img) {

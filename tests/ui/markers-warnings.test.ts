@@ -186,7 +186,7 @@ describe("the warnings at the side", () => {
     const card = new HouseView();
     card.warnings.render();
     expect(card.warnings.collect()).toEqual([]);
-    card._renderMotion();
+    card.markers.drawMotion();
     expect(card.warnings.pins).toEqual([]);
   });
 });
@@ -445,13 +445,13 @@ describe("a motion sensor's marker", () => {
       ]),
       { "binary_sensor.hall": "on", "binary_sensor.den": "unavailable" },
     );
-    m.card._renderMotion();
+    m.card.markers.drawMotion();
     const [hall, den] = findAll(m.card, ".mot");
     expect(hall?.classList.contains("occ")).toBe(true);
     expect(hall?.title).toBe("Hall");
     expect(den?.classList.contains("unavailable")).toBe(true);
     const text = hall?.querySelector(".t")?.textContent;
-    m.card._renderMotion();
+    m.card.markers.drawMotion();
     expect(hall?.querySelector(".t")?.textContent).toBe(text);
   });
 });

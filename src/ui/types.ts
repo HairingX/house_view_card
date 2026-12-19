@@ -184,8 +184,6 @@ export interface PointerDown {
   readonly t: number;
 }
 
-export type { Warning } from "../model/warnings.ts";
-
 /** Room the house moves aside for a panel: on the left, or at the bottom. */
 export interface UiPad {
   readonly left: number;

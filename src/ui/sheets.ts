@@ -206,11 +206,11 @@ const methods: Pick<
   },
 
   _climateWindow(it) {
-    return readWindow(climateWindow(it, this._hass, this._itemName(it)));
+    return readWindow(climateWindow(it, this._hass, this.markers.name(it)));
   },
 
   _motionWindow(mo) {
-    return readWindow(motionWindow(mo, this._hass, this._itemName(mo)));
+    return readWindow(motionWindow(mo, this._hass, this.markers.name(mo)));
   },
 
   async _openMotion(mo) {

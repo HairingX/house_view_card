@@ -6,6 +6,7 @@ import { HouseView } from "../../src/ui/card.ts";
 import { Cameras } from "../../src/ui/cameras.ts";
 import { Waste } from "../../src/ui/waste.ts";
 import { Covers } from "../../src/ui/covers.ts";
+import { Markers } from "../../src/ui/markers.ts";
 import { Ev } from "../../src/ui/ev/charger.ts";
 import { ScreenFit } from "../../src/ui/fit.ts";
 import { TapLog } from "../../src/ui/tap-log.ts";
@@ -78,14 +79,14 @@ function kitchenOf(card: HouseView): Room {
 describe("building the house", () => {
   it("builds each item with the member its type names, and a room's cameras and bins not at all", async () => {
     const names = [
-      "_buildLight",
-      "_buildClimate",
-      "_buildMot",
-      "_buildEntity",
-      "_buildApp",
+      "buildLight",
+      "buildClimate",
+      "buildMotion",
+      "buildEntity",
+      "buildAppliance",
     ] as const;
     const spies = Object.fromEntries(
-      names.map((n) => [n, vi.spyOn(HouseView.prototype, n).mockImplementation(() => undefined)]),
+      names.map((n) => [n, vi.spyOn(Markers.prototype, n).mockImplementation(() => undefined)]),
     );
     const cover = vi.spyOn(Covers.prototype, "build").mockImplementation(() => undefined);
     const cam = vi.spyOn(Cameras.prototype, "build").mockImplementation(() => undefined);
@@ -286,7 +287,7 @@ describe("building the house", () => {
     });
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
     card._build();
-    const motion = vi.spyOn(card, "_renderMotion");
+    const motion = vi.spyOn(card.markers, "drawMotion");
     vi.advanceTimersByTime(30000);
     expect(motion).toHaveBeenCalledTimes(1);
     card._mode = "b";
@@ -359,7 +360,7 @@ describe("taps on the card", () => {
         { id: "a", name: "A", items: [{ type: "entity", entity: "sensor.a", at: [0.5, 0.5] }] },
       ],
     });
-    const b = card._ents[0]?.b;
+    const b = card.markers.entities[0]?.b;
     const idle = vi.spyOn(card, "_armIdle");
     b?.dispatchEvent(pointer("pointerdown", 3, 4));
     expect(b?.classList.contains("press")).toBe(true);
@@ -468,7 +469,7 @@ describe("the position tool", () => {
       ],
     });
     pick.click();
-    const ent = card._ents[0]?.b;
+    const ent = card.markers.entities[0]?.b;
     ent?.dispatchEvent(pointer("pointerup", 10, 10));
     expect(pv.value).toBe("sensor.a: at: [0.1, 0.2], room_at: [0.3, 0.4]");
     const named = document.createElement("i") as HTMLElement & MarkerEl;
@@ -777,7 +778,7 @@ describe("laying the house out", () => {
         },
       ],
     });
-    const b = card._ents[0]?.b;
+    const b = card.markers.entities[0]?.b;
     boxAt(card._card, 0, 0, 500, 800);
     card._layout();
     expect(card._card.classList.contains("compact")).toBe(true);
@@ -1133,7 +1134,7 @@ describe("tabs and idle", () => {
     );
     card._setMode("cams");
     expect(start).toHaveBeenCalledTimes(1);
-    const motion = vi.spyOn(card, "_renderMotion");
+    const motion = vi.spyOn(card.markers, "drawMotion");
     card._setMode("motion");
     expect(stop).toHaveBeenCalled();
     expect(motion).toHaveBeenCalled();

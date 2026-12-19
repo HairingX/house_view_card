@@ -52,22 +52,22 @@ holds the state; the code of each area is a module of its own that installs its 
 prototype:
 
 ```ts
-const methods: Pick<HouseView, "_buildLight" | "_buildEntity"> & ThisType<HouseView> = {
-  _buildLight(it, own) { ... },
-  _buildEntity(it, own) { ... },
+const methods: Pick<HouseView, "_openWindow" | "_closeSheet"> & ThisType<HouseView> = {
+  _openWindow(name, entityId, tab) { ... },
+  _closeSheet() { ... },
 };
 Object.assign(HouseView.prototype, methods);
 ```
 
-So every area calls every other through the house, and each call is checked against the one
-declaration. An area made a part of its own is instead a class the house holds, with its own state and
-members, as `cameras` (`Cameras` in `src/ui/cameras.ts`), `waste` (`Waste` in `src/ui/waste.ts`),
-`media` (`Media` in `src/ui/media.ts`), `device` (`Device` in `src/ui/device.ts`), `covers` (`Covers` in
-`src/ui/covers.ts`), `controls` (`Controls` in `src/ui/controls.ts`), `warnings` (`Warnings` in
-`src/ui/warnings.ts`), `rooms` (`Rooms` in `src/ui/rooms.ts`, holding the open room's panel as `panel`, a `RoomPanel` in `src/ui/room-panel.ts`) and
-`ev` (`Ev` in `src/ui/ev/charger.ts`, which holds the prices, the charger's window parts and the cars'
-panes as classes of their own); a call to it is checked against the class itself. `src/index.ts` imports
-every area, then defines both elements.
+So every area calls every other through the house, and each call is checked against the one declaration. An
+area made a part of its own is instead a class the house holds, with its own state and members, as `markers`
+(`Markers` in `src/ui/markers.ts`), `cameras` (`Cameras` in `src/ui/cameras.ts`), `waste` (`Waste` in
+`src/ui/waste.ts`), `media` (`Media` in `src/ui/media.ts`), `device` (`Device` in `src/ui/device.ts`),
+`covers` (`Covers` in `src/ui/covers.ts`), `controls` (`Controls` in `src/ui/controls.ts`), `warnings`
+(`Warnings` in `src/ui/warnings.ts`), `rooms` (`Rooms` in `src/ui/rooms.ts`, holding the open room's panel as
+`panel`, a `RoomPanel` in `src/ui/room-panel.ts`) and `ev` (`Ev` in `src/ui/ev/charger.ts`, which holds the
+prices, the charger's window parts and the cars' panes as classes of their own); a call to it is checked
+against the class itself. `src/index.ts` imports every area, then defines both elements.
 
 The house is a lit `ReactiveElement` and draws in its own shadow root as Home Assistant's state arrives.
 What it does only while it is on the page - listening to the window, ticking, watching its size, playing

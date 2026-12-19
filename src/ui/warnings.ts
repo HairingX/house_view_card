@@ -100,8 +100,8 @@ export class Warnings {
       icon: (name) => h._ic(name),
       wasteState: (it) => h.waste.state(it),
       seasonal: (id) => h.rooms.seasonal(id),
-      devUses: (dev) => h._devUses(dev),
-      itemName: (it) => h._itemName(it),
+      devUses: (dev) => h.markers.deviceUses(dev),
+      itemName: (it) => h.markers.name(it),
       since: this.#since,
       due: this.#due,
     });
@@ -145,7 +145,7 @@ export class Warnings {
     const id = w.id;
     const dev = id ? h._hass?.entities?.[id]?.device_id : undefined;
     if (w.tap_action) {
-      h._runAction(h, id, w.window ? { window: w.window } : {}, w.tap_action, "tap");
+      h.markers.run(h, id, w.window ? { window: w.window } : {}, w.tap_action, "tap");
       return;
     }
     if (w.window) {

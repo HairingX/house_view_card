@@ -74,7 +74,7 @@ describe("the card's own actions", () => {
     const device = vi.spyOn(m.card.device, "open");
     const page = vi.spyOn(m.card.device, "page");
     for (const action of ["device", "device-page", "turn-on"] as const)
-      m.card._runAction(m.card, undefined, {}, { action }, "tap");
+      m.card.markers.run(m.card, undefined, {}, { action }, "tap");
     expect(device).not.toHaveBeenCalled();
     expect(page).not.toHaveBeenCalled();
     expect(m.hass.calls).toEqual([]);
@@ -82,8 +82,8 @@ describe("the card's own actions", () => {
 
   it("turn-on turns on what is off, and leaves what is on", async () => {
     const m = await mount(tabOf([]), { "switch.off": "off", "switch.on": "on" });
-    m.card._runAction(m.card, "switch.off", {}, { action: "turn-on" }, "tap");
-    m.card._runAction(m.card, "switch.on", {}, { action: "turn-on" }, "tap");
+    m.card.markers.run(m.card, "switch.off", {}, { action: "turn-on" }, "tap");
+    m.card.markers.run(m.card, "switch.on", {}, { action: "turn-on" }, "tap");
     expect(m.hass.calls).toEqual([
       { domain: "homeassistant", service: "turn_on", data: { entity_id: "switch.off" } },
     ]);

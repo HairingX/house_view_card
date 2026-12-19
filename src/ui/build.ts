@@ -27,28 +27,28 @@ import type { MarkerEl, Own } from "./types.ts";
 function buildItem(card: HouseView, it: Item, own: Own, room: boolean): void {
   switch (it.type) {
     case "light":
-      card._buildLight(it, own);
+      card.markers.buildLight(it, own);
       break;
     case "climate":
-      card._buildClimate(it, own);
+      card.markers.buildClimate(it, own);
       break;
     case "cover":
       card.covers.build(it, own);
       break;
     case "motion":
-      card._buildMot(it, own);
+      card.markers.buildMotion(it, own);
       break;
     case "camera":
       if (!room) card.cameras.build(it, own);
       break;
     case "entity":
-      card._buildEntity(it, own);
+      card.markers.buildEntity(it, own);
       break;
     case "waste":
       if (!room) card.waste.build(it, own);
       break;
     case "appliance":
-      card._buildApp(it, own);
+      card.markers.buildAppliance(it, own);
       break;
     case "ev":
       card.ev.build(it, own);
@@ -195,15 +195,15 @@ const methods: Pick<
     this.rooms.build(nightFilter);
     this.rooms.preload();
     // 2. The tabs' items.
-    this._lights = [];
-    this._climates = [];
+    this.markers.lights = [];
+    this.markers.climates = [];
     this.covers.markers = [];
     this.covers.chips = [];
-    this._motEls = [];
+    this.markers.motions = [];
     this.cameras.tiles = [];
-    this._ents = [];
+    this.markers.entities = [];
     this.waste.chips = [];
-    this._apps = [];
+    this.markers.appliances = [];
     this.ev.markers = [];
     this._pinTabs = new Set();
     const dim = document.createElement("div");
@@ -271,7 +271,7 @@ const methods: Pick<
     }
     this._live = [
       new Ticker(this, 30000, () => {
-        if (this._tabHas("motion")) this._renderMotion();
+        if (this._tabHas("motion")) this.markers.drawMotion();
       }),
       // Taking the pictures away ends their streams.
       new Pause(
@@ -782,7 +782,7 @@ const methods: Pick<
     this.controls.close();
     this.controls.place();
     this._closeSheet();
-    if (this._tabHas("motion", k)) this._renderMotion();
+    if (this._tabHas("motion", k)) this.markers.drawMotion();
     this._armIdle();
   },
 

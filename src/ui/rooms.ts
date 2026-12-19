@@ -370,7 +370,7 @@ export class Rooms {
           {
             type: "lamps",
             room: r.id,
-            items: l.map((it) => ({ entity: it.entity, name: h._itemName(it), icon: it.icon })),
+            items: l.map((it) => ({ entity: it.entity, name: h.markers.name(it), icon: it.icon })),
           },
         ],
       }),

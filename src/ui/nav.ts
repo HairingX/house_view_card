@@ -143,13 +143,13 @@ const methods: Methods & ThisType<HouseView> = {
       return;
     }
     if (t === "history" && this._hass?.states[a]) {
-      const it = this._itemOf(a);
+      const it = this.markers.itemOf(a);
       if (it?.history) void this._openHistory(a, it, it.tap_action?.action === "turn-on");
       else this.device.open(a);
       return;
     }
     if (t === "motion") {
-      const m = this._motEls.find((x) =>
+      const m = this.markers.motions.find((x) =>
         [x.mo.occupancy, ...x.mo.sensors.map((y) => y.entity)].includes(a),
       );
       if (m) {
@@ -159,7 +159,9 @@ const methods: Methods & ThisType<HouseView> = {
     }
     if (t === "climate") {
       const [id, tb] = a.split(":");
-      const m = this._climates.find((x) => x.it.climate[0] === id || x.it.temperature[0] === id);
+      const m = this.markers.climates.find(
+        (x) => x.it.climate[0] === id || x.it.temperature[0] === id,
+      );
       if (m) {
         void this._openClimate(m.it, tb);
         return;

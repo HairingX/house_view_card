@@ -152,7 +152,7 @@ export class RoomPanel {
     this.#key = null;
     this.warnKey = null;
     this.render();
-    h._renderRoomWarn();
+    h.warnings.room();
   }
 
   /** Takes the panel and its button away; the panel slides out when asked to. */

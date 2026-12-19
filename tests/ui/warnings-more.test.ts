@@ -23,8 +23,7 @@ describe("the warnings with Home Assistant's icons", () => {
       STATES,
     );
     m.card._compact = true;
-    m.card._warnKey = undefined;
-    m.card._renderWarnings();
+    m.card.warnings.redraw();
     const badge = find(m.card, ".wbadge");
     expect(badge.querySelector("ha-icon")).not.toBeNull();
     expect(badge.textContent).toBe("1");

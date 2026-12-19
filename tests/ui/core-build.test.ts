@@ -287,7 +287,7 @@ describe("building the house", () => {
     });
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
     card._build();
-    const motion = vi.spyOn(card, "_renderMotion");
+    const motion = vi.spyOn(card.markers, "drawMotion");
     vi.advanceTimersByTime(30000);
     expect(motion).toHaveBeenCalledTimes(1);
     card._mode = "b";
@@ -1121,7 +1121,7 @@ describe("tabs and idle", () => {
     const stop = vi.spyOn(Cameras.prototype, "stop").mockImplementation(() => undefined);
     const { card } = await mount(CAMS);
     const pin = document.createElement("i");
-    card._wpins = [pin];
+    vi.spyOn(card.warnings, "pins", "get").mockReturnValue([pin]);
     card._setMode("home");
     expect(pin.classList.contains("vis")).toBe(true);
     card._setMode("cams");
@@ -1134,7 +1134,7 @@ describe("tabs and idle", () => {
     );
     card._setMode("cams");
     expect(start).toHaveBeenCalledTimes(1);
-    const motion = vi.spyOn(card, "_renderMotion");
+    const motion = vi.spyOn(card.markers, "drawMotion");
     card._setMode("motion");
     expect(stop).toHaveBeenCalled();
     expect(motion).toHaveBeenCalled();

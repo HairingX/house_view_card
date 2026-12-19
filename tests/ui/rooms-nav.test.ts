@@ -39,8 +39,10 @@ describe("the address", () => {
     card.rooms.open(room(card, "kitchen"), true);
     expect(await hash()).toBe("#hv-room=kitchen");
     expect(history.state).toEqual({ hv: 1, hvN: 1 });
-    card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
-    card._warnSheet();
+    vi.spyOn(card.warnings, "list", "get").mockReturnValue([
+      { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
+    ]);
+    card.warnings.sheet();
     expect(await hash()).toBe("#hv-room=kitchen&hv-window=warnings");
     expect(history.state).toEqual({ hv: 1, hvN: 2 });
     expect(push).toHaveBeenCalledTimes(2);
@@ -50,8 +52,10 @@ describe("the address", () => {
     const { card } = await mountRooms();
     const push = vi.spyOn(history, "pushState");
     card.rooms.open(room(card, "kitchen"), true);
-    card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
-    card._warnSheet();
+    vi.spyOn(card.warnings, "list", "get").mockReturnValue([
+      { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
+    ]);
+    card.warnings.sheet();
     expect(await hash()).toBe("#hv-room=kitchen&hv-window=warnings");
     expect(push).toHaveBeenCalledTimes(1);
   });
@@ -180,8 +184,10 @@ describe("coming back by the address", () => {
   it("leaves the room and closes the window it no longer names", async () => {
     const { card } = await mountRooms();
     card.rooms.open(room(card, "kitchen"), true);
-    card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
-    card._warnSheet();
+    vi.spyOn(card.warnings, "list", "get").mockReturnValue([
+      { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
+    ]);
+    card.warnings.sheet();
     history.replaceState(null, "", "#");
     card._onPop();
     expect(card.rooms.current).toBeNull();
@@ -190,8 +196,10 @@ describe("coming back by the address", () => {
 
   it("closes the window it no longer names, and leaves a room it never opened", async () => {
     const { card } = await mountRooms();
-    card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
-    card._warnSheet();
+    vi.spyOn(card.warnings, "list", "get").mockReturnValue([
+      { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
+    ]);
+    card.warnings.sheet();
     history.replaceState(null, "", "#hv-room=attic");
     card._onPop();
     expect(card.rooms.current).toBeNull();
@@ -200,7 +208,9 @@ describe("coming back by the address", () => {
 
   it("opens the window it names, and not one open already", async () => {
     const { card } = await mountRooms();
-    card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
+    vi.spyOn(card.warnings, "list", "get").mockReturnValue([
+      { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
+    ]);
     const open = vi.spyOn(card, "_openKey");
     history.replaceState(null, "", "#hv-window=warnings");
     card._onPop();
@@ -360,10 +370,12 @@ describe("a window opened again by its key", () => {
 
   it("is the warnings, while there are any", async () => {
     const { card } = await mountRooms();
-    const warn = vi.spyOn(card, "_warnSheet");
+    const warn = vi.spyOn(card.warnings, "sheet");
     card._openKey("warnings");
     expect(warn).not.toHaveBeenCalled();
-    card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
+    vi.spyOn(card.warnings, "list", "get").mockReturnValue([
+      { rank: 0, crit: false, icon: "mdi:alert", text: "Door open" },
+    ]);
     card._openKey("warnings");
     expect(warn).toHaveBeenCalledTimes(1);
   });

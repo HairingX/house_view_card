@@ -181,7 +181,7 @@ const methods: Methods & ThisType<HouseView> = {
         return;
       }
     }
-    if (t === "warnings" && this._warnList.length) this._warnSheet();
+    if (t === "warnings" && this.warnings.list.length) this.warnings.sheet();
   },
 };
 

@@ -21,6 +21,7 @@ import { Markers } from "./markers.ts";
 import { Media } from "./media.ts";
 import { Rooms } from "./rooms.ts";
 import { Waste } from "./waste.ts";
+import { Warnings } from "./warnings.ts";
 import { Ev } from "./ev/charger.ts";
 import { Icons } from "./icons.ts";
 import { MusicLink } from "./music/link.ts";
@@ -36,7 +37,6 @@ import type {
   SoftGlow,
   TabElement,
   UiPad,
-  Warning,
 } from "./types.ts";
 import type * as Windows from "./windows.ts";
 import type { TapLog } from "./tap-log.ts";
@@ -62,7 +62,6 @@ export class HouseView extends ReactiveElement {
   /** Every entity the house shows: a change to any of them draws it again. */
   _ids: string[] = [];
   _idsE: unknown;
-  _refs: string[] | null = null;
   _sceneIds: string[] | undefined;
   _sceneT = 0;
   /** A finger is down: Home Assistant's updates wait until it lifts. */
@@ -131,7 +130,7 @@ export class HouseView extends ReactiveElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._sf?.stop();
-    clearTimeout(this._wtT);
+    this.warnings.stop();
   }
 
   // ---------- the house and its layers (build.ts) ----------
@@ -243,29 +242,8 @@ export class HouseView extends ReactiveElement {
   readonly controls = new Controls(this);
 
   // ---------- warnings (warnings.ts) ----------
-  _warnList: Warning[] = [];
-  _warnKey: string | undefined;
-  _warnFold: boolean | undefined;
-  _wt = 0;
-  _wtT: ReturnType<typeof setTimeout> | undefined;
-  _wPrev: Hass["states"] | undefined;
-  _wIdsOf: unknown;
-  _wUsed = new Set<string>();
-  _wDue: number[] | undefined;
-  _wDueHit = false;
-  _wpins: HTMLElement[] = [];
-  _since: Map<string, number> | undefined;
-  declare _referenced: () => string[];
-  declare _warnings: () => Warning[];
-  declare _warnBtn: (w: Warning) => HTMLButtonElement;
-  declare _warnOpen: (w: Warning) => void;
-  declare _doneSheet: (w: Warning) => void;
-  declare _markWarn: (list: readonly Warning[]) => void;
-  declare _renderRoomWarn: (all?: readonly Warning[]) => void;
-  declare _renderRoomWarn0: (all?: readonly Warning[]) => void;
-  declare _renderWarnings: () => void;
-  declare _warnSheet: () => void;
-  declare _renderMotion: () => void;
+  /** The house's warnings. */
+  readonly warnings = new Warnings(this);
 
   // ---------- cameras (cameras.ts) ----------
   /** The house's cameras. */

@@ -266,7 +266,7 @@ const methods: Pick<
     }
     this._live = [
       new Ticker(this, 30000, () => {
-        if (this._tabHas("motion")) this._renderMotion();
+        if (this._tabHas("motion")) this.markers.drawMotion();
       }),
       // Taking the pictures away ends their streams.
       new Pause(
@@ -556,9 +556,7 @@ const methods: Pick<
       this._card.classList.toggle("compact", compact);
       const fold = u.tabs.collapse === "closed" || (u.tabs.collapse === "auto" && compact);
       this._modes.classList.toggle("collapsed", this._userFold ?? fold);
-      this._warnKey = undefined;
-      this._wt = 0;
-      this._renderWarnings();
+      this.warnings.redraw();
       // In a room: placed in the room.
       for (const e of this._world.querySelectorAll<MarkerEl>("*"))
         if (e._hvAt && !e._plan) this._at(e, e._hvAt[0], e._hvAt[1]);
@@ -775,11 +773,11 @@ const methods: Pick<
     if (this.rooms.current) this.rooms.close();
     else this.rooms.showMarkers();
     for (const [n, mb] of this._modeBtns) mb.setAttribute("aria-pressed", String(n === k));
-    for (const p of this._wpins) p.classList.toggle("vis", this._pinTabs.has(k));
+    for (const p of this.warnings.pins) p.classList.toggle("vis", this._pinTabs.has(k));
     this.controls.close();
     this.controls.place();
     this._closeSheet();
-    if (this._tabHas("motion", k)) this._renderMotion();
+    if (this._tabHas("motion", k)) this.markers.drawMotion();
     this._armIdle();
   },
 

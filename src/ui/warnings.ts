@@ -1,12 +1,12 @@
 /**
  * The warnings: the list at the side of the card, its badge when folded, the pins on the house, a
- * room's warnings in its panel, the colour of the markers warned about, and the motion sensors'
- * markers.
+ * room's warnings in its panel, and the colour of the markers warned about.
  *
  * @packageDocumentation
  */
 
 import { html } from "lit";
+import type { Hass } from "../core/hass.ts";
 import { strings } from "../core/values.ts";
 import {
   levelOf,
@@ -19,8 +19,7 @@ import {
   warningsChanged,
   type Warning,
 } from "../model/warnings.ts";
-import { motionState } from "../model/motion.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { keepPlace } from "./fit.ts";
 import { add, paint } from "./lit.ts";
 
@@ -39,13 +38,6 @@ function built<E extends Element>(el: E): E | undefined {
   return el;
 }
 
-/** Opens what a warning asks for: its bins, its done switch, or what it is about. */
-function openWarning(card: HouseView, w: Warning): void {
-  if (w.waste) card.waste.open(w.waste);
-  else if (w.done) card._doneSheet(w);
-  else card._warnOpen(w);
-}
-
 function button(className: string): HTMLButtonElement {
   const b = document.createElement("button");
   b.type = "button";
@@ -53,46 +45,70 @@ function button(className: string): HTMLButtonElement {
   return b;
 }
 
-const methods: Pick<
-  HouseView,
-  | "_referenced"
-  | "_warnings"
-  | "_warnBtn"
-  | "_warnOpen"
-  | "_doneSheet"
-  | "_markWarn"
-  | "_renderRoomWarn"
-  | "_renderRoomWarn0"
-  | "_renderWarnings"
-  | "_warnSheet"
-  | "_renderMotion"
-> &
-  ThisType<HouseView> = {
-  _referenced() {
-    this._refs ??= referenced(this._config, this._ids);
-    return this._refs;
-  },
+/** The house's warnings: the list at the side, the pins on the house, and a room's own. */
+export class Warnings {
+  readonly #house: HouseView;
+  #list: Warning[] = [];
+  #key: string | undefined;
+  #fold: boolean | undefined;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  #prev: Hass["states"] | undefined;
+  #idsOf: unknown;
+  #used = new Set<string>();
+  #due: number[] = [];
+  #dueHit = false;
+  #pins: HTMLElement[] = [];
+  #since = new Map<string, number>();
+  #refs: string[] | null = null;
 
-  _warnings() {
-    const hass = this._hass;
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** The warnings the list shows, as last drawn. */
+  get list(): readonly Warning[] {
+    return this.#list;
+  }
+
+  /** The pins on the house, as last drawn. */
+  get pins(): readonly HTMLElement[] {
+    return this.#pins;
+  }
+
+  /** The entities the card shows, which a rule's `missing: true` looks for; worked out once. */
+  referenced(): string[] {
+    const h = this.#house;
+    this.#refs ??= referenced(h._config, h._ids);
+    return this.#refs;
+  }
+
+  /** Has the entities the card shows worked out again on their next use. */
+  stale(): void {
+    this.#refs = null;
+  }
+
+  /** The warnings Home Assistant's state gives now; none without Home Assistant. */
+  collect(): Warning[] {
+    const h = this.#house;
+    const hass = h._hass;
     if (!hass) return [];
-    this._since ??= new Map();
     return warnings({
       hass,
-      config: this._config,
+      config: h._config,
       now: Date.now(),
-      referenced: () => this._referenced(),
-      icon: (name) => this.icons.of(name),
-      wasteState: (it) => this.waste.state(it),
-      seasonal: (id) => this.rooms.seasonal(id),
-      devUses: (dev) => this.markers.deviceUses(dev),
-      itemName: (it) => this.markers.name(it),
-      since: this._since,
-      due: this._wDue ?? [],
+      referenced: () => this.referenced(),
+      icon: (name) => h.icons.of(name),
+      wasteState: (it) => h.waste.state(it),
+      seasonal: (id) => h.rooms.seasonal(id),
+      devUses: (dev) => h.markers.deviceUses(dev),
+      itemName: (it) => h.markers.name(it),
+      since: this.#since,
+      due: this.#due,
     });
-  },
+  }
 
-  _warnBtn(w) {
+  /** A warning's button, which opens what it asks for. */
+  button(w: Warning): HTMLButtonElement {
     const b = button(w.crit ? "crit" : w.off ? "off" : "");
     haIcon(b, w.icon);
     const t = document.createElement("span");
@@ -102,145 +118,170 @@ const methods: Pick<
     b.title = w.text;
     b.addEventListener("click", () => {
       // Cut short in the list at the side: the list of all shows it whole.
-      if (b.parentElement === this._warn && t.scrollWidth > t.clientWidth + 1) {
-        this._warnSheet();
+      if (b.parentElement === this.#house._warn && t.scrollWidth > t.clientWidth + 1) {
+        this.sheet();
         return;
       }
-      openWarning(this, w);
+      this.#act(w);
     });
     return b;
-  },
+  }
 
-  // A warning opens its whole device, as one value of many being off says little, unless the
-  // rule has a tap_action or the entity has no device.
-  _warnOpen(w) {
+  /** Opens what a warning asks for: its bins, its done switch, or what it is about. */
+  #act(w: Warning): void {
+    if (w.waste) this.#house.waste.open(w.waste);
+    else if (w.done) this.done(w);
+    else this.open(w);
+  }
+
+  /**
+   * Opens what a warning is about: its tap action, its window, its device, or Home Assistant's
+   * dialog of its entity.
+   */
+  open(w: Warning): void {
+    // A warning opens its whole device, as one value of many being off says little, unless the
+    // rule has a tap_action or the entity has no device.
+    const h = this.#house;
     const id = w.id;
-    const dev = id ? this._hass?.entities?.[id]?.device_id : undefined;
+    const dev = id ? h._hass?.entities?.[id]?.device_id : undefined;
     if (w.tap_action) {
-      this.markers.run(this, id, w.window ? { window: w.window } : {}, w.tap_action, "tap");
+      h.markers.run(h, id, w.window ? { window: w.window } : {}, w.tap_action, "tap");
       return;
     }
     if (w.window) {
-      this._drill();
-      void this._openWindow(w.window, id);
+      h._drill();
+      void h._openWindow(w.window, id);
       return;
     }
     if (!dev || !id) {
-      this._moreInfo(id);
+      h._moreInfo(id);
       return;
     }
-    this._drill();
-    this.device.open(id);
-  },
+    h._drill();
+    h.device.open(id);
+  }
 
-  _doneSheet(w) {
-    const body = this._sheet(w.text.replace(/ ✓$/, ""));
+  /** Opens the window of a warning with a done switch: mark it done, or undo that. */
+  done(w: Warning): void {
+    const h = this.#house;
+    const body = h._sheet(w.text.replace(/ ✓$/, ""));
     const on = !!w.doneState;
     const b = button("donebtn" + (on ? " on" : ""));
-    this.icons.draw(b, this.icons.of(on ? "undo" : "mark_done"));
+    h.icons.draw(b, h.icons.of(on ? "undo" : "mark_done"));
     const l = document.createElement("span");
     l.textContent = on ? "Not done after all" : "Mark as done";
     b.appendChild(l);
     b.addEventListener("click", () => {
-      this._ok(b);
-      this._svc("input_boolean", on ? "turn_off" : "turn_on", { entity_id: w.done });
+      h._ok(b);
+      h._svc("input_boolean", on ? "turn_off" : "turn_on", { entity_id: w.done });
       setTimeout(() => {
-        this._closeSheet();
+        h._closeSheet();
       }, 700);
     });
     const more = button("room");
     more.textContent = "Details ›";
     more.addEventListener("click", () => {
-      this._warnOpen(w);
+      this.open(w);
     });
     body.append(b, more);
-  },
+  }
 
   // Grey warnings leave the markers as they are: a marker shows unavailable itself.
-  _markWarn(list) {
-    const levels = warnLevels(this._hass, list);
-    for (const { el } of this._els) {
+  #mark(list: readonly Warning[]): void {
+    const h = this.#house;
+    const levels = warnLevels(h._hass, list);
+    for (const { el } of h._els) {
       const it = el._hv;
-      const v = it ? levelOf(this._hass, levels, this.rooms.itemIds(it)) : 0;
+      const v = it ? levelOf(h._hass, levels, h.rooms.itemIds(it)) : 0;
       el.classList.toggle("wr", v === 2);
       el.classList.toggle("wy", v === 1);
     }
-  },
+  }
 
-  _renderRoomWarn(all) {
-    const k = keepPlace(() => this.rooms.panel.el?.querySelector(".rwarn"));
-    this._renderRoomWarn0(all);
+  /** Lists the open room's warnings in its panel, from the given list or the one last drawn. */
+  room(all?: readonly Warning[]): void {
+    const rooms = this.#house.rooms;
+    const k = keepPlace(() => rooms.panel.el?.querySelector(".rwarn"));
+    this.#room(all ?? this.#list);
     k();
-  },
+  }
 
-  _renderRoomWarn0(given) {
-    const all = given ?? this._warnList;
-    const r = this.rooms.current;
-    const box = this.rooms.panel.el?.querySelector(".rwarn");
+  #room(all: readonly Warning[]): void {
+    const rooms = this.#house.rooms;
+    const r = rooms.current;
+    const box = rooms.panel.el?.querySelector(".rwarn");
     if (!r || !box) return;
-    const list = roomWarnings(this._hass, all, strings(r.area), this.rooms.shown);
+    const list = roomWarnings(this.#house._hass, all, strings(r.area), rooms.shown);
     const key = JSON.stringify(list.map((w) => [w.text, w.crit, w.off]));
-    if (key === this.rooms.panel.warnKey) return;
-    this.rooms.panel.warnKey = key;
+    if (key === rooms.panel.warnKey) return;
+    rooms.panel.warnKey = key;
     box.textContent = "";
     if (!list.length) return;
     add(box, html`<h4>${list.length === 1 ? "Warning" : `Warnings (${String(list.length)})`}</h4>`);
     const g = document.createElement("div");
     g.className = "warnall";
-    g.append(...list.map((w) => this._warnBtn(w)));
+    g.append(...list.map((w) => this.button(w)));
     box.appendChild(g);
-  },
+  }
 
-  // Only on a change that can matter: Home Assistant gives a new state object only to an entity
-  // that changed. What turns with time alone sets a timer for the moment it turns.
-  _renderWarnings() {
-    const warn = built(this._warn);
+  /** Draws the warnings again, even where nothing they read has changed. */
+  redraw(): void {
+    this.#key = undefined;
+    this.render();
+  }
+
+  /**
+   * Draws the warnings: the list or its badge, the pins, the open room's and the markers' colours;
+   * and sets a timer for when a rule's time comes.
+   */
+  render(): void {
+    // Only on a change that can matter: Home Assistant gives a new state object only to an entity
+    // that changed. What turns with time alone sets a timer for the moment it turns.
+    const h = this.#house;
+    const warn = built(h._warn);
     if (!warn) return;
-    const st = this._hass?.states ?? {};
-    const prev = this._wPrev;
-    if (this._wIdsOf !== this._ids) {
-      this._wIdsOf = this._ids;
-      this._wUsed = new Set(this._ids);
+    const st = h._hass?.states ?? {};
+    const prev = this.#prev;
+    if (this.#idsOf !== h._ids) {
+      this.#idsOf = h._ids;
+      this.#used = new Set(h._ids);
     }
     const go =
-      !prev ||
-      this._warnKey === undefined ||
-      this._wDueHit ||
-      warningsChanged(st, prev, this._wUsed);
-    this._wPrev = st;
-    this._wDueHit = false;
+      !prev || this.#key === undefined || this.#dueHit || warningsChanged(st, prev, this.#used);
+    this.#prev = st;
+    this.#dueHit = false;
     if (!go) return;
     const due: number[] = [];
-    this._wDue = due;
-    const list = this._warnings();
+    this.#due = due;
+    const list = this.collect();
     const key = JSON.stringify(list);
-    const u = this._config.ui.warnings;
-    this._markWarn(list);
-    this._renderRoomWarn(list);
-    clearTimeout(this._wtT);
+    const u = h._config.ui.warnings;
+    this.#mark(list);
+    this.room(list);
+    this.stop();
     const now = Date.now();
     const next = nextDue(due, now);
     if (Number.isFinite(next))
-      this._wtT = setTimeout(
+      this.#timer = setTimeout(
         () => {
-          this._wDueHit = true;
-          this._renderWarnings();
+          this.#dueHit = true;
+          this.render();
         },
         Math.min(next - now + 50, 2 ** 31 - 1),
       );
-    if (key === this._warnKey) return;
+    if (key === this.#key) return;
     // A warning that was not there before opens a folded list again.
-    const before = new Set(this._warnList.map((w) => w.text));
-    if (list.some((w) => !before.has(w.text))) this._warnFold = undefined;
-    this._warnKey = key;
-    this._warnList = list;
+    const before = new Set(this.#list.map((w) => w.text));
+    if (list.some((w) => !before.has(w.text))) this.#fold = undefined;
+    this.#key = key;
+    this.#list = list;
     const folded =
       u.collapse === "open"
-        ? (this._warnFold ?? false)
-        : !!this._compact || (this._warnFold ?? u.collapse === "closed");
+        ? (this.#fold ?? false)
+        : !!h._compact || (this.#fold ?? u.collapse === "closed");
     warn.classList.toggle("folded", folded);
     const max = u.max;
-    warn.replaceChildren(...(folded ? [] : list.slice(0, max).map((w) => this._warnBtn(w))));
+    warn.replaceChildren(...(folded ? [] : list.slice(0, max).map((w) => this.button(w))));
     if (list.length && folded) {
       // One badge: a phone opens the list of all, a tablet unfolds it.
       const b = button(
@@ -248,18 +289,16 @@ const methods: Pick<
       );
       b.setAttribute("aria-label", `${String(list.length)} warnings`);
       b.title = list.map((w) => w.text).join("\n");
-      if (!haIcon(b, this.icons.of("warnings"))) b.append("!");
+      if (!haIcon(b, h.icons.of("warnings"))) b.append("!");
       const c = document.createElement("span");
       c.className = "cnt";
       c.textContent = String(list.length);
       b.appendChild(c);
       b.addEventListener("click", () => {
-        if (this._compact) this._warnSheet();
+        if (h._compact) this.sheet();
         else {
-          this._warnFold = false;
-          this._warnKey = undefined;
-          this._wt = 0;
-          this._renderWarnings();
+          this.#fold = false;
+          this.redraw();
         }
       });
       warn.appendChild(b);
@@ -269,7 +308,7 @@ const methods: Pick<
       more.type = "button";
       more.textContent = `+${String(list.length - max)} more`;
       more.addEventListener("click", () => {
-        this._warnSheet();
+        this.sheet();
       });
       warn.appendChild(more);
     }
@@ -279,17 +318,15 @@ const methods: Pick<
       f.title = "Fold";
       paint(f, FOLD);
       f.addEventListener("click", () => {
-        this._warnFold = true;
-        this._warnKey = undefined;
-        this._wt = 0;
-        this._renderWarnings();
+        this.#fold = true;
+        this.redraw();
       });
       warn.appendChild(f);
     }
     // One pin per place; several warnings at one place share it. Only a pin that asks for
     // something is a button, and pulses; the others let a tap through to the room.
-    for (const p of this._wpins) p.remove();
-    this._wpins = pinGroups(list).map(({ at, ws }) => {
+    for (const p of this.#pins) p.remove();
+    this.#pins = pinGroups(list).map(({ at, ws }) => {
       const [w] = ws;
       const crit = ws.some((x) => x.crit);
       const off = ws.every((x) => x.off);
@@ -300,10 +337,10 @@ const methods: Pick<
         "wpin" +
         (crit ? " crit" : off ? " off" : "") +
         (act ? "" : " ind") +
-        (this._mode !== undefined && this._pinTabs.has(this._mode) ? " vis" : "");
-      this._at(b, at);
+        (h._mode !== undefined && h._pinTabs.has(h._mode) ? " vis" : "");
+      h._at(b, at);
       b.title = ws.map((x) => x.text).join("\n");
-      if (!haIcon(b, !act && un ? this.icons.of("offline") : w.icon)) b.textContent = "!";
+      if (!haIcon(b, !act && un ? h.icons.of("offline") : w.icon)) b.textContent = "!";
       if (ws.length > 1) {
         const n = document.createElement("span");
         n.className = "pcnt";
@@ -313,41 +350,33 @@ const methods: Pick<
       if (act)
         b.addEventListener("click", () => {
           if (ws.length === 1) {
-            openWarning(this, w);
+            this.#act(w);
             return;
           }
-          const body = this._sheet(`Here (${String(ws.length)})`);
+          const body = h._sheet(`Here (${String(ws.length)})`);
           const g = document.createElement("div");
           g.className = "warnall";
-          g.append(...ws.map((x) => this._warnBtn(x)));
+          g.append(...ws.map((x) => this.button(x)));
           body.appendChild(g);
         });
-      this._world.appendChild(b);
+      h._world.appendChild(b);
       return b;
     });
-  },
+  }
 
-  _warnSheet() {
-    const body = this._sheet(`Warnings (${String(this._warnList.length)})`, "warnings");
+  /** Stops the timer that draws the warnings again when a rule's time comes. */
+  stop(): void {
+    clearTimeout(this.#timer);
+  }
+
+  /** Opens the window with every warning. */
+  sheet(): void {
+    const h = this.#house;
+    const list = this.list;
+    const body = h._sheet(`Warnings (${String(list.length)})`, "warnings");
     const g = document.createElement("div");
     g.className = "warnall";
-    g.append(...this._warnList.map((w: Warning) => this._warnBtn(w)));
+    g.append(...list.map((w) => this.button(w)));
     body.appendChild(g);
-  },
-
-  _renderMotion() {
-    const hass = this._hass;
-    if (!hass) return;
-    const now = Date.now();
-    for (const { mo, el, t } of this.markers.motions) {
-      const s = motionState(mo, hass, now);
-      el.classList.toggle("occ", s.occ);
-      el.classList.toggle("mov", s.mov);
-      el.classList.toggle("unavailable", s.unavailable);
-      if (t.textContent !== s.text) t.textContent = s.text;
-      el.title = this.markers.name(mo);
-    }
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

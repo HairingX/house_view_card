@@ -17,6 +17,7 @@ import type {
 } from "../config/card.ts";
 import type { ActionConfig } from "../config/actions.ts";
 import type { HassEntity } from "../core/hass.ts";
+import { motionState } from "../model/motion.ts";
 import {
   applianceView,
   deviceUses,
@@ -214,6 +215,21 @@ export class Markers {
     );
     h._world.appendChild(el);
     this.motions.push({ mo, el, t });
+  }
+
+  /** Draws every motion sensor's marker as Home Assistant has it now. */
+  drawMotion(): void {
+    const hass = this.#house._hass;
+    if (!hass) return;
+    const now = Date.now();
+    for (const { mo, el, t } of this.motions) {
+      const s = motionState(mo, hass, now);
+      el.classList.toggle("occ", s.occ);
+      el.classList.toggle("mov", s.mov);
+      el.classList.toggle("unavailable", s.unavailable);
+      if (t.textContent !== s.text) t.textContent = s.text;
+      el.title = this.name(mo);
+    }
   }
 
   /**

@@ -64,7 +64,7 @@ describe("a house taken off the page and put back", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const { card, host } = await mount({ tabs: MOTION });
     away(host);
-    const motion = vi.spyOn(card, "_renderMotion");
+    const motion = vi.spyOn(card.markers, "drawMotion");
     vi.advanceTimersByTime(30000);
     expect(motion).toHaveBeenCalledTimes(1);
   });
@@ -141,7 +141,7 @@ describe("a house taken off the page", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const { card, host } = await mount({ tabs: MOTION });
     host.remove();
-    const motion = vi.spyOn(card, "_renderMotion");
+    const motion = vi.spyOn(card.markers, "drawMotion");
     vi.advanceTimersByTime(60000);
     expect(motion).not.toHaveBeenCalled();
   });

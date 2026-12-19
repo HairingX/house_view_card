@@ -400,7 +400,7 @@ describe("what it watches", () => {
       { "light.a": "off", "sensor.other": "1" },
     );
     const render = vi.spyOn(card, "_render");
-    const warn = vi.spyOn(card, "_renderWarnings");
+    const warn = vi.spyOn(card.warnings, "render");
     // Home Assistant keeps the state object of every entity that did not change.
     const give = (id: string, state: string): void => {
       const h = card._hass;
@@ -430,7 +430,7 @@ describe("what it watches", () => {
 
   it("does nothing when the same Home Assistant is given again", async () => {
     const { card } = await mount({ tabs: ONE });
-    const warn = vi.spyOn(card, "_renderWarnings");
+    const warn = vi.spyOn(card.warnings, "render");
     const h = card._hass;
     if (!h) throw new Error("no hass");
     card._update(h, h);
@@ -827,7 +827,7 @@ describe("drawing the house", () => {
         },
       ],
     });
-    const motion = vi.spyOn(card, "_renderMotion");
+    const motion = vi.spyOn(card.markers, "drawMotion");
     const panel = vi.spyOn(card.rooms.panel, "render").mockImplementation(() => undefined);
     card.rooms.current = { id: "x" } as unknown as NonNullable<HouseView["rooms"]["current"]>;
     card._render();

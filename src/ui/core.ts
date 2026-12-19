@@ -37,7 +37,7 @@ const methods: Pick<
     // Home Assistant replaces a state object only when that entity changes.
     if (old && !this._changed(old, hass)) {
       if (old.states !== hass.states) {
-        this._renderWarnings();
+        this.warnings.render();
         if (this.rooms.current) this.rooms.panel.render();
         this._sheetRender?.();
       }
@@ -71,7 +71,7 @@ const methods: Pick<
     if (this._config.music && this._idsE !== b.entities) {
       this._idsE = b.entities;
       this._ids = this._watched(b);
-      this._refs = null;
+      this.warnings.stale();
       return true;
     }
     if (this._ids.some((id) => a.states[id] !== b.states[id])) return true;
@@ -237,11 +237,11 @@ const methods: Pick<
         if (lb.textContent !== v) lb.textContent = v;
       }
     }
-    this._renderWarnings();
+    this.warnings.render();
     this.musicLink.render();
     if (this.rooms.current) this.rooms.panel.render();
     this.covers.render();
-    if (this._tabHas("motion")) this._renderMotion();
+    if (this._tabHas("motion")) this.markers.drawMotion();
     this.waste.render();
     this.cameras.render();
     for (const v of this.cameras.views) if (v.hass !== undefined) v.hass = h;

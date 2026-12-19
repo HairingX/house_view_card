@@ -63,7 +63,7 @@ function keyOf(o: unknown): unknown {
 describe("a device's window", () => {
   it("lists its entities under their headings, named without the device's name", async () => {
     const m = await plug();
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     expect(find(m.card, ".sheet h3").textContent).toContain("Plug");
     expect(findAll(m.card, ".devl h5.devh").map((h) => h.textContent)).toEqual([
       "Controls",
@@ -93,7 +93,7 @@ describe("a device's window", () => {
   it("switches a switch and presses a button on a tap, and opens the dialog of the rest", async () => {
     const m = await plug();
     const ids = moreInfos(m.card);
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     const r = rows(m.card);
     const ok = vi.spyOn(m.card, "_ok");
     for (const name of ["Power", "Plug", "Restart", "energy"]) {
@@ -111,7 +111,7 @@ describe("a device's window", () => {
   it("runs a risky command only on a hold, and opens the dialog of the rest on a hold", async () => {
     const m = await plug();
     const ids = moreInfos(m.card);
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     const r = rows(m.card);
     vi.useFakeTimers();
     for (const name of ["Restart", "Power"]) {
@@ -126,7 +126,7 @@ describe("a device's window", () => {
 
   it("takes a hold for what ui.hold_to_press names", async () => {
     const m = await plug({ ui: { hold_to_press: "identify" } });
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     const r = rows(m.card);
     expect(r.Plug?.classList.contains("risky")).toBe(true);
     expect(r.Restart?.classList.contains("risky")).toBe(false);
@@ -134,7 +134,7 @@ describe("a device's window", () => {
 
   it("runs nothing Home Assistant cannot reach, and shows it unavailable", async () => {
     const m = await plug();
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     const down = fakeHass(
       { ...STATES, "switch.plug_power": "unavailable" },
       { entities: ENTITIES, devices: { plug: { name: "Plug" } } },
@@ -152,7 +152,7 @@ describe("a device's window", () => {
 
   it("keeps its rows while Home Assistant is gone", async () => {
     const m = await plug();
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     const before = find(m.card, ".devl").innerHTML;
     m.card._sheetRender?.();
     m.card._hass = undefined;
@@ -169,7 +169,7 @@ describe("a device's window", () => {
     }
     const m = await mount(tabOf([]), many);
     m.card.hass = fakeHass(many, { entities: ents, devices: { plug: { name_by_user: "Socket" } } });
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     expect(find(m.card, "details.devg summary").textContent).toBe("Settings and diagnostics");
     expect(find(m.card, "details.devg").querySelectorAll(".devr")).toHaveLength(5);
     expect(find(m.card, ".sheet h3").textContent).toContain("Socket");
@@ -187,7 +187,7 @@ describe("a device's window", () => {
       many,
     );
     m.card.hass = fakeHass(many, { entities: ents, devices: { plug: { name: "Plug" } } });
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     const all = findAll(m.card, ".devl .devr").map(
       (b) => b.querySelector("span")?.firstChild?.nodeValue,
     );
@@ -202,7 +202,7 @@ describe("a device's window", () => {
       { type: "entity", entity: "switch.plug_power", at: AT, tap_action: { action: "turn-on" } },
     ]);
     const ids = moreInfos(m.card);
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     expect(findAll(m.card, ".devl h5.devh").map((h) => h.textContent)).toEqual([
       "Switches",
       "Status",
@@ -225,12 +225,12 @@ describe("a device's window", () => {
   it("without a device opens Home Assistant's dialog, but not when read-only", async () => {
     const m = await plug();
     const ids = moreInfos(m.card);
-    m.card._openDevice("switch.loose");
-    m.card._openDevice("switch.none");
-    m.card._openDevice("switch.loose", { readOnly: true });
+    m.card.device.open("switch.loose");
+    m.card.device.open("switch.none");
+    m.card.device.open("switch.loose", { readOnly: true });
     expect(ids).toEqual(["switch.loose", "switch.none"]);
     m.card._hass = undefined;
-    m.card._openDevice("switch.loose");
+    m.card.device.open("switch.loose");
     expect(ids).toHaveLength(3);
     expect(findAll(m.card, ".devl")).toEqual([]);
   });

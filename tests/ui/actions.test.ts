@@ -71,8 +71,8 @@ describe("tap_action and hold_action on a thing", () => {
 describe("the card's own actions", () => {
   it("need an entity where they act on one", async () => {
     const m = await mount(tabOf([]), {});
-    const device = vi.spyOn(m.card, "_openDevice");
-    const page = vi.spyOn(m.card, "_devicePage");
+    const device = vi.spyOn(m.card.device, "open");
+    const page = vi.spyOn(m.card.device, "page");
     for (const action of ["device", "device-page", "turn-on"] as const)
       m.card._runAction(m.card, undefined, {}, { action }, "tap");
     expect(device).not.toHaveBeenCalled();

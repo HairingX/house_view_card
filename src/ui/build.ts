@@ -45,7 +45,7 @@ function buildItem(card: HouseView, it: Item, own: Own, room: boolean): void {
       card._buildEntity(it, own);
       break;
     case "waste":
-      if (!room) card._buildWaste(it, own);
+      if (!room) card.waste.build(it, own);
       break;
     case "appliance":
       card._buildApp(it, own);
@@ -202,7 +202,7 @@ const methods: Pick<
     this._motEls = [];
     this.cameras.tiles = [];
     this._ents = [];
-    this._wastes = [];
+    this.waste.chips = [];
     this._apps = [];
     this._evs = [];
     this._pinTabs = new Set();

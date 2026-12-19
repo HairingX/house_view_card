@@ -47,7 +47,7 @@ async function open(
   give: (s: Readonly<Record<string, StateSpec>>) => void;
 }> {
   const m = await mountRooms(CONFIG, { ...STATES, ...MEDIA, ...states });
-  m.card._mediaSheet(sheet);
+  m.card.media.open(sheet);
   const body = m.card._sheetEl?.querySelector<HTMLElement>(".body");
   if (!body) throw new Error("no window");
   return {
@@ -96,8 +96,8 @@ afterEach(() => {
 describe("the media window", () => {
   it("opens only for a receiver", async () => {
     const { card } = await mountRooms();
-    card._mediaSheet(undefined);
-    card._mediaSheet({ tv: "media_player.tv" });
+    card.media.open(undefined);
+    card.media.open({ tv: "media_player.tv" });
     expect(card._sheetEl).toBeNull();
   });
 
@@ -139,7 +139,7 @@ describe("the media window", () => {
     const kitchen = named.card._rooms?.find((r) => r.id === "kitchen");
     if (!kitchen) throw new Error("no kitchen");
     named.card._openRoom(kitchen, true);
-    named.card._mediaSheet({ receiver: "media_player.receiver" });
+    named.card.media.open({ receiver: "media_player.receiver" });
     expect(named.card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Kitchen");
     document.body.textContent = "";
     const bare = await open(
@@ -159,7 +159,7 @@ describe("the media window, drawn into a body without a heading", () => {
     const { card } = await mountRooms(CONFIG, { ...STATES, ...MEDIA });
     const body = document.createElement("div");
     vi.spyOn(card, "_sheet").mockReturnValue(body);
-    card._mediaSheet(SHEET);
+    card.media.open(SHEET);
     expect(inputs(body).map((b) => b.textContent)).toEqual(["TV", "Radio", "Stream", "HDMI 4"]);
   });
 });

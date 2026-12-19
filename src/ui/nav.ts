@@ -139,13 +139,13 @@ const methods: Methods & ThisType<HouseView> = {
       return;
     }
     if (t === "device" && this._hass?.states[a]) {
-      this._openDevice(a);
+      this.device.open(a);
       return;
     }
     if (t === "history" && this._hass?.states[a]) {
       const it = this._itemOf(a);
       if (it?.history) void this._openHistory(a, it, it.tap_action?.action === "turn-on");
-      else this._openDevice(a);
+      else this.device.open(a);
       return;
     }
     if (t === "motion") {

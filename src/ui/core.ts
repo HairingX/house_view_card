@@ -27,6 +27,7 @@ const methods: Pick<
   | "_fmt"
   | "_pref"
   | "_svc"
+  | "_moreInfo"
   | "_dayFactor"
   | "_applyBg"
   | "_render"
@@ -133,6 +134,15 @@ const methods: Pick<
     void this._hass?.callService(domain, service, data);
   },
 
+  _moreInfo(entityId) {
+    // Home Assistant's own dialog: no window of the card's is opened from it.
+    this._drillFrom = null;
+    if (entityId)
+      this.dispatchEvent(
+        new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),
+      );
+  },
+
   _dayFactor() {
     return this._hass ? dayFactor(this._hass, this._config.background) : 1;
   },
@@ -231,7 +241,7 @@ const methods: Pick<
     if (this._roomOpen) this._renderRoomPanel();
     this._renderCovers();
     if (this._tabHas("motion")) this._renderMotion();
-    this._renderWaste();
+    this.waste.render();
     this.cameras.render();
     for (const v of this.cameras.views) if (v.hass !== undefined) v.hass = h;
     this._drawApps();

@@ -61,8 +61,9 @@ Object.assign(HouseView.prototype, methods);
 
 So every area calls every other through the house, and each call is checked against the one
 declaration. An area made a part of its own is instead a class the house holds, with its own state and
-members, as `cameras` (`Cameras` in `src/ui/cameras.ts`); a call to it is checked against the class
-itself. `src/index.ts` imports every area, then defines both elements.
+members, as `cameras` (`Cameras` in `src/ui/cameras.ts`), `waste` (`Waste` in `src/ui/waste.ts`),
+`media` (`Media` in `src/ui/media.ts`) and `device` (`Device` in `src/ui/device.ts`); a call to it is
+checked against the class itself. `src/index.ts` imports every area, then defines both elements.
 
 The house is a lit `ReactiveElement` and draws in its own shadow root as Home Assistant's state arrives.
 What it does only while it is on the page - listening to the window, ticking, watching its size, playing

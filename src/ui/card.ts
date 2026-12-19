@@ -14,6 +14,9 @@ import { ReactiveElement, type ReactiveController } from "lit";
 import type { Hass, HassEntity } from "../core/hass.ts";
 import { Listener } from "./controllers.ts";
 import { Cameras } from "./cameras.ts";
+import { Device } from "./device.ts";
+import { Media } from "./media.ts";
+import { Waste } from "./waste.ts";
 import type { Point, Yaml } from "../core/values.ts";
 import type {
   ApplianceItem,
@@ -25,7 +28,6 @@ import type {
   Item,
   LightItem,
   MotionItem,
-  WasteItem,
 } from "../config/card.ts";
 import type { IconName } from "../config/icons.ts";
 import type { WindowConfig } from "../config/windows.ts";
@@ -53,7 +55,6 @@ import type {
   StateIcon,
   TabElement,
   UiPad,
-  WasteMarker,
   Warning,
 } from "./types.ts";
 import type * as Windows from "./windows.ts";
@@ -62,7 +63,6 @@ import type { HeatHistory } from "./heat.ts";
 import type { TapLog } from "./tap-log.ts";
 import type { ScreenFit } from "./fit.ts";
 import type * as Ev from "./ev/types.ts";
-import type * as Wastes from "../model/waste.ts";
 import type * as Rooms from "../model/rooms.ts";
 import type { CarOps } from "../model/car.ts";
 import type { CropBounds } from "../model/crop.ts";
@@ -111,7 +111,6 @@ export class HouseView extends ReactiveElement {
   declare _fmt: (id: string | null | undefined, blank?: string) => string;
   declare _svc: (domain: string, service: string, data?: Yaml) => void;
   declare _moreInfo: (entityId: string | null | undefined) => void;
-  declare _devicePage: (entityId: string) => void;
   declare _pref: (key: string, value?: string) => string | null | undefined;
 
   constructor() {
@@ -241,7 +240,6 @@ export class HouseView extends ReactiveElement {
   _climates: ClimateMarker[] = [];
   _apps: AppMarker[] = [];
   _motEls: MotionMarker[] = [];
-  _wastes: WasteMarker[] = [];
   _devUseFor: unknown;
   _devUse = new Map<string, number>();
   declare _buildLight: (it: LightItem, own: Own) => void;
@@ -272,16 +270,6 @@ export class HouseView extends ReactiveElement {
   declare _sinceOf: (ids: readonly string[]) => string;
   declare _itemOf: (entityId: string) => Item | undefined;
 
-  // ---------- the bins (waste.ts) ----------
-  declare _buildWaste: (it: WasteItem, own: Own) => void;
-  declare _ymd: (d: Date) => string;
-  declare _wasteBins: (it: WasteItem) => Wastes.BinState[];
-  declare _markBin: (b: Wastes.BinState, out: boolean) => void;
-  declare _wasteState: (it: WasteItem) => Wastes.WasteState;
-  declare _binIcon: (host: HTMLElement, b: Wastes.BinState, chip?: boolean) => void;
-  declare _renderWaste: () => void;
-  declare _wasteSheet: (it: WasteItem) => void;
-
   // ---------- windows of the card's own (sheets.ts) ----------
   _sheetEl: HTMLElement | null = null;
   _sheetKey: string | null = null;
@@ -302,9 +290,7 @@ export class HouseView extends ReactiveElement {
   declare _motionWindow: (mo: MotionItem) => WindowConfig;
   declare _openMotion: (mo: MotionItem) => Promise<void>;
   declare _openClimate: (it: ClimateItem, tab?: string) => Promise<void>;
-  declare _openDevice: (entityId: string, opts?: { readOnly?: boolean }) => void;
   declare _openHistory: (entityId: string, it: Partial<Item>, readOnly: boolean) => Promise<void>;
-  declare _mediaSheet: (m: Yaml | undefined) => void;
 
   // ---------- where one is: the address (nav.ts) ----------
   _navQ = false;
@@ -461,6 +447,18 @@ export class HouseView extends ReactiveElement {
   /** The house's cameras. */
   readonly cameras = new Cameras(this);
 
+  // ---------- the bins (waste.ts) ----------
+  /** The house's bins. */
+  readonly waste = new Waste(this);
+
+  // ---------- the TV and the receiver (media.ts) ----------
+  /** The window of a room's TV and receiver. */
+  readonly media = new Media(this);
+
+  // ---------- a device's window (device.ts) ----------
+  /** The window of a device's values. */
+  readonly device = new Device(this);
+
   // ---------- the charger and the cars (ev/*.ts) ----------
   _evs: EvMarker[] = [];
   /** The car the plan is for, as chosen in the window. */
@@ -534,7 +532,7 @@ export class HouseView extends ReactiveElement {
   declare _carImage: (c: Yaml) => string | null;
   declare _evCarPane: (pane: HTMLElement, c: Yaml, i: number) => Ev.Redraw;
 
-  // ---------- the bins and the Music link, the tap log, the heating history ----------
+  // ---------- the Music link, the tap log, the heating history ----------
   _mlink: (HTMLButtonElement & { _k?: string }) | undefined;
   _muMem: MusicMemory = {};
   _tapLog: TapLog | undefined;

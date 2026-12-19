@@ -49,6 +49,6 @@ describe("the flat example in the docs", () => {
     expect(card._built).toBe(true);
     expect(card._config.tabs.map((t) => t.id)).toEqual(["home", "lights", "covers"]);
     expect(card._cfgIssues).toEqual([]);
-    expect(card._ents.length).toBeGreaterThan(0);
+    expect(card.markers.entities.length).toBeGreaterThan(0);
   });
 });

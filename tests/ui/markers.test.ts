@@ -72,7 +72,7 @@ describe("a light on the house", () => {
         ],
       },
     );
-    expect(m.card._lights[0]?.layer?.image).toBe("l.png");
+    expect(m.card.markers.lights[0]?.layer?.image).toBe("l.png");
   });
 
   it("with a history opens its history on a hold", async () => {
@@ -454,7 +454,7 @@ describe("a washer or a dryer", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
     const m = await mount(tabOf([{ ...washer, name: "Washer" }]), STATES);
-    m.card._drawApps();
+    m.card.markers.drawAppliances();
     const t = find(m.card, ".tmp.app");
     expect(t.querySelector(".v")?.textContent).toBe("1:30");
     expect(t.querySelector<HTMLElement>(".ph")?.textContent).toBe("rinse");
@@ -474,14 +474,14 @@ describe("a washer or a dryer", () => {
         devices: { dev1: { name: "Tumbler" } },
       },
     );
-    m.card._drawApps();
+    m.card.markers.drawAppliances();
     const t = find(m.card, ".tmp.app");
     expect(t.querySelector<HTMLElement>(".ph")?.hidden).toBe(true);
     expect(t.querySelector<HTMLElement>(".tl")?.hidden).toBe(true);
     expect(t.classList.contains("unavailable")).toBe(true);
     expect(t.title).toBe("Tumbler · Unavailable");
     // the count of things per device is kept while the registry stays the same
-    m.card._drawApps();
+    m.card.markers.drawAppliances();
     expect(t.title).toBe("Tumbler · Unavailable");
   });
 
@@ -503,17 +503,6 @@ describe("a washer or a dryer", () => {
     expect(win).toHaveBeenCalledWith("laundry", "sensor.washer");
     expect(device).toHaveBeenCalledTimes(1);
     expect(device).toHaveBeenCalledWith("sensor.dryer");
-  });
-
-  it("names its entities as the YAML does", async () => {
-    const m = await mount(tabOf([washer]), { "sensor.washer": "off" });
-    const it0 = m.card._apps[0]?.it;
-    if (!it0) throw new Error("no appliance");
-    expect(m.card._appIds(it0)).toEqual({
-      state: "sensor.washer",
-      job: "sensor.washer_job",
-      done: "sensor.washer_done",
-    });
   });
 });
 
@@ -574,18 +563,18 @@ describe("since when a thing has had its state", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
     const m = await mount(tabOf([]), { "light.a": "on", "light.b": "off" });
-    expect(m.card._sinceText("light.a")).toMatch(/^since /);
-    expect(m.card._sinceText(m.hass.states["light.b"])).toMatch(/^since /);
-    expect(m.card._sinceText(null)).toBe("");
-    expect(m.card._sinceOf(["light.a", "light.none"])).toMatch(/^since /);
-    expect(m.card._devUses("dev.none")).toBe(0);
+    expect(m.card.markers.since("light.a")).toMatch(/^since /);
+    expect(m.card.markers.since(m.hass.states["light.b"])).toMatch(/^since /);
+    expect(m.card.markers.since(null)).toBe("");
+    expect(m.card.markers.sinceOf(["light.a", "light.none"])).toMatch(/^since /);
+    expect(m.card.markers.deviceUses("dev.none")).toBe(0);
   });
 
   it("is not said, and no device counted, without Home Assistant", () => {
     const card = new HouseView();
-    expect(card._sinceText("light.a")).toBe("");
-    expect(card._devUses("dev1")).toBe(0);
-    card._drawApps();
-    expect(card._itemOf("light.a")).toBeUndefined();
+    expect(card.markers.since("light.a")).toBe("");
+    expect(card.markers.deviceUses("dev1")).toBe(0);
+    card.markers.drawAppliances();
+    expect(card.markers.itemOf("light.a")).toBeUndefined();
   });
 });

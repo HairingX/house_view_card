@@ -7,9 +7,17 @@
 
 import { html, nothing } from "lit";
 import { isYaml, or } from "../core/values.ts";
-import type { Item } from "../config/card.ts";
+import type {
+  ApplianceItem,
+  ClimateItem,
+  EntityItem,
+  Item,
+  LightItem,
+  MotionItem,
+} from "../config/card.ts";
+import type { ActionConfig } from "../config/actions.ts";
+import type { HassEntity } from "../core/hass.ts";
 import {
-  appIds,
   applianceView,
   deviceUses,
   itemName,
@@ -18,8 +26,16 @@ import {
   sinceText,
   toggleService,
 } from "../model/markers.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
+import type {
+  AppMarker,
+  ClimateMarker,
+  EntityMarker,
+  LightMarker,
+  MotionMarker,
+  Own,
+} from "./types.ts";
 
 const TARGET = html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg>`;
 const DROP = html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11"/></svg>`;
@@ -48,57 +64,67 @@ function onEnter(el: HTMLElement, action: () => void): void {
   });
 }
 
-const methods: Pick<
-  HouseView,
-  | "_buildLight"
-  | "_buildEntity"
-  | "_buildClimate"
-  | "_buildApp"
-  | "_appIds"
-  | "_drawApps"
-  | "_buildMot"
-  | "_bindTap"
-  | "_runAction"
-  | "_toggle"
-  | "_itemName"
-  | "_devUses"
-  | "_sinceText"
-  | "_sinceOf"
-  | "_itemOf"
-> &
-  ThisType<HouseView> = {
-  _buildLight(it, own) {
+/**
+ * The house's markers: lights, entities, climates, washers and dryers and motion sensors, what a
+ * tap and a hold on one does, and how a thing is named.
+ */
+export class Markers {
+  readonly #house: HouseView;
+  /** Every light's marker, as built. */
+  lights: LightMarker[] = [];
+  /** Every entity's marker, as built. */
+  entities: EntityMarker[] = [];
+  /** Every climate's marker, as built. */
+  climates: ClimateMarker[] = [];
+  /** Every washer's and dryer's marker, as built. */
+  appliances: AppMarker[] = [];
+  /** Every motion sensor's marker, as built. */
+  motions: MotionMarker[] = [];
+  #usesFor: unknown;
+  #uses = new Map<string, number>();
+
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** Builds a light's marker. */
+  buildLight(it: LightItem, own: Own): void {
+    const h = this.#house;
     const b = own(document.createElement("button"));
     b.className += " ico";
     b.type = "button";
-    this._at(b, it.at, it.compact_at);
-    const si = this._iconEl(b, it.icon, "ceiling");
-    this._bindTap(b, it.entity ?? "", it);
-    this._world.appendChild(b);
-    this._lights.push({ it, b, si, layer: this._m.lights.find((l) => l.entity === it.entity) });
-  },
+    h._at(b, it.at, it.compact_at);
+    const si = h._iconEl(b, it.icon, "ceiling");
+    this.bindTap(b, it.entity ?? "", it);
+    h._world.appendChild(b);
+    this.lights.push({ it, b, si, layer: h._m.lights.find((l) => l.entity === it.entity) });
+  }
 
-  _buildEntity(it, own) {
+  /** Builds an entity's marker: its icon, its state, or both. */
+  buildEntity(it: EntityItem, own: Own): void {
+    const h = this.#house;
     const b = own(document.createElement("button"));
     b.className += " ent";
     b.type = "button";
-    this._at(b, it.at, it.compact_at);
+    h._at(b, it.at, it.compact_at);
     const disp = typeof it.display === "string" && it.display ? it.display : "icon";
     b.classList.add("d-" + disp);
-    const si = disp !== "state" ? this._iconEl(b, it.icon, "lamp") : null;
+    const si = disp !== "state" ? h._iconEl(b, it.icon, "lamp") : null;
     const lb = part("span", "st");
     if (disp !== "icon") b.appendChild(lb);
-    this._bindTap(b, it.entity ?? "", it);
-    this._world.appendChild(b);
-    this._ents.push({ it, b, si, lb });
-  },
+    this.bindTap(b, it.entity ?? "", it);
+    h._world.appendChild(b);
+    this.entities.push({ it, b, si, lb });
+  }
 
-  _buildClimate(it, own) {
+  /** Builds a room's climate marker: its temperature, and the target, humidity, floor and CO2 it has. */
+  buildClimate(it: ClimateItem, own: Own): void {
+    const h = this.#house;
     const t = own(document.createElement("div"));
     t.className += " tmp";
     t.setAttribute("role", "button");
     t.tabIndex = 0;
-    this._at(t, it.at, it.compact_at);
+    h._at(t, it.at, it.compact_at);
     const v = part("span", "v", "–");
     const tg = it.climate.length ? part("b", "tg", "–") : null;
     const hu = it.humidity.length ? part("b", "hu", "–") : null;
@@ -112,45 +138,44 @@ const methods: Pick<
     // a tap: its window, unless tap_action says otherwise
     const open = (): void => {
       if (it.tap_action)
-        this._runAction(t, or(it.climate[0], it.temperature[0]), it, it.tap_action, "tap");
-      else void this._openClimate(it);
+        this.run(t, or(it.climate[0], it.temperature[0]), it, it.tap_action, "tap");
+      else void h._openClimate(it);
     };
     t.addEventListener("click", open);
     onEnter(t, open);
-    this._world.appendChild(t);
-    this._climates.push({ it, t, v, tg, hu, fo, co });
-  },
+    h._world.appendChild(t);
+    this.climates.push({ it, t, v, tg, hu, fo, co });
+  }
 
-  _buildApp(it, own) {
+  /** Builds a washer's or a dryer's marker, which opens its window. */
+  buildAppliance(it: ApplianceItem, own: Own): void {
+    const h = this.#house;
     const t = own(document.createElement("div"));
     t.className += " tmp app";
     t.setAttribute("role", "button");
     t.tabIndex = 0;
-    this._at(t, it.at, it.compact_at);
+    h._at(t, it.at, it.compact_at);
     const ai = part("span", "ai");
     const v = part("span", "v", "–");
     const ph = part("span", "ph");
     const tl = part("span", "tl");
     paint(t, html`<div class="main">${ai}${v}</div><div class="sub">${ph}${tl}</div>`);
-    this._icon(ai, or(it.icon, this._ic(it.kind === "dryer" ? "dryer" : "washer")));
+    h._icon(ai, or(it.icon, h._ic(it.kind === "dryer" ? "dryer" : "washer")));
     const open = (): void => {
-      if (it.window) void this._openWindow(it.window, it.entity);
-      else this.device.open(it.entity);
+      if (it.window) void h._openWindow(it.window, it.entity);
+      else h.device.open(it.entity);
     };
     t.addEventListener("click", open);
     onEnter(t, open);
-    this._world.appendChild(t);
-    this._apps.push({ it, t, v, ph, tl });
-  },
+    h._world.appendChild(t);
+    this.appliances.push({ it, t, v, ph, tl });
+  }
 
-  _appIds(it) {
-    return appIds(it);
-  },
-
-  _drawApps() {
-    const h = this._hass;
+  /** Draws every washer's and dryer's marker as Home Assistant has them now. */
+  drawAppliances(): void {
+    const h = this.#house._hass;
     if (!h) return;
-    for (const { it, t, v, ph, tl } of this._apps) {
+    for (const { it, t, v, ph, tl } of this.appliances) {
       const now = applianceView(it, h, Date.now());
       v.textContent = now.value;
       ph.textContent = now.phase;
@@ -160,36 +185,43 @@ const methods: Pick<
       t.classList.toggle("running", now.running);
       t.classList.toggle("done", now.done);
       t.classList.toggle("unavailable", now.down);
-      t.title = [or(it.name, this._itemName(it)), v.textContent, ph.textContent]
+      t.title = [or(it.name, this.name(it)), v.textContent, ph.textContent]
         .filter(Boolean)
         .join(" · ");
     }
-  },
+  }
 
-  _buildMot(mo, own) {
+  /** Builds a motion sensor's marker. */
+  buildMotion(mo: MotionItem, own: Own): void {
+    const h = this.#house;
     const el = own(document.createElement("div"));
     el.className += " mot";
-    this._at(el, mo.at, mo.compact_at);
+    h._at(el, mo.at, mo.compact_at);
     const t = part("span", "t");
     paint(el, html`<div class="d"></div>${t}`);
     const id = motionId(mo);
     // a tap: its window; a hold: Home Assistant's dialog; unless tap_action or hold_action say otherwise
-    this._hold(
+    h._hold(
       el,
       () => {
-        if (mo.tap_action) this._runAction(el, id, mo, mo.tap_action, "tap");
-        else void this._openMotion(mo);
+        if (mo.tap_action) this.run(el, id, mo, mo.tap_action, "tap");
+        else void h._openMotion(mo);
       },
       () => {
-        if (mo.hold_action) this._runAction(el, id, mo, mo.hold_action, "hold");
-        else this._moreInfo(id);
+        if (mo.hold_action) this.run(el, id, mo, mo.hold_action, "hold");
+        else h._moreInfo(id);
       },
     );
-    this._world.appendChild(el);
-    this._motEls.push({ mo, el, t });
-  },
+    h._world.appendChild(el);
+    this.motions.push({ mo, el, t });
+  }
 
-  _bindTap(el, entityId, it = {}) {
+  /**
+   * Makes an element do what an item's tap and hold say: by default a tap toggles the entity and
+   * a hold opens it.
+   */
+  bindTap(el: HTMLElement, entityId: string, it: Partial<Item> = {}): void {
+    const h = this.#house;
     const tapAction = it.tap_action;
     const holdAction = it.hold_action;
     if (tapAction?.action === "none" && !holdAction) {
@@ -202,18 +234,18 @@ const methods: Pick<
     if (tapAction?.action === "turn-on") {
       // Nothing here may turn it off, so never Home Assistant's own dialog.
       const look = (): void => {
-        if (it.window) void this._openWindow(it.window, entityId);
-        else if (it.history) void this._openHistory(entityId, it, true);
-        else this.device.open(entityId, { readOnly: true });
+        if (it.window) void h._openWindow(it.window, entityId);
+        else if (it.history) void h._openHistory(entityId, it, true);
+        else h.device.open(entityId, { readOnly: true });
       };
       const go = (): void => {
-        const st = this._hass?.states[entityId];
+        const st = h._hass?.states[entityId];
         if (st?.state === "off") {
-          this._svc("homeassistant", "turn_on", { entity_id: entityId });
-          this._ok(el);
+          h._svc("homeassistant", "turn_on", { entity_id: entityId });
+          h._ok(el);
         } else if (st) look();
       };
-      this._hold(el, go, look);
+      h._hold(el, go, look);
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -227,13 +259,13 @@ const methods: Pick<
     let down = false;
     // Read when used, as what a marker does can be changed while it is shown.
     const tap = (): void => {
-      if (it.tap_action) this._runAction(el, entityId, it, it.tap_action, "tap");
-      else this._toggle(entityId);
+      if (it.tap_action) this.run(el, entityId, it, it.tap_action, "tap");
+      else this.toggle(entityId);
     };
     const hold = (): void => {
-      if (it.hold_action) this._runAction(el, entityId, it, it.hold_action, "hold");
-      else if (it.history) void this._openHistory(entityId, it, false);
-      else this._moreInfo(entityId);
+      if (it.hold_action) this.run(el, entityId, it, it.hold_action, "hold");
+      else if (it.history) void h._openHistory(entityId, it, false);
+      else h._moreInfo(entityId);
     };
     el.addEventListener("pointerdown", () => {
       down = true;
@@ -266,34 +298,42 @@ const methods: Pick<
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();
     });
-  },
+  }
 
-  _runAction(el, entityId, it, action, kind) {
+  /** Carries out a tap's or a hold's action: the card's own here, Home Assistant's by Home Assistant. */
+  run(
+    el: HTMLElement,
+    entityId: string | undefined,
+    it: Partial<Item>,
+    action: ActionConfig,
+    kind: "tap" | "hold",
+  ): void {
+    const h = this.#house;
     switch (action.action) {
       case "none":
         return;
       case "more-info":
-        this._moreInfo(typeof action.entity === "string" ? action.entity : entityId);
+        h._moreInfo(typeof action.entity === "string" ? action.entity : entityId);
         return;
       case "device-page":
-        if (entityId) this.device.page(entityId);
+        if (entityId) h.device.page(entityId);
         return;
       case "device":
         if (!entityId) return;
-        if (it.history) void this._openHistory(entityId, it, false);
-        else this.device.open(entityId);
+        if (it.history) void h._openHistory(entityId, it, false);
+        else h.device.open(entityId);
         return;
       case "window":
-        void this._openWindow(String(it.window), entityId);
+        void h._openWindow(String(it.window), entityId);
         return;
       case "media": {
-        const media = this._config.rooms.find((r) => r.id === it._room)?.media;
-        this.media.open(isYaml(media) ? media : undefined);
+        const media = h._config.rooms.find((r) => r.id === it._room)?.media;
+        h.media.open(isYaml(media) ? media : undefined);
         return;
       }
       case "turn-on":
-        if (entityId && this._hass?.states[entityId]?.state === "off")
-          this._svc("homeassistant", "turn_on", { entity_id: entityId });
+        if (entityId && h._hass?.states[entityId]?.state === "off")
+          h._svc("homeassistant", "turn_on", { entity_id: entityId });
         return;
       default:
         // Home Assistant's own actions are carried out by Home Assistant, as on its own cards.
@@ -305,39 +345,48 @@ const methods: Pick<
           }),
         );
     }
-  },
+  }
 
-  _toggle(id) {
-    const s = toggleService(id, this._hass);
-    if (s) this._svc(s.domain, s.service, { entity_id: id });
-    else this._moreInfo(id);
-  },
+  /** Switches an entity that can be switched, and opens Home Assistant's dialog of any other. */
+  toggle(id: string): void {
+    const h = this.#house;
+    const s = toggleService(id, h._hass);
+    if (s) h._svc(s.domain, s.service, { entity_id: id });
+    else h._moreInfo(id);
+  }
 
-  _itemName(it: Item) {
-    return itemName(it, this._hass, (d) => this._devUses(d));
-  },
+  /** A thing's name: its own, else its room's area for a climate, else its device's or its entity's. */
+  name(it: Item): string {
+    return itemName(it, this.#house._hass, (d) => this.deviceUses(d));
+  }
 
-  _devUses(dev) {
-    const h = this._hass;
-    if (!h) return 0;
-    if (this._devUseFor !== h.entities) {
-      this._devUseFor = h.entities;
-      this._devUse = deviceUses(this._config.tabs, h);
+  /** How many things on the plan use a device. */
+  deviceUses(dev: string): number {
+    const h = this.#house;
+    const hass = h._hass;
+    if (!hass) return 0;
+    // Counted again only when Home Assistant's registry of entities changes.
+    if (this.#usesFor !== hass.entities) {
+      this.#usesFor = hass.entities;
+      this.#uses = deviceUses(h._config.tabs, hass);
     }
-    return this._devUse.get(dev) ?? 0;
-  },
+    return this.#uses.get(dev) ?? 0;
+  }
 
-  _sinceText(s) {
-    const st = typeof s === "string" ? this._hass?.states[s] : (s ?? undefined);
-    return sinceText(st, this._hass?.locale, Date.now());
-  },
+  /** How long an entity, or an entity's id, has been in its state, in words. */
+  since(s: HassEntity | string | null | undefined): string {
+    const hass = this.#house._hass;
+    const st = typeof s === "string" ? hass?.states[s] : (s ?? undefined);
+    return sinceText(st, hass?.locale, Date.now());
+  }
 
-  _sinceOf(ids) {
-    return this._sinceText(latestOf(ids, this._hass));
-  },
+  /** How long the entity of a list that changed last has been in its state, in words. */
+  sinceOf(ids: readonly string[]): string {
+    return this.since(latestOf(ids, this.#house._hass));
+  }
 
-  _itemOf(entityId) {
-    return this._els.find(({ el }) => el._hv?.entity === entityId)?.el._hv;
-  },
-};
-Object.assign(HouseView.prototype, methods);
+  /** The item of the marker shown for an entity, if any. */
+  itemOf(entityId: string): Item | undefined {
+    return this.#house._els.find(({ el }) => el._hv?.entity === entityId)?.el._hv;
+  }
+}

@@ -85,8 +85,8 @@ const methods: Pick<
       icon: (name) => this._ic(name),
       wasteState: (it) => this.waste.state(it),
       seasonal: (id) => this.rooms.seasonal(id),
-      devUses: (dev) => this._devUses(dev),
-      itemName: (it) => this._itemName(it),
+      devUses: (dev) => this.markers.deviceUses(dev),
+      itemName: (it) => this.markers.name(it),
       since: this._since,
       due: this._wDue ?? [],
     });
@@ -117,7 +117,7 @@ const methods: Pick<
     const id = w.id;
     const dev = id ? this._hass?.entities?.[id]?.device_id : undefined;
     if (w.tap_action) {
-      this._runAction(this, id, w.window ? { window: w.window } : {}, w.tap_action, "tap");
+      this.markers.run(this, id, w.window ? { window: w.window } : {}, w.tap_action, "tap");
       return;
     }
     if (w.window) {
@@ -339,13 +339,13 @@ const methods: Pick<
     const hass = this._hass;
     if (!hass) return;
     const now = Date.now();
-    for (const { mo, el, t } of this._motEls) {
+    for (const { mo, el, t } of this.markers.motions) {
       const s = motionState(mo, hass, now);
       el.classList.toggle("occ", s.occ);
       el.classList.toggle("mov", s.mov);
       el.classList.toggle("unavailable", s.unavailable);
       if (t.textContent !== s.text) t.textContent = s.text;
-      el.title = this._itemName(mo);
+      el.title = this.markers.name(mo);
     }
   },
 };

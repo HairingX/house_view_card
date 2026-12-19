@@ -114,7 +114,7 @@ export class Waste {
   /** Opens the window of the bins, where each can be marked out. */
   open(it: WasteItem): void {
     const h = this.#house;
-    const body = h._sheet(or(h._itemName(it), "Bins"));
+    const body = h._sheet(or(h.markers.name(it), "Bins"));
     const g = document.createElement("div");
     g.className = "bins";
     body.appendChild(g);

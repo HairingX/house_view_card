@@ -189,7 +189,7 @@ export class RoomPanel {
         const b = button(nm(id));
         b.addEventListener("click", () => {
           h._ok(b);
-          h._toggle(id);
+          h.markers.toggle(id);
         });
         g.appendChild(b);
         return b;
@@ -246,7 +246,7 @@ export class RoomPanel {
             const b = button(nm(id));
             b.addEventListener("click", () => {
               house._ok(b);
-              house._toggle(id);
+              house.markers.toggle(id);
             });
             g.appendChild(b);
           }
@@ -268,7 +268,7 @@ export class RoomPanel {
           ib.type = "button";
           ib.className = "ri";
           const si = house._iconEl(ib, null, "lamp");
-          house._bindTap(ib, x.id);
+          house.markers.bindTap(ib, x.id);
           const tx = document.createElement("button");
           tx.type = "button";
           tx.className = "rt";

@@ -158,7 +158,7 @@ describe("the rooms hero", () => {
     const drill = vi.spyOn(w.card, "_drill").mockImplementation(() => undefined);
     const climate = vi.spyOn(w.card, "_openClimate").mockResolvedValue(undefined);
     const it = { climate: ["climate.x", "climate.a"] } as never;
-    w.card._climates = [{ it }] as never;
+    w.card.markers.climates = [{ it }] as never;
     w.all(".seroom")[0]?.click();
     expect(drill).toHaveBeenCalled();
     expect(climate).toHaveBeenCalledWith(it, "1");

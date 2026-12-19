@@ -25,6 +25,19 @@ import {
   type Opened,
   type StateEntry,
 } from "../fixtures/music.ts";
+import { selInfo, unitName } from "../../src/model/music-now.ts";
+import { snapshot } from "../../src/model/music-play.ts";
+import { act as actOn } from "../../src/ui/music/actions.ts";
+import { pend } from "../../src/ui/music/busy.ts";
+import { call, quiet, ws } from "../../src/ui/music/calls.ts";
+import { stopAll } from "../../src/ui/music/commands.ts";
+import { dialog, menu } from "../../src/ui/music/dialogs.ts";
+import { positions, sheetHtml } from "../../src/ui/music/now.ts";
+import { playHtml, stereoHint } from "../../src/ui/music/play.ts";
+import { queueHtml } from "../../src/ui/music/queue.ts";
+import { range, setGroupVolume } from "../../src/ui/music/speakers.ts";
+import { spAll, spHtml, spItem, spSel, spTop } from "../../src/ui/music/spotify.ts";
+import { joinRooms, markStarted, spGo, startFav, startStereo } from "../../src/ui/music/start.ts";
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-01-01T00:10:00Z") });
@@ -75,7 +88,7 @@ const boom = new Error("boom");
 
 /** Taps a control by its action, the way a tap on the page does, with its data. */
 function act(o: Opened, a: string, d: Record<string, string> = {}): void {
-  o.page._act(a, d);
+  actOn(o.page, a, d);
 }
 
 describe("controls that Home Assistant refuses", () => {
@@ -247,16 +260,16 @@ describe("a page that has no Home Assistant yet", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const page = new MusicPage(host, { music: o.page.cfg, idle: idleUi({}) });
-    page._act("pp", { g: KITCHEN });
-    page._stopAll();
-    page._positions();
+    actOn(page, "pp", { g: KITCHEN });
+    stopAll(page);
+    positions(page);
     page._tick();
-    page._started(KITCHEN, "x");
-    expect(await page._rooms()).toBeNull();
-    await page._startFav("Jazz FM");
-    expect(await page._call("media_player", "media_play", { entity_id: KITCHEN })).toBe(false);
-    expect(await page._quiet("media_player", "media_play", { entity_id: KITCHEN })).toBe(true);
-    await page._spAll(false);
+    markStarted(page, KITCHEN, "x");
+    expect(await joinRooms(page)).toBeNull();
+    await startFav(page, "Jazz FM");
+    expect(await call(page, "media_player", "media_play", { entity_id: KITCHEN })).toBe(false);
+    expect(await quiet(page, "media_player", "media_play", { entity_id: KITCHEN })).toBe(true);
+    await spAll(page, false);
     page.destroy();
     expect(page.busy?.size ?? 0).toBe(0);
   });
@@ -273,11 +286,11 @@ describe("what Home Assistant says when a call fails", () => {
   it("names a player Home Assistant has no name for by its id, and one with a name by it", async () => {
     const o = await openMusic(MUSIC, group());
     o.sim.fail.set("media_player.media_play", new Error("unavailable"));
-    await o.page._call("media_player", "media_play", { entity_id: "media_player.nobody" });
+    await call(o.page, "media_player", "media_play", { entity_id: "media_player.nobody" });
     expect(o.text("#snack span")).toBe(
       "Couldn't reach media_player.nobody. Check that it has power.",
     );
-    await o.page._call("media_player", "media_play", { entity_id: [HALL, KITCHEN, DEN] });
+    await call(o.page, "media_player", "media_play", { entity_id: [HALL, KITCHEN, DEN] });
     expect(o.text("#snack span")).toContain("Hall display");
   });
 
@@ -285,7 +298,7 @@ describe("what Home Assistant says when a call fails", () => {
     const music = { ...MUSIC, speakers: [{ entity: HALL, name: "Hall box" }] };
     const o = await openMusic(music, group());
     o.sim.fail.set("media_player.media_play", boom);
-    await o.page._call("media_player", "media_play", { entity_id: HALL });
+    await call(o.page, "media_player", "media_play", { entity_id: HALL });
     expect(o.text("#snack span")).toBe("Hall box: boom");
   });
 
@@ -312,11 +325,11 @@ describe("what Home Assistant says when a call fails", () => {
 describe("the dialogs", () => {
   it("answers no to a question when the scrim around it is tapped, and ignores a tap on nothing", async () => {
     const o = await openMusic(MUSIC, group());
-    const asked = o.page._dialog({ title: "Sure?", ok: "Yes" });
+    const asked = dialog(o.page, { title: "Sure?", ok: "Yes" });
     o.$("#scrim .dlg").click();
     o.$("#scrim").click();
     expect(await asked).toBe(false);
-    const again = o.page._dialog({ title: "Sure?", text: "Really", sub: "Kitchen", ok: "Yes" });
+    const again = dialog(o.page, { title: "Sure?", text: "Really", sub: "Kitchen", ok: "Yes" });
     o.$("#scrim").dispatchEvent(new MouseEvent("click"));
     expect(await again).toBe(false);
   });
@@ -324,14 +337,14 @@ describe("the dialogs", () => {
   it("answers no to a menu when the scrim around it is tapped, and the key of the option chosen", async () => {
     const o = await openMusic(MUSIC, group());
     const opts = [{ k: "a", i: "play", n: "A" }] as const;
-    const first = o.page._menu("Menu", "", opts);
+    const first = menu(o.page, "Menu", "", opts);
     o.$("#scrim .msheet").click();
     o.$("#scrim").click();
     expect(await first).toBeNull();
-    const second = o.page._menu("Menu", "Kitchen", opts);
+    const second = menu(o.page, "Menu", "Kitchen", opts);
     o.$('#scrim [data-r="a"]').click();
     expect(await second).toBe("a");
-    const third = o.page._menu("Menu", "", opts);
+    const third = menu(o.page, "Menu", "", opts);
     o.$('#scrim [data-r=""]').click();
     expect(await third).toBeNull();
   });
@@ -666,11 +679,11 @@ describe("a group of every room", () => {
       [KITCHEN]: ["playing", { friendly_name: "Kitchen", ...song("Fast Car"), ...gm0 }],
       [LOUNGE]: ["playing", { friendly_name: "Lounge", ...gm0 }],
     });
-    o.page._gvol(KITCHEN, 0.4);
+    setGroupVolume(o.page, KITCHEN, 0.4);
     await flush();
     expect(o.sim.of("media_player.volume_set").map((d) => d.volume_level)).toEqual([0.4, 0.4]);
     o.sim.calls = [];
-    o.page._gvol("media_player.gone", 0.4);
+    setGroupVolume(o.page, "media_player.gone", 0.4);
     expect(o.sim.calls).toEqual([]);
   });
 });
@@ -904,7 +917,7 @@ describe("a group that changes", () => {
   it("starts nothing when no room is chosen", async () => {
     const o = await openMusic(MUSIC, house());
     o.page.pl?.rooms.clear();
-    await o.page._startFav("Jazz FM");
+    await startFav(o.page, "Jazz FM");
     expect(o.sim.calls).toEqual([]);
     expect(o.page.busy?.has("fav:Jazz FM")).toBe(false);
   });
@@ -965,14 +978,14 @@ describe("what a clear leaves", () => {
 describe("taps on text in a dialog", () => {
   it("count as taps on the scrim around it", async () => {
     const o = await openMusic(MUSIC, group());
-    const asked = o.page._dialog({ title: "Sure?", ok: "Yes" });
+    const asked = dialog(o.page, { title: "Sure?", ok: "Yes" });
     o.$("#scrim h2").firstChild?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     o.$("#scrim").click();
     expect(await asked).toBe(false);
-    const menu = o.page._menu("Menu", "", [{ k: "a", i: "play", n: "A" }]);
+    const sheet = menu(o.page, "Menu", "", [{ k: "a", i: "play", n: "A" }]);
     o.$("#scrim h2").firstChild?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     o.$("#scrim").click();
-    expect(await menu).toBeNull();
+    expect(await sheet).toBeNull();
     await o.tap('#np [data-act="np"].npi');
     await o.tap('#sheet [data-act="sleep"]');
     o.$("#scrim h2").firstChild?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -1074,50 +1087,52 @@ describe("a page asked for what it has not got", () => {
     if (!md) throw new Error("no model");
     expect(_s).toBeTruthy();
     o.page.sel = "stereo";
-    expect(o.page._selInfo(md)).toBeNull();
-    expect(o.page._sheetHtml(md, "now", false)).toBe("");
+    expect(selInfo(md, o.page.sel, o.page.hass?.states, o.page.ctx)).toBeNull();
+    expect(sheetHtml(o.page, md, "now", false)).toBe("");
     o.page.sel = null;
-    expect(o.page._sheetHtml(md, "now", false)).toBe("");
+    expect(sheetHtml(o.page, md, "now", false)).toBe("");
     o.page.q = null;
-    expect(o.page._queueHtml(md, false)).toBe("");
-    expect(o.page._stereoState(md)).toBe("");
-    expect(o.page._gName("stereo")).toBe("the stereo");
-    expect(o.page._gName("media_player.gone")).toBe("the group");
+    expect(queueHtml(o.page, md, false)).toBe("");
+    expect(stereoHint(o.page, md)).toBe("");
+    expect(unitName(o.page.md, "stereo")).toBe("the stereo");
+    expect(unitName(o.page.md, "media_player.gone")).toBe("the group");
     const pl = o.page.pl;
     o.page.pl = null;
-    expect(o.page._playHtml(md, false)).toBe("");
-    expect(o.page._spTop()).toBeUndefined();
-    expect(o.page._spSel(undefined, 0)).toBeNull();
-    expect(o.page._spSel(undefined, 0, true)).toBeNull();
+    expect(playHtml(o.page, md, false)).toBe("");
+    expect(spTop(o.page)).toBeUndefined();
+    expect(spSel(o.page, undefined, 0)).toBeNull();
+    expect(spSel(o.page, undefined, 0, true)).toBeNull();
     o.page.pl = pl;
     o.page.pl?.path.push({ id: "x", type: "t", n: "X" });
-    expect(o.page._spSel(undefined, 0)).toBeNull();
+    expect(spSel(o.page, undefined, 0)).toBeNull();
     o.page.pl = null;
     const person = md.people[0];
     if (!person) throw new Error("no person");
-    await o.page._spGo(person, null, "replace", null);
-    expect(o.page._spHtml(md, person, true)).toStrictEqual(html``);
+    await spGo(o.page, person, null, "replace", null);
+    expect(spHtml(o.page, md, person, true)).toStrictEqual(html``);
     o.page.pl = pl;
-    o.page._started("stereo", "Thing");
+    markStarted(o.page, "stereo", "Thing");
     o.page.pl?.rooms.clear();
-    o.page._started(PORCH, "Other");
+    markStarted(o.page, PORCH, "Other");
     expect(localStorage.getItem("house-music:lastSel")).toBe(JSON.stringify(PORCH));
   });
 
   it("settles what it waits for when the wait can't be worked out", async () => {
     const o = await openMusic(MUSIC, house());
-    o.page._pend("odd", () => {
+    pend(o.page, "odd", () => {
       throw new Error("odd");
     });
     o.page.render(true);
     expect(o.page.busy?.has("odd")).toBe(false);
-    expect(o.page._snapG("media_player.gone").title).toBeUndefined();
+    expect(
+      snapshot(o.page.hass?.states, "media_player.gone", undefined, Date.now()).title,
+    ).toBeUndefined();
   });
 
   it("keeps what a quiet step could not do to itself", async () => {
     const o = await openMusic(MUSIC, house());
     o.sim.fail.set("media_player.shuffle_set", boom);
-    expect(await o.page._quiet("media_player", "shuffle_set", { entity_id: KITCHEN })).toBe(false);
+    expect(await quiet(o.page, "media_player", "shuffle_set", { entity_id: KITCHEN })).toBe(false);
   });
 
   it("moves a slider that is no longer on the page, and seeks the player it names", async () => {
@@ -1126,7 +1141,7 @@ describe("a page asked for what it has not got", () => {
     r.type = "range";
     r.dataset.seek = "media_player.gone";
     r.value = "10";
-    o.page._range(r, true);
+    range(o.page, r, true);
     await flush();
     expect(o.sim.of("media_player.media_seek")).toEqual([
       { entity_id: "media_player.gone", seek_position: 10 },
@@ -1138,7 +1153,7 @@ describe("a page asked for what it has not got", () => {
       before: (sim) => (sim.more = { connection: undefined as never }),
     });
     expect(o.page.fav.at).toBeGreaterThan(0);
-    await expect(o.page._ws({ type: "x" })).rejects.toThrow("no connection to Home Assistant");
+    await expect(ws(o.page, { type: "x" })).rejects.toThrow("no connection to Home Assistant");
   });
 });
 
@@ -1311,7 +1326,7 @@ describe("Spotify in Play music, in other cases", () => {
     const o = await openMusic(sonos, house());
     await folder(o, "current_user_top_tracks");
     o.page.pl?.rooms.clear();
-    await o.page._spItem(0);
+    await spItem(o.page, 0);
     expect(o.sim.calls).toEqual([]);
   });
 
@@ -1383,14 +1398,14 @@ describe("the stereo's start, in other cases", () => {
     o.sim.fail.set("media_player.turn_on", boom);
     o.sim.set(RECEIVER, "off");
     o.sim.push();
-    await o.page._startStereo(p, "spotify:track:a", null, "A song", "");
+    await startStereo(o.page, p, "spotify:track:a", null, "A song", "");
     expect(o.page.stTry?.phase).toBe("failed");
     o.sim.fail.clear();
     o.sim.set(RECEIVER, "on", { source: "Spotify" });
     o.sim.set(SP_ALEX, "idle", { source_list: ["Phone"] });
     o.sim.push();
     await flush();
-    await o.page._startStereo(p, null, null, null, "stcont");
+    await startStereo(o.page, p, null, null, null, "stcont");
     expect(o.page.stTry?.phase).toBe("failed");
   });
 
@@ -1403,7 +1418,7 @@ describe("the stereo's start, in other cases", () => {
     });
     const p = o.page.md?.people[0];
     if (!p) throw new Error("no person");
-    const run = o.page._startStereo(p, "spotify:track:a", null, "A song", "stcont");
+    const run = startStereo(o.page, p, "spotify:track:a", null, "A song", "stcont");
     await vi.advanceTimersByTimeAsync(1000);
     await run;
     expect(o.sim.of("media_player.play_media")[0]?.media_content_type).toBe("spotify://");

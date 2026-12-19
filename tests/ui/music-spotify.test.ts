@@ -18,6 +18,9 @@ import {
   type Opened,
   type StateEntry,
 } from "../fixtures/music.ts";
+import { spEntry } from "../../src/model/music-spotify.ts";
+import { loadSp, spAll, spItem, spMenu } from "../../src/ui/music/spotify.ts";
+import { qTarget, spQueue, startStereo } from "../../src/ui/music/start.ts";
 
 const HALL_MA = "media_player.hall_display_ma";
 
@@ -107,8 +110,8 @@ describe("Spotify in Play music", () => {
     });
     await folder(o);
     expect(o.sim.ws.at(-1)?.media_content_id).toBe("spotify://entry1/current_user_playlists");
-    expect(o.page._spEntry({ ...person(o, 1) })).toBe("entry2");
-    expect(o.page._spEntry({ ...person(o, 1), spotify: null })).toBeNull();
+    expect(spEntry(o.page.hass, { ...person(o, 1) })).toBe("entry2");
+    expect(spEntry(o.page.hass, { ...person(o, 1), spotify: null })).toBeNull();
   });
 
   it("says while it gets a folder, when it can't, and tries again", async () => {
@@ -298,14 +301,14 @@ describe("Spotify in Play music", () => {
   it("does nothing for an item that is gone", async () => {
     const o = await openMusic();
     await folder(o);
-    await o.page._spItem(9);
-    await o.page._spMenu(9);
+    await spItem(o.page, 9);
+    await spMenu(o.page, 9);
     expect(o.sim.calls).toEqual([]);
     if (o.page.pl) o.page.pl.person = "shared";
-    await o.page._spItem(0);
-    await o.page._spMenu(0);
-    await o.page._spAll(false);
-    await o.page._loadSp();
+    await spItem(o.page, 0);
+    await spMenu(o.page, 0);
+    await spAll(o.page, false);
+    await loadSp(o.page);
     expect(o.sim.calls).toEqual([]);
   });
 });
@@ -498,18 +501,19 @@ describe("the ⋯ menu of Spotify music", () => {
     const o = await openMusic(sonos, kitchenPlays());
     await folder(o);
     const p = person(o, 0);
-    await o.page._spQueue(p, null, "add");
-    await o.page._spQueue(p, { key: "x", title: "X", uris: [], type: "track" }, "add", null);
+    await spQueue(o.page, p, null, "add");
+    await spQueue(o.page, p, { key: "x", title: "X", uris: [], type: "track" }, "add", null);
     expect(o.sim.calls).toEqual([]);
     o.sim.fail.set("media_player.play_media", new Error("no"));
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    await o.page._spQueue(
+    await spQueue(
+      o.page,
       p,
       { key: "x", title: "X", uris: ["spotify:track:x"], type: "track" },
       "add",
     );
     expect(o.text("#snack span")).toBe("X: no");
-    expect(o.page._qTarget(undefined)).toBeNull();
+    expect(qTarget(o.page, undefined)).toBeNull();
   });
 });
 
@@ -645,7 +649,7 @@ describe("Spotify on the stereo", () => {
     expect(o.text("#music .state")).toContain("The stereo didn't start");
     o.page.stTry = null;
     o.page.md = undefined;
-    await o.page._startStereo(p, null, null, null, "");
+    await startStereo(o.page, p, null, null, null, "");
     expect(o.sim.calls).toEqual([]);
   });
 

@@ -20,6 +20,7 @@ import {
   song,
   type StateEntry,
 } from "../fixtures/music.ts";
+import { via } from "../../src/ui/music/through.ts";
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-01-01T00:10:00Z") });
@@ -319,7 +320,7 @@ describe("the page's life", () => {
       throw new Error("private window");
     });
     const { page, tap, text } = await openMusic(MUSIC, busy());
-    expect(page.via).toBe("assistant");
+    expect(via(page)).toBe("assistant");
     await tap(`#list [data-g="${PORCH}"]`);
     expect(text("#np .gc")).toBe("Jazz FM 101");
     expect(set).toHaveBeenCalled();

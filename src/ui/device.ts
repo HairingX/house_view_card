@@ -19,6 +19,7 @@ import {
   showsSince,
 } from "../model/device.ts";
 import { climateWindow, motionId, motionWindow } from "../model/markers.ts";
+import { readWindow } from "../config/windows.ts";
 import { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 import type { StateIcon } from "./types.ts";
@@ -48,18 +49,18 @@ const methods: Pick<
 > &
   ThisType<HouseView> = {
   async _openWindow(name, entityId, tab) {
-    const w = this._config.windows[name];
-    (await this._win()).openWindow(this, name, isYaml(w) ? w : undefined, entityId, {
+    const w = Object.hasOwn(this._config.windows, name) ? this._config.windows[name] : undefined;
+    (await this._win()).openWindow(this, name, w, entityId, {
       ...(tab === undefined ? {} : { tab }),
     });
   },
 
   _climateWindow(it) {
-    return climateWindow(it, this._hass, this._itemName(it));
+    return readWindow(climateWindow(it, this._hass, this._itemName(it)));
   },
 
   _motionWindow(mo) {
-    return motionWindow(mo, this._hass, this._itemName(mo));
+    return readWindow(motionWindow(mo, this._hass, this._itemName(mo)));
   },
 
   async _openMotion(mo) {
@@ -219,7 +220,7 @@ const methods: Pick<
     const shade = readOnly
       ? { entity: entityId, is: "off", label: "Off", color: "#ff8a7a59", list: true }
       : { entity: entityId, is: "on", label: "On" };
-    const w: Yaml = {
+    const w = readWindow({
       title: name,
       blocks: [
         ...(readOnly ? [] : [{ type: "switches", items: [{ entity: entityId, label: "On" }] }]),
@@ -232,7 +233,7 @@ const methods: Pick<
         },
         { type: "device", entity: entityId, read_only: readOnly },
       ],
-    };
+    });
     (await this._win()).openWindow(this, `history:${entityId}`, w, entityId, {
       key: () => `history:${entityId}`,
     });

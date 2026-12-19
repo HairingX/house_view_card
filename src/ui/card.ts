@@ -26,6 +26,7 @@ import type {
   WasteItem,
 } from "../config/card.ts";
 import type { IconName } from "../config/icons.ts";
+import type { WindowConfig } from "../config/windows.ts";
 import type { ActionConfig } from "../config/actions.ts";
 import type { LoadedHouse } from "./load.ts";
 import type {
@@ -307,8 +308,8 @@ export class HouseView extends HTMLElement {
   declare _closeSheet: () => void;
   declare _win: () => Promise<typeof Windows>;
   declare _openWindow: (name: string, entityId?: string | null, tab?: string) => Promise<void>;
-  declare _climateWindow: (it: ClimateItem) => Yaml;
-  declare _motionWindow: (mo: MotionItem) => Yaml;
+  declare _climateWindow: (it: ClimateItem) => WindowConfig;
+  declare _motionWindow: (mo: MotionItem) => WindowConfig;
   declare _openMotion: (mo: MotionItem) => Promise<void>;
   declare _openClimate: (it: ClimateItem, tab?: string) => Promise<void>;
   declare _openDevice: (entityId: string, opts?: { readOnly?: boolean }) => void;
@@ -521,7 +522,7 @@ export class HouseView extends HTMLElement {
   declare _dur: (min: number) => string;
   declare _evLight: () => Ev.Light;
   declare _drawEvs: () => void;
-  declare _evWindow: () => Yaml;
+  declare _evWindow: () => WindowConfig;
   declare _evSheet: (start: unknown) => Promise<void>;
   declare _evParts: () => Ev.EvParts;
   declare _priceSeries: (st: HassEntity | undefined) => Ev.PricePoint[];

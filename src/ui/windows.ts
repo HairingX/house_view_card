@@ -8,13 +8,21 @@
  */
 
 import { html, svg } from "lit";
-import { or, isYaml, list, yaml, type Yaml } from "../core/values.ts";
+import { or, list, type Yaml } from "../core/values.ts";
+import type {
+  Block,
+  Conditions,
+  Signal,
+  WindowConfig,
+  WindowPane,
+  WindowTab,
+} from "../config/windows.ts";
 import { signalBars, statusOf } from "../model/windows.ts";
 import { readAction } from "../config/actions.ts";
 import type { HouseView } from "./card.ts";
 import { add, nodes, paint } from "./lit.ts";
-import { BLOCKS } from "./windows/blocks.ts";
-import { HEROES } from "./windows/heroes.ts";
+import { drawBlock } from "./windows/blocks.ts";
+import { drawHero } from "./windows/heroes.ts";
 import {
   CHEV,
   fillPics,
@@ -34,14 +42,13 @@ import { warn } from "../core/log.ts";
 
 export type { Badge, Ctx, Draw, Part, Parts } from "./windows/kit.ts";
 
-const heroes: Record<string, Part> = { ...HEROES };
-const blocks: Record<string, Part> = { ...BLOCKS };
+const heroes: Record<string, Part> = {};
+const blocks: Record<string, Part> = {};
 const badges: Record<string, Badge> = {};
 
 /** A part by its name, never one of an object's own properties. */
-function partOf<T>(parts: Readonly<Record<string, T>>, name: unknown): T | undefined {
-  const k = text(name);
-  return Object.hasOwn(parts, k) ? parts[k] : undefined;
+function partOf<T>(parts: Readonly<Record<string, T>>, name: string): T | undefined {
+  return Object.hasOwn(parts, name) ? parts[name] : undefined;
 }
 
 /** Adds parts of the card's own to every window: heroes, blocks, and badges. */
@@ -65,7 +72,7 @@ export interface WindowOptions {
 function wrap(
   c: Ctx,
   host: HTMLElement,
-  cfg: Yaml,
+  cfg: { readonly visibility: Conditions },
   make: (el: HTMLElement) => Draw | null | undefined,
 ): Draw {
   const el = document.createElement("div");
@@ -83,13 +90,19 @@ function wrap(
   };
 }
 
-function block(c: Ctx, host: HTMLElement, b0: unknown, name: string, w: Yaml): Draw | null {
-  const b = yaml(b0);
-  const B = partOf(blocks, b.type);
-  if (!B) {
-    warn(`windows.${name}: no block called ${text(b.type)}`);
-    return null;
-  }
+function block(c: Ctx, host: HTMLElement, b: Block, name: string, w: WindowPane): Draw | null {
+  let draw: (el: HTMLElement, folded: boolean) => Draw | null | undefined;
+  if (b.type === "part") {
+    const P = partOf(blocks, b.name);
+    if (!P) {
+      warn(`windows.${name}: no block called ${b.name}`);
+      return null;
+    }
+    draw = (el) => P(c, el, b.options, w);
+  } else
+    // folded away, a group leaves its title to the fold
+    draw = (el, folded) =>
+      drawBlock(c, el, folded && b.type === "group" ? { ...b, title: undefined } : b);
   return wrap(c, host, b, (el) => {
     // collapse: true folds the block away under its title (closed), collapse: open shows it
     // unfolded
@@ -102,16 +115,16 @@ function block(c: Ctx, host: HTMLElement, b0: unknown, name: string, w: Yaml): D
         html`<summary class="cr">${pic(or(b.icon, c.card._ic("section")), "cri")}<span class="crl">${text(or(b.title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
       );
       el.appendChild(d);
-      return B(c, pick(d, ".c9advb"), { ...b, title: b.type === "group" ? null : b.title }, w);
+      return draw(pick(d, ".c9advb"), true);
     }
     if (b.title && b.type !== "group" && b.type !== "settings")
-      el.prepend(nodes(html`<div class="wbh">${text(b.title)}</div>`));
-    return B(c, el, b, w);
+      el.prepend(nodes(html`<div class="wbh">${b.title}</div>`));
+    return draw(el, false);
   });
 }
 
 /** The status line: the first rule that holds, else the default; and its action. */
-function statusLine(c: Ctx, host: HTMLElement, rules: unknown): Draw {
+function statusLine(c: Ctx, host: HTMLElement, rules: readonly Yaml[]): Draw {
   const { card, set } = c;
   const s = document.createElement("div");
   s.className = "pnst";
@@ -188,16 +201,15 @@ function statusLine(c: Ctx, host: HTMLElement, rules: unknown): Draw {
 export function openWindow(
   card: HouseView,
   name: string,
-  w0: unknown,
+  w: WindowConfig | undefined,
   fallbackId: string | null | undefined,
   opts: WindowOptions = {},
 ): void {
-  if (!w0) {
+  if (!w) {
     warn(`windows: no window called ${name}`);
     if (fallbackId) card._moreInfo(fallbackId);
     return;
   }
-  const w = yaml(w0);
   const root = card.shadowRoot;
   if (root && !root.querySelector("style[data-windows]")) {
     const st = document.createElement("style");
@@ -205,14 +217,13 @@ export function openWindow(
     st.textContent = WINDOW_CSS;
     root.appendChild(st);
   }
-  const tabs = list(w.tabs).filter(isYaml);
-  const tkey = (t: Yaml, i: number): string => text(t.key ?? t.car ?? i);
+  const tabs = w.tabs;
   const keyOf = (k: string | null): string =>
     opts.key ? opts.key(k) : tabs.length ? `window:${name}:${String(k)}` : `window:${name}`;
-  const keyed = tabs.map((t, i) => [tkey(t, i), t] as const);
+  const keyed = tabs.map((t) => [t.key, t] as const);
   const start = keyed.find(([k]) => k === text(opts.tab)) ?? keyed[0];
   let cur: string | null = start?.[0] ?? null;
-  const body = card._sheet(text(or(w.title, name)), keyOf(cur));
+  const body = card._sheet(or(w.title, name), keyOf(cur));
   // the body is always in the window's box
   const parent: Element | null = body.parentElement;
   const box = parent as HTMLElement;
@@ -239,19 +250,19 @@ export function openWindow(
     html`<svg viewBox="0 0 20 16" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => svg`<rect x=${i * 4.2} y=${(16 - (i + 1) * 3.2).toFixed(1)} width="3" height=${((i + 1) * 3.2).toFixed(1)} rx="1"/>`)}<path class="sl" d="M1.5 15 L18.5 1.5"/></svg>`,
   );
   box.querySelector("h3 .x")?.before(sig);
-  let sigQ: Yaml | null = null;
+  let sigQ: Signal | null = null;
   sig.addEventListener("click", () => {
     if (sigQ) card._moreInfo(text(sigQ.entity));
   });
   const rects = [...sig.querySelectorAll("rect")];
-  const paintSig = (q: unknown): void => {
-    sigQ = q ? (typeof q === "string" ? { entity: q } : yaml(q)) : null;
+  const paintSig = (q: Signal | undefined): void => {
+    sigQ = q ?? null;
     sig.hidden = !sigQ?.entity;
     if (!sigQ?.entity) return;
     const v = c.num(sigQ.entity);
-    const hi = Number(sigQ.max ?? 5);
+    const hi = sigQ.max;
     // heard at all is one bar: the lowest value is weak, not gone
-    const n = signalBars(v, Number(sigQ.min ?? 0), hi);
+    const n = signalBars(v, sigQ.min, hi);
     rects.forEach((r, i) => r.classList.toggle("on", i < n));
     // unavailable is Home Assistant not hearing the controller, not the device: unknown, not lost
     const lost = c.st(sigQ.lost)?.state === "on";
@@ -271,15 +282,15 @@ export function openWindow(
     sig.setAttribute("aria-label", t);
   };
   // a status line, a hero, the blocks
-  const fill = (into: HTMLElement, x: Yaml, draws: (Draw | null)[]): void => {
-    if (x.status != null) draws.push(statusLine(c, into, x.status));
-    if (x.hero) {
-      const hero = yaml(x.hero);
-      const H = partOf(heroes, hero.type);
-      if (H) draws.push(wrap(c, into, hero, (el) => H(c, el, hero, x)));
-      else warn(`windows.${name}: no hero called ${text(hero.type)}`);
-    }
-    for (const b of list(x.blocks)) draws.push(block(c, into, b, name, x));
+  const fill = (into: HTMLElement, x: WindowPane, draws: (Draw | null)[]): void => {
+    if (x.status) draws.push(statusLine(c, into, x.status));
+    const hero = x.hero;
+    if (hero?.type === "part") {
+      const H = partOf(heroes, hero.name);
+      if (H) draws.push(wrap(c, into, hero, (el) => H(c, el, hero.options, x)));
+      else warn(`windows.${name}: no hero called ${hero.name}`);
+    } else if (hero) draws.push(wrap(c, into, hero, (el) => drawHero(c, el, hero)));
+    for (const b of x.blocks) draws.push(block(c, into, b, name, x));
   };
   const draws: (Draw | null)[] = [];
   fill(host, w, draws);
@@ -288,7 +299,7 @@ export function openWindow(
     /* no tabs */
   };
   let openTab: (() => void) | null = null;
-  const tabOf = (k: string | null): Yaml | undefined => tabs.find((x, j) => tkey(x, j) === k);
+  const tabOf = (k: string | null): WindowTab | undefined => tabs.find((x) => x.key === k);
   const draw = (): void => {
     if (!body.isConnected && body.dataset.shown) {
       c.done();
@@ -309,7 +320,7 @@ export function openWindow(
     pane.className = "wtabp pn";
     pane.setAttribute("role", "tabpanel");
     host.append(bar, pane);
-    const show = (k: string, x: Yaml): void => {
+    const show = (k: string, x: WindowTab): void => {
       cur = k;
       card._sheetKey = keyOf(k);
       card._navSoon();
@@ -323,14 +334,14 @@ export function openWindow(
     };
     // filled in place, never rebuilt: Home Assistant updates the window many times a second, and
     // a tap whose element is replaced under the finger is lost
-    const btns = tabs.map((x, i) => {
+    const btns = tabs.map((x) => {
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("role", "tab");
-      const k = tkey(x, i);
+      const k = x.key;
       b.dataset.k = k;
       add(b, html`<i class="dot none"></i><span></span><small></small>`);
-      pick(b, "span").textContent = text(x.title ?? "");
+      pick(b, "span").textContent = x.title;
       b.addEventListener("click", () => {
         show(k, x);
       });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalize, normItem } from "../../src/config/card.ts";
+import { readWindow } from "../../src/config/windows.ts";
 
 let warn: ReturnType<typeof vi.spyOn>;
 
@@ -388,7 +389,7 @@ describe("the configuration", () => {
       placed: { after_minutes: 5 },
       key_entities: ["sensor.key"],
     });
-    expect(c.windows).toEqual({ washer: { title: "Washer" } });
+    expect(c.windows).toEqual({ washer: readWindow({ title: "Washer" }) });
     expect(c.controls).toEqual([{ type: "history" }]);
     expect(c.ev).toEqual({
       charger: { status: "sensor.status" },

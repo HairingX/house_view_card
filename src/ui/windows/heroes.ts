@@ -8,7 +8,21 @@
 
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { attr } from "../../core/hass.ts";
-import { or, isYaml, list, yaml, type Yaml } from "../../core/values.ts";
+import { or } from "../../core/values.ts";
+import type {
+  CustomHero,
+  Direction,
+  EntityRow,
+  HeatSource,
+  Hero,
+  PresenceHero,
+  RoomsHero,
+  TankHero,
+  ThermostatHero,
+  TimerHero,
+  VentilationHero,
+  VentilationMode,
+} from "../../config/windows.ts";
 import {
   band,
   bothWays,
@@ -25,12 +39,10 @@ import {
   stepValue,
   tempColor,
 } from "../../model/windows.ts";
-import { heatSource } from "../../config/windows.ts";
 import { holdsNow } from "../../model/heat.ts";
 import { paint } from "../lit.ts";
 import { levels } from "./blocks.ts";
 import {
-  ent,
   isEnt,
   optText,
   pic,
@@ -40,7 +52,6 @@ import {
   text,
   type Ctx,
   type Draw,
-  type Part,
 } from "./kit.ts";
 
 const finite = Number.isFinite;
@@ -53,14 +64,6 @@ function measurer(): CanvasRenderingContext2D | null {
   return canvas;
 }
 
-const entities = (v: unknown): Yaml[] =>
-  list(v)
-    .map(ent)
-    .filter((x): x is Yaml => x !== null);
-
-/** A list as strings, for comparing a state with. */
-const strs = (v: unknown): string[] => list(v).map(String);
-
 /** Whether a state is one of a list; none never is. */
 const among = (l: readonly string[], s: string | undefined): boolean =>
   s !== undefined && l.includes(s);
@@ -69,11 +72,11 @@ const among = (l: readonly string[], s: string | undefined): boolean =>
 
 const FY = 117;
 
-function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
+function airflow(c: Ctx, el: HTMLElement, x: VentilationHero): Draw {
   const { card, num, nf, set } = c;
   const ic = card._ic.bind(card);
-  const wall = x.layout === "wall";
-  const id: Readonly<Record<string, unknown>> = {
+  const wall = x.wall;
+  const id: Readonly<Record<string, string | undefined>> = {
     out: x.outside,
     sup: x.supply,
     ext: x.extract,
@@ -83,15 +86,15 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   };
   const effLabel = (): string => {
     const l = x.efficiency_label;
-    return l && isEnt(l) && c.st(l) ? c.fmt(l) : text(or(l, wall ? "" : "heat kept"));
+    return isEnt(l) && c.st(l) ? c.fmt(l) : l;
   };
-  const speeds = entities(x.speeds);
-  const fans = entities(x.fans).slice(0, 2);
+  const speeds = x.speeds;
+  const fans = x.fans;
   const fl = document.createElement("div");
   fl.className = "nilflow";
   el.appendChild(fl);
   // the house drawn around the unit and the rooms: the wall between outside and in
-  const house = x.house !== false;
+  const house = x.house;
   const wallSvg =
     (): TemplateResult => svg`<path class="house" d="M124 222 V14 L260 -36 L396 14 V222 Z"/>
       ${fans.map((f, i) => {
@@ -102,7 +105,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
         // one arrow through each fan: in, out, or with a head at each end when it turns about
         return svg`<g class="wf" data-f=${i}><path class="air win" d=${band(xo, xi, FY)}/><path class="run win" d="M${xo} ${FY} H${xi + o * 22}"/>
           <path class="air wout" d=${band(xi, xo, FY)}/><path class="run wout" d="M${xi} ${FY} H${xo - o * 22}"/><path class="air wbi" d=${bothWays(xo, xi, FY)}/>
-          <g class="tp" data-k="fan${i}" role="button"><rect x=${fx - 50} y="40" width="100" height="34"/><text class="wdir" x=${fx} y="60" text-anchor="middle">${text(or(f.name, ""))}</text></g>
+          <g class="tp" data-k="fan${i}" role="button"><rect x=${fx - 50} y="40" width="100" height="34"/><text class="wdir" x=${fx} y="60" text-anchor="middle">${f.name}</text></g>
           <text class="l wrpm" x=${fx} y="184" text-anchor="middle"></text></g>`;
       })}`;
   // the icon and the readings over the unit are HTML laid over the drawing, not in it: Safari on
@@ -135,7 +138,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
           : svg`<path class="air" d="M40 78 H466 V73 L486 84 L466 95 V90 H40 A6 6 0 0 1 40 78 Z" fill="url(#nilIn)" stroke="url(#nilIn)"/><path class="run" d="M40 84 H462"/>
       <path class="air" d="M480 144 H54 V139 L34 150 L54 161 V156 H480 A6 6 0 0 0 480 144 Z" fill="url(#nilOut)" stroke="url(#nilOut)"/><path class="run" d="M480 150 H58"/>`
       }
-      <g class="ux" data-k="eff" role="button" aria-label=${wall ? "the unit" : text(or(x.efficiency_label, "heat kept"))}><rect class="unit" x="192" y="26" width="136" height="184" rx="24"/>
+      <g class="ux" data-k="eff" role="button" aria-label=${wall ? "the unit" : x.efficiency_label}><rect class="unit" x="192" y="26" width="136" height="184" rx="24"/>
       <path class="ring" pathLength="100" d="M260 26 H304 A24 24 0 0 1 328 50 V186 A24 24 0 0 1 304 210 H216 A24 24 0 0 1 192 186 V50 A24 24 0 0 1 216 26 Z"/>
       <g class="utx"><text class="eff" data-r=".eff" x="260" y="120" text-anchor="middle"></text><text class="effl" data-r=".effl" x="260" y="144" text-anchor="middle"></text>
       </g>
@@ -155,9 +158,9 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   new ResizeObserver(() => {
     sv.style.setProperty("--k", String(sv.clientWidth / VB[2]));
   }).observe(sv);
-  const modes = entities(x.modes);
-  const readings = entities(x.readings);
-  let mode: Yaml | null = null;
+  const modes = x.modes;
+  const readings = x.readings;
+  let mode: VentilationMode | null = null;
   for (const g of fl.querySelectorAll<SVGElement>("[data-k]"))
     g.addEventListener("click", () => {
       const k0 = String(g.dataset.k);
@@ -171,26 +174,13 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     });
   // which way the fans blow, by the mode's state: in, out, through (in at one and out at the
   // other) or alternate (each turns about); a state may also have its own icon over the unit
-  const DIRS = new Map(
-    Object.entries(yaml(x.directions)).map(([k, v]): [string, Yaml] => [
-      k,
-      typeof v === "string" ? { flow: v } : yaml(v),
-    ]),
-  );
-  const dirOf = (): Yaml | null => {
+  const dirOf = (): Direction | null => {
     const s = x.direction ? c.st(x.direction)?.state : null;
-    return DIRS.get(String(s)) ?? null;
+    return x.directions.get(String(s)) ?? null;
   };
-  const lv = x.level
-    ? levels(c, fl, {
-        entity: x.level,
-        label: x.level_label,
-        speeds: wall ? [] : speeds,
-        manual: x.level_manual,
-      })
-    : null;
+  const lv = x.level ? levels(c, fl, x.level) : null;
   const drawWall = (): void => {
-    const how = text(or(or(dirOf()?.flow, x.default_direction), "through"));
+    const how = or(dirOf()?.flow, x.default_direction);
     const alt = how === "alternate";
     const cin = finite(num(id.out)) ? tempColor(num(id.out), x.temp_colors) : "#9aa5b3";
     const cout = finite(num(id.in)) ? tempColor(num(id.in), x.temp_colors) : "#9aa5b3";
@@ -244,16 +234,16 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     }
     // a mode that makes the efficiency meaningless (defrosting, bypass) takes its place; it holds
     // while its entity has its state (default on), or is above or below a number
-    const isOn = (m: Yaml): boolean =>
+    const isOn = (m: VentilationMode): boolean =>
       m.above != null || m.below != null
         ? c.holds(
             { condition: "numeric_state", entity_id: m.entity, above: m.above, below: m.below },
             false,
           )
-        : c.holds({ entity: m.entity, state: m.state ?? "on" }, false);
+        : c.holds({ entity: m.entity, state: m.state }, false);
     mode = modes.find((m) => isOn(m) && c.holds(m.conditions, true)) ?? null;
     fl.classList.toggle("mode", !!mode);
-    fl.classList.toggle("bypass", !!mode?.bypass);
+    fl.classList.toggle("bypass", mode?.bypass === true);
     if (mode) fl.classList.remove("named");
     const mi = pick(fl, ".mic ha-icon");
     const ico = text(
@@ -317,10 +307,10 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
         return less ? a < b : a > b;
       };
       const over = !!md.value && md.limit != null && overLimit();
-      const waits = !!md.after_limit && over;
+      const waits = md.after_limit && over;
       // the value against its limit, with the sign as it really stands now
       if (md.value) {
-        const sign = md.limit == null ? "" : over ? text(or(md.compare, ">")) : less ? ">" : "<";
+        const sign = md.limit == null ? "" : over ? md.compare : less ? ">" : "<";
         rows.unshift([
           text(or(md.value_icon, ic("value"))),
           v(md.value, md.precision),
@@ -359,7 +349,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
         put(".eff", v(id.eff, x.efficiency_precision), 128);
       } else {
         put(".eff", name, 128);
-        put(".effl", or(md.detail, ""), 94);
+        put(".effl", md.detail, 94);
       }
       // a long word fits in the unit
       const tl = T(keep ? ".effl" : ".eff");
@@ -369,11 +359,7 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     } else {
       fl.classList.remove("keep");
       for (const r of readings.slice(0, 2))
-        rows.push([
-          text(or(r.icon, ic("reading"))),
-          v(r.entity, r.precision),
-          text(or(r.label, "")),
-        ]);
+        rows.push([text(or(r.icon, ic("reading"))), v(r.entity, r.precision), r.label]);
       // no number: its state's name is the big line (Heat recovery)
       const named = wall && !id.eff;
       fl.classList.toggle("named", named);
@@ -442,16 +428,16 @@ function airflow(c: Ctx, el: HTMLElement, x: Yaml): Draw {
 
 // ---------- a fill level ----------
 
-function tank(c: Ctx, el: HTMLElement, x: Yaml): Draw {
+function tank(c: Ctx, el: HTMLElement, x: TankHero): Draw {
   const { card, num, nf, set } = c;
-  const low = finite(Number(x.low)) ? Number(x.low) : 20;
+  const low = x.low;
   paint(
     el,
-    html`<div class="bwtx wtank"><div class="bwtank" role="img"><i></i><span></span></div><div class="bwsalt"><b></b><small class="sd"></small>${x.from || x.to ? html`<div class="bwh"><span>${text(or(x.from_to_label, ""))}</span><b class="hi"></b><span class="ar">→</span><b class="ho"></b></div>` : nothing}</div></div>`,
+    html`<div class="bwtx wtank"><div class="bwtank" role="img"><i></i><span></span></div><div class="bwsalt"><b></b><small class="sd"></small>${x.from || x.to ? html`<div class="bwh"><span>${x.from_to_label}</span><b class="hi"></b><span class="ar">→</span><b class="ho"></b></div>` : nothing}</div></div>`,
   );
   const tk = pick(el, ".bwtank");
   tk.addEventListener("click", () => {
-    if (x.entity) card._moreInfo(text(x.entity));
+    if (x.entity) card._moreInfo(x.entity);
   });
   return () => {
     const v = num(x.entity);
@@ -461,9 +447,9 @@ function tank(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     tk.classList.toggle("crit", v < low / 2);
     tk.classList.toggle("full", v >= 55);
     set(tk.querySelector("span"), finite(v) ? `${nf(v)}%` : "–");
-    tk.setAttribute("aria-label", `${text(or(x.label, ""))} ${c.fmt(x.entity)}`.trim());
+    tk.setAttribute("aria-label", `${x.label} ${c.fmt(x.entity)}`.trim());
     const b = pick(el, ".bwsalt b");
-    set(b, isLow ? or(or(x.low_text, x.label), "") : or(x.label, ""));
+    set(b, isLow ? x.low_text : x.label);
     b.classList.toggle("low", isLow);
     set(
       el.querySelector(".sd"),
@@ -476,19 +462,12 @@ function tank(c: Ctx, el: HTMLElement, x: Yaml): Draw {
 
 // ---------- a machine's program ----------
 
-function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
+function timer(c: Ctx, el: HTMLElement, x: TimerHero): Draw {
   const { card, st, on, set } = c;
   const ic = card._ic.bind(card);
-  const S = { run: strs(x.running ?? "run"), pause: strs(x.paused ?? "pause") };
-  const C: Readonly<Record<string, unknown>> = {
-    start: "run",
-    pause: "pause",
-    stop: "stop",
-    ...yaml(x.commands),
-  };
-  const PH = list(x.phases)
-    .filter(isYaml)
-    .filter((p) => !!p.name);
+  const S = { run: x.running, pause: x.paused };
+  const C = x.commands;
+  const PH = x.phases;
   const hm = (t: number): string =>
     new Date(t).toLocaleTimeString(c.L(), {
       hour: "2-digit",
@@ -504,22 +483,15 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   const hint = pick(el, ".lnhint");
   pick(hero, ".lndoor").addEventListener("click", () => {
     const k = or(x.end, x.state);
-    if (k) card._moreInfo(text(k));
+    if (k) card._moreInfo(k);
   });
-  // command: a select whose options start, pause and stop it; or buttons: { start, pause, stop,
-  // resume } (resume: default start)
-  const B = isYaml(x.buttons) ? x.buttons : null;
+  // command: a select whose options start, pause and stop it; or buttons pressed instead
+  const B = x.buttons;
   const cdom = text(x.command).replace(/\..*/s, "");
-  const send = (o: unknown): void => {
+  const send = (o: string): void => {
     if (B) {
       const id =
-        o === C.start
-          ? B.start
-          : o === C.pause
-            ? B.pause
-            : o === C.stop
-              ? B.stop
-              : or(B.resume, B.start);
+        o === C.start ? B.start : o === C.pause ? B.pause : o === C.stop ? B.stop : B.resume;
       if (id) card._svc("button", "press", { entity_id: id });
     } else card._svc(cdom, "select_option", { entity_id: x.command, option: o });
   };
@@ -547,7 +519,7 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       },
     );
   }
-  const doneH = finite(Number(x.done_hours)) ? Number(x.done_hours) : 3;
+  const doneH = x.done_hours;
   return () => {
     const m = st(x.state)?.state;
     const job = st(x.phase)?.state;
@@ -577,7 +549,7 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
           : html`${done || after || down || !x.picture ? html`<ha-icon icon=${ic(done || after ? "machine_done" : down ? "offline" : "machine_off")}></ha-icon>` : pic(x.picture, "door")}<small>${done || after ? "Done" : down ? "Unavailable" : "Off"}</small>`,
       );
     }
-    const cur = PH.findIndex((p) => among(strs(p.states), job));
+    const cur = PH.findIndex((p) => among(p.states, job));
     set(
       hero.querySelector(".lninfo b"),
       run || pause
@@ -607,7 +579,7 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       if (run || pause)
         paint(
           ph,
-          html`${PH.map((p, i) => html`<div class=${i < cur ? "past" : i === cur ? "now" : ""}><i></i>${text(p.name)}</div>`)}`,
+          html`${PH.map((p, i) => html`<div class=${i < cur ? "past" : i === cur ? "now" : ""}><i></i>${p.name}</div>`)}`,
         );
       else ph.replaceChildren();
     }
@@ -619,23 +591,15 @@ function timer(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       go.disabled = down || !remote;
       stop.disabled = down || !remote || !(run || pause);
     }
-    set(
-      hint,
-      down || remote || !canCmd
-        ? ""
-        : or(
-            x.remote_off_text,
-            "Remote control is off on the machine. Turn it on there to start, pause or change it from here.",
-          ),
-    );
+    set(hint, down || remote || !canCmd ? "" : x.remote_off_text);
   };
 }
 
 // ---------- a motion sensor ----------
 
-function presence(c: Ctx, el: HTMLElement, x: Yaml): Draw {
+function presence(c: Ctx, el: HTMLElement, x: PresenceHero): Draw {
   const { card, st, on, set } = c;
-  const sensors = entities(x.sensors);
+  const sensors = x.sensors;
   const main = or(x.occupancy, sensors[0]?.entity);
   const ss = sensors.map((s) => s.entity);
   const w = document.createElement("div");
@@ -691,7 +655,7 @@ function presence(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       const ts = since(s.entity);
       b.classList.toggle("on", o);
       b.classList.toggle("off", d);
-      set(b.querySelector("span"), s.label ?? c.label(s));
+      set(b.querySelector("span"), c.label(s));
       set(
         b.querySelector("small"),
         d
@@ -732,11 +696,11 @@ function textBox(
   return { top: base - r.actualBoundingBoxAscent, base, lh };
 }
 
-function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
+function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
   const { card, st, num, nf, set } = c;
   const ic = card._ic.bind(card);
-  const cl = typeof x.entity === "string" && x.entity.startsWith("climate.") ? x.entity : null;
-  const tid = or(x.temperature, null);
+  const cl = x.entity?.startsWith("climate.") ? x.entity : null;
+  const tid = x.temperature ?? null;
   paint(
     el,
     html`<div class="thero"><div class="talert"></div><div class="tin"><div class="tdial"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="tk"/><path class="tf"/><circle class="tcur" r="3.2"/><circle class="tknob" r="9"/></svg>
@@ -748,17 +712,17 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   const SW = DIAL.sweep;
   pick(el, ".tk").setAttribute("d", dialArc(A0, A0 + SW));
   pick(el, ".tmid").addEventListener("click", () => {
-    card._moreInfo(cl ?? (tid == null ? null : text(tid)));
+    card._moreInfo(cl ?? tid);
   });
   // in the dial: the air (a climate's own temperature, or temperature:) and the floor
   const sub = pick(el, ".tsub");
   const air = cl ? tid : null;
-  const mk = (icon: string, id: unknown): HTMLElement => {
+  const mk = (icon: string, id: string): HTMLElement => {
     const e = document.createElement("span");
     paint(e, html`<ha-icon icon=${icon}></ha-icon><b></b>`);
     e.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      card._moreInfo(text(id));
+      card._moreInfo(id);
     });
     sub.appendChild(e);
     return e;
@@ -790,10 +754,9 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     q.appendChild(b);
     qi.set(k, b);
   }
-  const comfort = list(x.comfort);
-  const [cLo = 40, cHi = 60] = comfort.length === 2 ? comfort.map(Number) : [40, 60];
-  const coHi = Number(x.co2_high ?? 1000);
-  const coVh = Number(x.co2_very_high ?? 1400);
+  const [cLo, cHi] = x.comfort;
+  const coHi = x.co2_high;
+  const coVh = x.co2_very_high;
   const bar = (
     b: HTMLElement,
     lo: number,
@@ -850,10 +813,8 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       card._ok(b);
       c.redraw();
     });
-  const holds = (w: unknown, is: string, dflt: boolean): boolean => {
-    const src = heatSource(w, is);
-    return src ? holdsNow(src, st(src.entity)) : dflt;
-  };
+  const holds = (src: HeatSource | null, dflt: boolean): boolean =>
+    src ? holdsNow(src, st(src.entity)) : dflt;
   // SVG elements have no hidden
   const shown = (e: SVGElement, v: boolean): boolean => {
     e.style.display = v ? "" : "none";
@@ -885,13 +846,13 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     const cur = air ? num(air) : cl ? Number(a.current_temperature) : num(tid);
     const t = cl ? tgt() : NaN;
     const na = cl ? !s || s.state === "unavailable" : !st(tid) || !finite(cur);
-    const heat = !!cl && holds(x.heating, "heating", a.hvac_action === "heating");
-    const held = holds(x.limited, "floor_temp", false);
+    const heat = !!cl && holds(x.heating, a.hvac_action === "heating");
+    const held = holds(x.limited, false);
     const off = !!cl && s?.state === "off";
     // alerts: what is wrong with the thermostat (its warning, error, battery), while on
     {
       const box = pick(el, ".talert");
-      const onA = entities(x.alerts).filter((w) => w.entity && st(w.entity)?.state === "on");
+      const onA = x.alerts.filter((w) => w.entity && st(w.entity)?.state === "on");
       const k = onA.map((w) => text(w.entity)).join();
       if (box.dataset.k !== k) {
         box.dataset.k = k;
@@ -938,7 +899,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
               ? "Heating"
               : cl
                 ? "Idle"
-                : or(x.state_text, ""),
+                : x.state_text,
     );
     ts.classList.toggle("att", held);
     if (sAir) set(sAir.querySelector("b"), finite(cur) ? `${nf(cur, 1)}°` : "–");
@@ -951,21 +912,13 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     const vals = [cur, t].filter(finite);
     const lo = Math.floor(
       Math.min(
-        x.min != null
-          ? Number(x.min)
-          : cl
-            ? Math.max(Number(a.min_temp) || 5, 10)
-            : Math.min(...vals) - 8,
+        x.min ?? (cl ? Math.max(Number(a.min_temp) || 5, 10) : Math.min(...vals) - 8),
         ...vals,
       ),
     );
     const hi = Math.ceil(
       Math.max(
-        x.max != null
-          ? Number(x.max)
-          : cl
-            ? Math.min(Number(a.max_temp) || 35, 30)
-            : Math.max(...vals) + 8,
+        x.max ?? (cl ? Math.min(Number(a.max_temp) || 35, 30) : Math.max(...vals) + 8),
         ...vals,
       ),
     );
@@ -1045,9 +998,9 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
 
 // ---------- the rooms of a heating system ----------
 
-function rooms(c: Ctx, el: HTMLElement, x: Yaml): Draw {
+function rooms(c: Ctx, el: HTMLElement, x: RoomsHero): Draw {
   const { card, st, nf, set } = c;
-  const all = entities(x.entities);
+  const all = x.entities;
   paint(
     el,
     html`<div class="sehero"><ha-icon></ha-icon><div><b></b><small></small></div></div><div class="serooms">${all.map((_, i) => html`<button type="button" class="seroom" data-i=${i}><small></small><b></b><em></em></button>`)}</div>`,
@@ -1070,10 +1023,10 @@ function rooms(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   });
   const hero = pick(el, ".sehero");
   hero.addEventListener("click", () => {
-    if (x.mode) card._moreInfo(text(x.mode));
+    if (x.mode) card._moreInfo(x.mode);
   });
   return () => {
-    const act = (r: Yaml): unknown => attr(st(r.entity), "hvac_action");
+    const act = (r: EntityRow): unknown => attr(st(r.entity), "hvac_action");
     const heat = all.filter((r) => act(r) === "heating").length;
     const cool = all.filter((r) => act(r) === "cooling").length;
     const off = c.holds(x.off_if, false);
@@ -1084,13 +1037,7 @@ function rooms(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     if (icon.getAttribute("icon") !== want) icon.setAttribute("icon", want);
     set(
       hero.querySelector("b"),
-      off
-        ? or(x.off_text, "Off")
-        : x.mode && c.ok(x.mode)
-          ? c.fmt(x.mode)
-          : isCool
-            ? "Cooling"
-            : "Heating",
+      off ? x.off_text : x.mode && c.ok(x.mode) ? c.fmt(x.mode) : isCool ? "Cooling" : "Heating",
     );
     set(
       hero.querySelector("small"),
@@ -1116,17 +1063,25 @@ function rooms(c: Ctx, el: HTMLElement, x: Yaml): Draw {
   };
 }
 
-/** The pictures a window can have at its top, by the name the YAML gives them. */
-export const HEROES: Readonly<Record<string, Part>> = {
-  // ventilation with heat recovery: outside to the rooms, from the rooms out, the heat kept in
-  // the middle; a level under it
-  hvac: airflow,
-  // ventilation through the walls: an arrow through each wall where a unit sits, in or out as the
-  // mode says
-  wall: (c, el, x) => airflow(c, el, { ...x, layout: "wall" }),
-  tank,
-  timer,
-  presence,
-  thermostat,
-  rooms,
-};
+/**
+ * Builds a hero the card draws itself in its element, and returns what draws it on every update.
+ * Ventilation with heat recovery (`hvac`) draws outside to the rooms, from the rooms out, the heat
+ * kept in the middle; through the walls (`wall`), an arrow through each wall where a unit sits.
+ */
+export function drawHero(c: Ctx, el: HTMLElement, x: Exclude<Hero, CustomHero>): Draw {
+  switch (x.type) {
+    case "hvac":
+    case "wall":
+      return airflow(c, el, x);
+    case "tank":
+      return tank(c, el, x);
+    case "timer":
+      return timer(c, el, x);
+    case "presence":
+      return presence(c, el, x);
+    case "thermostat":
+      return thermostat(c, el, x);
+    case "rooms":
+      return rooms(c, el, x);
+  }
+}

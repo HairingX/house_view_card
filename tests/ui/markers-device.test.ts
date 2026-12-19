@@ -3,6 +3,7 @@ import { mount } from "../fixtures/card.ts";
 import { fakeHass, type StateSpec } from "../fixtures/hass.ts";
 import { fakeWin, find, findAll, hold, moreInfos, tabOf, tap } from "../fixtures/markers.ts";
 import type { EntityEntry } from "../../src/core/hass.ts";
+import { readWindow } from "../../src/config/windows.ts";
 
 const AT = [0.5, 0.5];
 
@@ -243,8 +244,8 @@ describe("the windows a thing opens", () => {
     await m.card._openWindow("pool", "switch.pump", "energy");
     await m.card._openWindow("odd");
     expect(open.mock.calls).toEqual([
-      [m.card, "pool", { title: "Pool" }, "switch.pump", {}],
-      [m.card, "pool", { title: "Pool" }, "switch.pump", { tab: "energy" }],
+      [m.card, "pool", readWindow({ title: "Pool" }), "switch.pump", {}],
+      [m.card, "pool", readWindow({ title: "Pool" }), "switch.pump", { tab: "energy" }],
       [m.card, "odd", undefined, undefined, {}],
     ]);
   });
@@ -317,33 +318,43 @@ describe("the windows a thing opens", () => {
     );
     await m.card._openHistory("switch.none", {}, false);
     const w = open.mock.calls.map((c): unknown => c[2]);
-    expect(w[0]).toEqual({
-      title: "Pump",
-      blocks: [
-        { type: "switches", items: [{ entity: "switch.pump", label: "On" }] },
-        {
-          type: "history",
-          entities: ["sensor.flow"],
-          hours: undefined,
-          periods: undefined,
-          shade: { entity: "switch.pump", is: "on", label: "On" },
-        },
-        { type: "device", entity: "switch.pump", read_only: false },
-      ],
-    });
-    expect(w[1]).toEqual({
-      title: "Filter",
-      blocks: [
-        {
-          type: "history",
-          entities: ["sensor.flow"],
-          hours: 48,
-          periods: undefined,
-          shade: { entity: "switch.pump", is: "off", label: "Off", color: "#ff8a7a59", list: true },
-        },
-        { type: "device", entity: "switch.pump", read_only: true },
-      ],
-    });
+    expect(w[0]).toEqual(
+      readWindow({
+        title: "Pump",
+        blocks: [
+          { type: "switches", items: [{ entity: "switch.pump", label: "On" }] },
+          {
+            type: "history",
+            entities: ["sensor.flow"],
+            hours: undefined,
+            periods: undefined,
+            shade: { entity: "switch.pump", is: "on", label: "On" },
+          },
+          { type: "device", entity: "switch.pump", read_only: false },
+        ],
+      }),
+    );
+    expect(w[1]).toEqual(
+      readWindow({
+        title: "Filter",
+        blocks: [
+          {
+            type: "history",
+            entities: ["sensor.flow"],
+            hours: 48,
+            periods: undefined,
+            shade: {
+              entity: "switch.pump",
+              is: "off",
+              label: "Off",
+              color: "#ff8a7a59",
+              list: true,
+            },
+          },
+          { type: "device", entity: "switch.pump", read_only: true },
+        ],
+      }),
+    );
     expect(w[2]).toMatchObject({ title: "switch.none" });
     expect(open.mock.calls[0]?.[1]).toBe("history:switch.pump");
     const o: unknown = open.mock.calls[0]?.[4];

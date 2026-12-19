@@ -10,6 +10,7 @@ import { domainOf } from "../core/hass.ts";
 import type { Yaml } from "../core/values.ts";
 import { isYaml, list, nonEmpty, or, str, yaml } from "../core/values.ts";
 import type { Ev } from "../config/card.ts";
+import { readWindow, type WindowConfig } from "../config/windows.ts";
 import { warn } from "../core/log.ts";
 
 /** Home Assistant's states, by entity id. */
@@ -566,33 +567,18 @@ export function groups(more: unknown): Group[] {
 }
 
 /**
- * The charging window: the window `ev.window` names, its cars' tabs known by their numbers; else
- * the charger's tab and one for each car.
+ * The charging window: the window `ev.window` names (its cars' tabs known by their numbers as it is
+ * read); else the charger's tab and one for each car.
  */
-export function chargingWindow(ev: Ev, windows: Yaml): Yaml {
+export function chargingWindow(
+  ev: Ev,
+  windows: Readonly<Record<string, WindowConfig>>,
+): WindowConfig {
   const cars = ev.cars;
-  const named = ev.window ? windows[ev.window] : undefined;
-  if (isYaml(named))
-    return {
-      ...named,
-      tabs: list(named.tabs).map((t) =>
-        !isYaml(t) ||
-        t.car === undefined ||
-        t.car === null ||
-        (t.key !== undefined && t.key !== null)
-          ? t
-          : {
-              ...t,
-              key: String(
-                /^\d+$/.test(scalar(t.car))
-                  ? Number(t.car)
-                  : cars.findIndex((k) => k.name === t.car),
-              ),
-            },
-      ),
-    };
+  const named = ev.window && Object.hasOwn(windows, ev.window) ? windows[ev.window] : undefined;
+  if (named) return named;
   const g = ev.charger;
-  return {
+  return readWindow({
     title: ev.title ?? "Charging",
     picture: ev.picture,
     tabs: [
@@ -622,5 +608,5 @@ export function chargingWindow(ev: Ev, windows: Yaml): Yaml {
         blocks: [{ type: "car", car: i }],
       })),
     ],
-  };
+  });
 }

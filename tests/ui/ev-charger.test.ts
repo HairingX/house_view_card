@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Yaml } from "../../src/core/values.ts";
+import { readWindow, type WindowTab } from "../../src/config/windows.ts";
 import { one, oneOf, all } from "../../src/ui/ev/dom.ts";
 import { CAR, CHARGER, ctx, host, mountEv, q } from "../fixtures/ev.ts";
+
+/** A tab of a window, as the YAML writes it. */
+function tab(t: Yaml): WindowTab {
+  const [one] = readWindow({ tabs: [t] }).tabs;
+  if (!one) throw new Error("no tab");
+  return one;
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -289,7 +297,7 @@ describe("the car's marker", () => {
       tabs: [{ id: "a", items: [{ type: "ev", show: "car", car: 0, at }] }],
     });
     expect(card._evs[0]?.v.textContent).toBe("–");
-    expect(card._evWindow()).toEqual({});
+    expect(card._evWindow()).toEqual(readWindow({}));
     expect(card._evCar(0)).toBeUndefined();
     expect(card._chgNow().charging).toBe(false);
     expect(card._evPlanCar()).toBe(-1);
@@ -323,10 +331,10 @@ describe("the charging window", () => {
     );
     const { badges } = card._evParts();
     const { c } = ctx(card);
-    expect(badges.charger?.(c, {})).toEqual(["on", "7.4 kW"]);
-    expect(badges.car?.(c, { car: 0 })).toEqual(["on", "40 %"]);
-    expect(badges.car?.(c, {})).toEqual(["on", "40 %"]);
-    expect(badges.car?.(c, { car: 3 })).toBeNull();
+    expect(badges.charger?.(c, tab({}))).toEqual(["on", "7.4 kW"]);
+    expect(badges.car?.(c, tab({ car: 0 }))).toEqual(["on", "40 %"]);
+    expect(badges.car?.(c, tab({}))).toEqual(["on", "40 %"]);
+    expect(badges.car?.(c, tab({ car: 3 }))).toBeNull();
   });
 
   it("badges a car plugged in, or neither, and a charger waiting", async () => {
@@ -336,11 +344,11 @@ describe("the charging window", () => {
     );
     const { badges } = card._evParts();
     const { c } = ctx(card);
-    expect(badges.charger?.(c, {})).toEqual(["mid", ""]);
-    expect(badges.car?.(c, { car: 0 })).toEqual(["mid", ""]);
+    expect(badges.charger?.(c, tab({}))).toEqual(["mid", ""]);
+    expect(badges.car?.(c, tab({ car: 0 }))).toEqual(["mid", ""]);
     set({ "sensor.wb_status": "idle", "binary_sensor.zoe_plugged": "off" });
-    expect(badges.charger?.(c, {})).toEqual(["", ""]);
-    expect(badges.car?.(c, { car: 0 })).toEqual(["", ""]);
+    expect(badges.charger?.(c, tab({}))).toEqual(["", ""]);
+    expect(badges.car?.(c, tab({ car: 0 }))).toEqual(["", ""]);
   });
 
   it("has only the price chart without ev:, and a car part only for a car it has", async () => {

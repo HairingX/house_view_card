@@ -21,6 +21,7 @@ import {
 import { readAction, type ActionConfig } from "./actions.ts";
 import { normIcons, type IconMap } from "./icons.ts";
 import { normMusic, type MusicConfig } from "./music.ts";
+import { readWindows, type WindowConfig } from "./windows.ts";
 import { warn } from "../core/log.ts";
 
 /** Where a card-level part (the tab bar, the warnings, a control) sits on the card. */
@@ -334,7 +335,7 @@ export interface CardConfig {
   readonly warnings: Warnings;
   readonly tabs: readonly Tab[];
   /** Windows put together in the YAML, by name. */
-  readonly windows: Yaml;
+  readonly windows: Readonly<Record<string, WindowConfig>>;
   readonly controls: readonly Yaml[];
   readonly ev: Ev | null;
   readonly rooms: readonly RoomConfig[];
@@ -610,6 +611,7 @@ export function normalize(raw: Yaml): CardConfig {
   const ev = isYaml(raw.ev) ? raw.ev : null;
   const evWindow = ev ? str(ev.window) : undefined;
   const width = warnUi.width;
+  const cars = ev ? list(ev.cars).filter(isYaml) : [];
   return {
     background,
     ui: {
@@ -659,12 +661,15 @@ export function normalize(raw: Yaml): CardConfig {
       key_entities: stringsOr(warnings.key_entities),
     },
     tabs,
-    windows: isYaml(raw.windows) ? raw.windows : {},
+    windows: readWindows(raw.windows, {
+      cars,
+      ...(evWindow !== undefined ? { window: evWindow } : {}),
+    }),
     controls: list(raw.controls).filter(isYaml),
     ev: ev
       ? {
           charger: isYaml(ev.charger) ? ev.charger : null,
-          cars: list(ev.cars).filter(isYaml),
+          cars,
           prices: isYaml(ev.prices) ? ev.prices : null,
           title: nonEmpty(ev.title),
           picture: ev.picture,

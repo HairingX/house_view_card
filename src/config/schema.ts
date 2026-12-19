@@ -143,3 +143,93 @@ export function issueText(i: ConfigIssue): string {
   if (i.renamed) return `${where}${i.key} is now called ${String(i.hint)}`;
   return `${where}${i.key} is not an option${i.hint ? `; did you mean ${i.hint}?` : ""}`;
 }
+
+/** A JSON Schema, as plain data. */
+export type JsonSchema = Readonly<Record<string, unknown>>;
+
+/** Keys a configuration may add for itself: YAML anchors. */
+const OWN_KEYS = { "^(x-|_)": {} };
+
+/** The shapes reached more than once from this one, or from themselves: each is written once. */
+function shared(root: Shape): Map<Shape, string> {
+  const seen = new Set<Shape>();
+  const names = new Map<Shape, string>();
+  const walk = (s: Shape): void => {
+    if ("any" in s) return;
+    if (seen.has(s)) {
+      if (!names.has(s)) names.set(s, `s${String(names.size + 1)}`);
+      return;
+    }
+    seen.add(s);
+    if ("list" in s) walk(s.list);
+    else if ("map" in s) walk(s.map);
+    else
+      for (const v of [s.keys, ...Object.values(s.by?.shapes ?? {}).map((k) => k.keys)])
+        Object.values(v).forEach(walk);
+  };
+  walk(root);
+  return names;
+}
+
+/** One shape as a JSON Schema, a shared one as a reference to its definition. */
+function schemaOf(shape: Shape, names: ReadonlyMap<Shape, string>, top = false): JsonSchema {
+  const name = names.get(shape);
+  if (name && !top) return { $ref: `#/definitions/${name}` };
+  if ("any" in shape) return {};
+  if ("list" in shape) {
+    const one = schemaOf(shape.list, names);
+    return { if: { type: "array" }, then: { items: one }, else: one };
+  }
+  if ("map" in shape)
+    return {
+      if: { type: "object" },
+      then: { additionalProperties: schemaOf(shape.map, names), patternProperties: OWN_KEYS },
+    };
+  const props = (keys: Readonly<Record<string, Shape>>): Record<string, JsonSchema> =>
+    Object.fromEntries(
+      Object.entries(keys)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => [k, schemaOf(v, names)]),
+    );
+  const by = shape.by;
+  const kinds = by ? Object.entries(by.shapes) : [];
+  // Every kind's keys are allowed by name. What one holds is checked where the map names its
+  // kind, or everywhere when every kind that has the key holds the same there.
+  const named = Object.fromEntries(
+    [...new Set(kinds.flatMap(([, k]) => Object.keys(k.keys)))].map((key): [string, JsonSchema] => {
+      const all = new Set(kinds.map(([, k]) => k.keys[key]).filter((v) => v !== undefined));
+      const [one] = all;
+      return [key, all.size === 1 && one ? schemaOf(one, names) : {}];
+    }),
+  );
+  const properties = { ...Object.fromEntries(Object.entries(named).sort()), ...props(shape.keys) };
+  const then: JsonSchema = {
+    properties,
+    patternProperties: OWN_KEYS,
+    additionalProperties: false,
+    ...(by
+      ? {
+          allOf: kinds.map(([kind, k]) => ({
+            if: { properties: { [by.key]: { const: kind } }, required: [by.key] },
+            then: { properties: props(k.keys) },
+          })),
+        }
+      : {}),
+  };
+  return { if: { type: "object" }, then };
+}
+
+/**
+ * A shape as a JSON Schema (draft-07) that holds what the check holds: a map is only looked into
+ * where the value is one, and a single value stands for a list of one. A shape reached more than
+ * once is written once, under `definitions`.
+ */
+export function toJsonSchema(shape: Shape): JsonSchema {
+  const names = shared(shape);
+  const body = schemaOf(shape, names, true);
+  if (!names.size) return body;
+  const definitions = Object.fromEntries(
+    [...names].map(([s, n]) => [n, s === shape ? { $ref: "#" } : schemaOf(s, names, true)]),
+  );
+  return { ...body, definitions };
+}

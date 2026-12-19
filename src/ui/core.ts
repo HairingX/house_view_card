@@ -9,7 +9,7 @@ import { load as loadYaml } from "js-yaml";
 import { html } from "lit";
 import { isYaml, toNum, yaml, type Yaml } from "../core/values.ts";
 import { idleUi, normalize } from "../config/card.ts";
-import { HOUSE } from "../config/house-schema.ts";
+import { HOUSE, MANIFEST } from "../config/house-schema.ts";
 import { readManifest } from "../config/manifest.ts";
 import { normMusic } from "../config/music.ts";
 import { issueText, unknownKeys } from "../config/schema.ts";
@@ -135,7 +135,13 @@ const methods: Pick<
       this._base = man.replace(/[^/]*$/, "");
       const res = await fetch(man, { cache: "no-cache" });
       if (!res.ok) throw new Error(`${man}: HTTP ${String(res.status)}`);
-      const read = readManifest(await res.json(), man);
+      const json: unknown = await res.json();
+      const read = readManifest(json, man);
+      const packIssues = unknownKeys(json, MANIFEST).map((i) => `${man}: ${issueText(i)}`);
+      if (packIssues.length) {
+        console.warn(`house-view-card: options not known\n${packIssues.join("\n")}`);
+        this._cfgIssues = [...this._cfgIssues, ...packIssues];
+      }
       let { width, height } = read;
       if (!width || !height) {
         // A flat floor plan without its size: read it from the picture.
@@ -189,7 +195,7 @@ const methods: Pick<
   },
 
   _img(name) {
-    return `${this._base}${name}?v=${String(this._m.version ?? 1)}`;
+    return `${this._base}${name}?v=${String(this._m.revision ?? 1)}`;
   },
 
   _screenAngle(v) {

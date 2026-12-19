@@ -68,7 +68,8 @@ export interface Manifest {
   readonly background?:
     { readonly night?: string | undefined; readonly day?: string | undefined } | undefined;
   readonly rooms?: readonly RoomPack[] | undefined;
-  readonly version?: string | number | undefined;
+  /** Changes when the pictures do, so a browser fetches them anew. */
+  readonly revision?: string | number | undefined;
   /** The part of the picture a small house shows, as a box: x0, y0, x1, y1. */
   readonly view?: readonly number[] | undefined;
 }
@@ -165,17 +166,27 @@ function background(value: unknown): Manifest["background"] {
   return { night: str(value.night), day: str(value.day) };
 }
 
+/** The format of house pack this card reads. */
+export const PACK_FORMAT = 1;
+
 /**
  * Reads a house pack's manifest.
  *
  * @param source - Where it was fetched from, for the error.
- * @throws Error when it names no picture of the house (`day`, or `image`).
+ * @throws Error when it does not say it is a format this card reads, or names no picture of the
+ * house.
  */
 export function readManifest(json: unknown, source: string): ManifestRead {
   const m = isYaml(json) ? json : {};
-  const day = nonEmpty(m.day) ?? nonEmpty(m.image);
-  if (!day) throw new Error(`${source}: needs "day" (or "image")`);
-  const version = m.version;
+  const format = num(m.format);
+  if (format === undefined) throw new Error(`${source}: needs "format": ${String(PACK_FORMAT)}`);
+  if (format !== PACK_FORMAT)
+    throw new Error(
+      `${source}: is house pack format ${String(format)}, and this card reads format ${String(PACK_FORMAT)}: update the card`,
+    );
+  const day = nonEmpty(m.day);
+  if (!day) throw new Error(`${source}: needs "day"`);
+  const revision = m.revision;
   return {
     day,
     night: str(m.night),
@@ -187,6 +198,6 @@ export function readManifest(json: unknown, source: string): ManifestRead {
     background: background(m.background),
     rooms: Array.isArray(m.rooms) ? list(m.rooms).filter(isYaml).map(room) : undefined,
     view: Array.isArray(m.view) ? numbers(m.view) : undefined,
-    version: typeof version === "string" || typeof version === "number" ? version : undefined,
+    revision: typeof revision === "string" || typeof revision === "number" ? revision : undefined,
   };
 }

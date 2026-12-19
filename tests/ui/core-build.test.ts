@@ -224,7 +224,7 @@ describe("building the house", () => {
     const { card } = await mount(
       { tabs: ONE, ui: { fit: false, height: "300px" } },
       {},
-      { day: "d.jpg", width: 10, height: 10 },
+      { format: 1, day: "d.jpg", width: 10, height: 10 },
     );
     const night = card.shadowRoot?.getElementById("night");
     expect(night?.getAttribute("src")).toBe("/local/d.jpg?v=1");
@@ -683,6 +683,15 @@ describe("options the card does not know", () => {
     ).toEqual([
       "tabz is not an option; did you mean tabs?",
       "ui: idel is not an option; did you mean idle?",
+    ]);
+  });
+
+  it("are looked for in the house pack's manifest too, named by its address", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { card } = await mount({ tabs: ONE }, {}, { ...MANIFEST, version: 3, lihgts: [] });
+    expect(card._cfgIssues).toEqual([
+      "/local/m.json: version is now called revision",
+      "/local/m.json: lihgts is not an option; did you mean lights?",
     ]);
   });
 

@@ -27,6 +27,8 @@ never finds an entity by its name, its integration or its device.
 
 - [Configuration](docs/configuration.md): every option, with examples - the house pack, tabs and their markers, windows,
   warnings, rooms, the charging window, the music page.
+- [The house pack](docs/house-pack.md): the picture of the house, its `manifest.json` and its format; with a JSON Schema for
+  the manifest and one for the configuration.
 - [Links](docs/links.md): the address of every window, how to work it out from an entity id, and how to open one from a
   notification or another dashboard.
 

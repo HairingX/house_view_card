@@ -14,6 +14,7 @@ import { fakeHass, type StateSpec } from "./hass.ts";
 
 /** A small house pack: a flat plan, 1000 by 600, and no light layers. */
 export const MANIFEST = {
+  format: 1,
   day: "day.jpg",
   night: "night.jpg",
   width: 1000,

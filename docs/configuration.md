@@ -11,11 +11,11 @@ The examples come from the author's own house. There is no default house built i
 
 ## The three layers
 
-| Layer                     | File                                  | Contains                                                                                                                                                                                                                                                                                                                                                                                                                                              | Who changes it                                  |
-| ------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Background ("house pack") | `manifest.json` + pictures            | Day and night picture, rendered light layers (one picture per light: `image`, `gain`, `neutral`; a picture is its file, or `{ src, box }`: the picture cut to the part its light reaches and the box it was cut from, `[x0, y0, x1, y1]` in pixels of the whole picture - the plan's, or a room's `size` - which the card puts back in its place and which saves the device's memory), the 3D projection or `north`, crop (`view`), letterbox colours | Re-exported from Blender when the house changes |
-| Card                      | `house_view_card.js`                  | How to draw and control things. No house knowledge.                                                                                                                                                                                                                                                                                                                                                                                                   | Code releases                                   |
-| Configuration             | `house.yaml` (or the card's own YAML) | Tabs and their items with positions, warnings, action panels, UI placement                                                                                                                                                                                                                                                                                                                                                                            | You (and Claude)                                |
+| Layer                     | File                                  | Contains                                                                                                                                               | Who changes it                                  |
+| ------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Background ("house pack") | `manifest.json` + pictures            | Day and night picture, one rendered picture per light, the rooms' own pictures, how the picture lies in the world: see [the house pack](house-pack.md) | Re-exported from Blender when the house changes |
+| Card                      | `house_view_card.js`                  | How to draw and control things. No house knowledge.                                                                                                    | Code releases                                   |
+| Configuration             | `house.yaml` (or the card's own YAML) | Tabs and their items with positions, warnings, action panels, UI placement                                                                             | You (and Claude)                                |
 
 The card YAML in the dashboard only says where the configuration file is:
 
@@ -64,15 +64,10 @@ The crop follows the screen's shape. The card uses the smallest crop that has th
 The manifest of a **flat floor plan** needs no Blender:
 
 ```json
-{ "image": "floorplan.png", "north": 0 }
+{ "format": 1, "day": "floorplan.png", "north": 0 }
 ```
 
-| Field              | Meaning                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------- |
-| `image`            | One picture. At night it is darkened with a filter.                                                      |
-| `north`            | Where north points on the picture, in degrees clockwise from up. The compass ring and the sun use it.    |
-| `width` / `height` | Optional. The card reads the picture size if they are missing.                                           |
-| `lights`           | Optional. A light with no rendered layer gets a soft glow at its position, in its colour and brightness. |
+Every field of the manifest, and what each means, is in [the house pack's specification](house-pack.md).
 
 There is a working example in `docs/examples/flat/`: a made-up flat of four rooms on a floor plan, its `manifest.json` and its `house.yaml`. Copy the folder to `/config/www/house3d/` and put in your own entity ids and positions.
 
@@ -565,8 +560,7 @@ Use `tile.width` to give a low-resolution camera a smaller tile than a high-reso
 
 A window is what a tap on a device opens, put together in the YAML from that device's entities. The card knows no device: it
 knows how to draw a picture at the top (a _hero_), a status line and a list of blocks. An item opens a window with
-`tap_action: { action: window }` and `window: <name>`; an appliance with `window: <name>`; a warning rule with `window: <name>`. The windows are drawn by
-`windows.js`, loaded the first time one opens.
+`tap_action: { action: window }` and `window: <name>`; an appliance with `window: <name>`; a warning rule with `window: <name>`.
 
 What shows a state - a garage door or a curtain, a switch, a setting such as a holiday mode, a lock or a door in the car's list, a value that is no number in all of a device's values - says under it since when it has had it: `since 16:02` today, `since yesterday 22:10`, `since Fri 22:10` within a week, else `since 24 Nov`. It is HA's own last change, so a restart of HA starts it again, as everywhere in HA. A number says nothing of the kind. What HA cannot reach (unavailable) says Unavailable and cannot be pressed or switched; a command never pressed (unknown) can be.
 
@@ -587,8 +581,8 @@ number), so the back button and a link return to that tab.
 A window opened from another window (a room in the Sentio window's `rooms`, a device's _All values_, a warning) has a back
 arrow before its title, and the phone's or browser's back goes there too; × closes them all.
 
-Everything that scrolls keeps its place while HA updates it - windows, the room panel and its warnings, and the Music page's lists
-(`fit.js`): scrolled to its end, it stays at its end; part way, what is in sight stays where it is, also when a part above it
+Everything that scrolls keeps its place while HA updates it - windows, the room panel and its warnings, and the Music page's lists:
+scrolled to its end, it stays at its end; part way, what is in sight stays where it is, also when a part above it
 changes height (Safari does not do this itself). The house (with `ui.fit`) and the Music page fit the screen below HA's header
 the same way and scroll inside, never the page around them: with room below for the iPhone's home indicator, and fitted again
 whenever the screen or HA's view moves.
@@ -919,7 +913,7 @@ rooms:
 
 ## music (the Music page)
 
-The Music page is a page of its own: a **sub-view** of the dashboard with the same card on it. The house overview gets a **Music** link beside the tab bar (on a phone a round button with the count). The page itself lives in `music.js`, which the card loads only when `music:` is configured, so the overview stays light.
+The Music page is a page of its own: a **sub-view** of the dashboard with the same card on it. The house overview gets a **Music** link beside the tab bar (on a phone a round button with the count).
 
 The sub-view (Edit dashboard → Add view; Raw configuration editor shown):
 
@@ -1000,7 +994,7 @@ What the page does. Three places, each with one job, and nothing moves or switch
 2. Put the house pack (`manifest.json`, its pictures, `layers/`, `rooms/`) and the configuration (`house.yaml`) in `/config/www/house3d/` (or any folder under `www`).
 3. Card: `type: custom:house-view-card` with `config: /local/house3d/house.yaml`. `background.manifest` in the configuration says where the house pack is.
 
-The manifest is only the background: pictures, size, `view`, `projection` (or `north`) and the light layers (`entity`, `image`, `gain`, `neutral`). Every position lives in the YAML.
+The manifest is only the background: its pictures, size, light layers and rooms, as [the house pack's specification](house-pack.md) says. Every position lives in the YAML.
 
 ## Still to do
 

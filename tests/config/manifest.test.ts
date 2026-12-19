@@ -5,6 +5,7 @@ describe("the house pack's manifest", () => {
   it("reads every part of it that is of the right kind", () => {
     const m = readManifest(
       {
+        format: 1,
         day: "day.jpg",
         night: "night.jpg",
         width: 1600,
@@ -45,7 +46,7 @@ describe("the house pack's manifest", () => {
           "not a room",
         ],
         view: [0, 0, 1, "x"],
-        version: 3,
+        revision: 3,
       },
       "m.json",
     );
@@ -120,13 +121,14 @@ describe("the house pack's manifest", () => {
         },
       ],
       view: [0, 0, 1],
-      version: 3,
+      revision: 3,
     });
   });
 
   it("reads a layer cut to its light as its file and its box, and a box that is no box as none", () => {
     const m = readManifest(
       {
+        format: 1,
         day: "day.jpg",
         lights: [
           {
@@ -151,22 +153,40 @@ describe("the house pack's manifest", () => {
     ]);
   });
 
-  it("takes image for day, and leaves out what is not given or not of its kind", () => {
+  it("leaves out what is not given or not of its kind", () => {
     const m = readManifest(
-      { image: "plan.png", width: 0, projection: { ux: 1, uy: 0, vx: "x", vy: 0 }, version: {} },
+      {
+        format: 1,
+        day: "plan.png",
+        width: 0,
+        projection: { ux: 1, uy: 0, vx: "x", vy: 0 },
+        revision: {},
+      },
       "m.json",
     );
     expect(m).toMatchObject({ day: "plan.png", width: undefined, height: undefined, lights: [] });
     expect(m.projection).toBeUndefined();
     expect(m.background).toBeUndefined();
     expect(m.rooms).toBeUndefined();
-    expect(m.version).toBeUndefined();
-    expect(readManifest({ day: "d", projection: { ux: "x" } }, "m").projection).toBeUndefined();
-    expect(readManifest({ day: "d", version: "v2" }, "m").version).toBe("v2");
+    expect(m.revision).toBeUndefined();
+    expect(
+      readManifest({ format: 1, day: "d", projection: { ux: "x" } }, "m").projection,
+    ).toBeUndefined();
+    expect(readManifest({ format: 1, day: "d", revision: "v2" }, "m").revision).toBe("v2");
   });
 
   it("needs a picture of the house", () => {
-    expect(() => readManifest({ day: "" }, "m.json")).toThrow('m.json: needs "day" (or "image")');
-    expect(() => readManifest(null, "m.json")).toThrow('m.json: needs "day" (or "image")');
+    expect(() => readManifest({ format: 1, day: "" }, "m.json")).toThrow('m.json: needs "day"');
+    expect(() => readManifest({ format: 1, image: "plan.png" }, "m.json")).toThrow(
+      'm.json: needs "day"',
+    );
+  });
+
+  it("needs the format it is written in, one this card reads", () => {
+    expect(() => readManifest({ day: "d" }, "m.json")).toThrow('m.json: needs "format": 1');
+    expect(() => readManifest(null, "m.json")).toThrow('m.json: needs "format": 1');
+    expect(() => readManifest({ format: 2, day: "d" }, "m.json")).toThrow(
+      "m.json: is house pack format 2, and this card reads format 1: update the card",
+    );
   });
 });

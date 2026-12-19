@@ -260,6 +260,7 @@ describe("the car's marker", () => {
       },
       {},
       {
+        format: 1,
         day: "d.jpg",
         width: 1000,
         height: 1000,

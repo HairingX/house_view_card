@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "House View Card house pack manifest",
+  "if": {
+    "type": "object"
+  },
+  "then": {
+    "properties": {
+      "background": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "day": {},
+            "night": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "day": {},
+      "format": {},
+      "height": {},
+      "lights": {
+        "if": {
+          "type": "array"
+        },
+        "then": {
+          "items": {
+            "$ref": "#/definitions/s1"
+          }
+        },
+        "else": {
+          "$ref": "#/definitions/s1"
+        }
+      },
+      "night": {},
+      "north": {},
+      "projection": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "ux": {},
+            "uy": {},
+            "vx": {},
+            "vy": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "revision": {},
+      "rooms": {
+        "if": {
+          "type": "array"
+        },
+        "then": {
+          "items": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "crop": {},
+                "day": {},
+                "floor": {},
+                "floor_z": {},
+                "id": {},
+                "lights": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s1"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s1"
+                  }
+                },
+                "night": {},
+                "outline": {},
+                "plan": {},
+                "room": {},
+                "size": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "else": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "crop": {},
+              "day": {},
+              "floor": {},
+              "floor_z": {},
+              "id": {},
+              "lights": {
+                "if": {
+                  "type": "array"
+                },
+                "then": {
+                  "items": {
+                    "$ref": "#/definitions/s1"
+                  }
+                },
+                "else": {
+                  "$ref": "#/definitions/s1"
+                }
+              },
+              "night": {},
+              "outline": {},
+              "plan": {},
+              "room": {},
+              "size": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "view": {},
+      "width": {}
+    },
+    "patternProperties": {
+      "^(x-|_)": {}
+    },
+    "additionalProperties": false
+  },
+  "definitions": {
+    "s1": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "at": {},
+          "entity": {},
+          "gain": {},
+          "image": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "box": {},
+                    "src": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "box": {},
+                  "src": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "inside": {},
+          "neutral": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

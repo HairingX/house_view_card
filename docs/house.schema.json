@@ -1,0 +1,5283 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "House View Card configuration",
+  "if": {
+    "type": "object"
+  },
+  "then": {
+    "properties": {
+      "background": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "crop": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "adaptive": {},
+                  "margin": {},
+                  "max": {},
+                  "min": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "lux_day": {},
+            "lux_entity": {},
+            "lux_threshold": {},
+            "manifest": {},
+            "night": {},
+            "night_brightness": {},
+            "tdbu_delay": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "config": {},
+      "controls": {
+        "if": {
+          "type": "array"
+        },
+        "then": {
+          "items": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "actions": {},
+                "outdoor": {},
+                "targets": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "additionalProperties": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "additionalProperties": {
+                          "if": {
+                            "type": "array"
+                          },
+                          "then": {
+                            "items": {
+                              "if": {
+                                "type": "object"
+                              },
+                              "then": {
+                                "properties": {
+                                  "action": {},
+                                  "data": {},
+                                  "delay": {},
+                                  "do": {
+                                    "$ref": "#/definitions/s15"
+                                  },
+                                  "entity": {},
+                                  "from": {},
+                                  "same_as": {},
+                                  "same_list_as": {},
+                                  "target": {}
+                                },
+                                "patternProperties": {
+                                  "^(x-|_)": {}
+                                },
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "else": {
+                            "if": {
+                              "type": "object"
+                            },
+                            "then": {
+                              "properties": {
+                                "action": {},
+                                "data": {},
+                                "delay": {},
+                                "do": {
+                                  "$ref": "#/definitions/s15"
+                                },
+                                "entity": {},
+                                "from": {},
+                                "same_as": {},
+                                "same_list_as": {},
+                                "target": {}
+                              },
+                              "patternProperties": {
+                                "^(x-|_)": {}
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        }
+                      }
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    }
+                  }
+                },
+                "icon": {},
+                "name": {},
+                "position": {},
+                "tab": {},
+                "type": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "compass"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "actions": {
+                        "if": {
+                          "type": "array"
+                        },
+                        "then": {
+                          "items": {
+                            "$ref": "#/definitions/s16"
+                          }
+                        },
+                        "else": {
+                          "$ref": "#/definitions/s16"
+                        }
+                      },
+                      "targets": {
+                        "if": {
+                          "type": "object"
+                        },
+                        "then": {
+                          "additionalProperties": {
+                            "if": {
+                              "type": "object"
+                            },
+                            "then": {
+                              "additionalProperties": {
+                                "if": {
+                                  "type": "array"
+                                },
+                                "then": {
+                                  "items": {
+                                    "if": {
+                                      "type": "object"
+                                    },
+                                    "then": {
+                                      "properties": {
+                                        "action": {},
+                                        "data": {},
+                                        "delay": {},
+                                        "do": {
+                                          "$ref": "#/definitions/s15"
+                                        },
+                                        "entity": {},
+                                        "from": {},
+                                        "same_as": {},
+                                        "same_list_as": {},
+                                        "target": {}
+                                      },
+                                      "patternProperties": {
+                                        "^(x-|_)": {}
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "else": {
+                                  "if": {
+                                    "type": "object"
+                                  },
+                                  "then": {
+                                    "properties": {
+                                      "action": {},
+                                      "data": {},
+                                      "delay": {},
+                                      "do": {
+                                        "$ref": "#/definitions/s15"
+                                      },
+                                      "entity": {},
+                                      "from": {},
+                                      "same_as": {},
+                                      "same_list_as": {},
+                                      "target": {}
+                                    },
+                                    "patternProperties": {
+                                      "^(x-|_)": {}
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "patternProperties": {
+                                "^(x-|_)": {}
+                              }
+                            }
+                          },
+                          "patternProperties": {
+                            "^(x-|_)": {}
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "buttons"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "actions": {
+                        "if": {
+                          "type": "array"
+                        },
+                        "then": {
+                          "items": {
+                            "$ref": "#/definitions/s16"
+                          }
+                        },
+                        "else": {
+                          "$ref": "#/definitions/s16"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "history"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "outdoor": {}
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "else": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "actions": {},
+              "outdoor": {},
+              "targets": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "additionalProperties": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "additionalProperties": {
+                        "if": {
+                          "type": "array"
+                        },
+                        "then": {
+                          "items": {
+                            "if": {
+                              "type": "object"
+                            },
+                            "then": {
+                              "properties": {
+                                "action": {},
+                                "data": {},
+                                "delay": {},
+                                "do": {
+                                  "$ref": "#/definitions/s15"
+                                },
+                                "entity": {},
+                                "from": {},
+                                "same_as": {},
+                                "same_list_as": {},
+                                "target": {}
+                              },
+                              "patternProperties": {
+                                "^(x-|_)": {}
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "else": {
+                          "if": {
+                            "type": "object"
+                          },
+                          "then": {
+                            "properties": {
+                              "action": {},
+                              "data": {},
+                              "delay": {},
+                              "do": {
+                                "$ref": "#/definitions/s15"
+                              },
+                              "entity": {},
+                              "from": {},
+                              "same_as": {},
+                              "same_list_as": {},
+                              "target": {}
+                            },
+                            "patternProperties": {
+                              "^(x-|_)": {}
+                            },
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      }
+                    }
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  }
+                }
+              },
+              "icon": {},
+              "name": {},
+              "position": {},
+              "tab": {},
+              "type": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "const": "compass"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "actions": {
+                      "if": {
+                        "type": "array"
+                      },
+                      "then": {
+                        "items": {
+                          "$ref": "#/definitions/s16"
+                        }
+                      },
+                      "else": {
+                        "$ref": "#/definitions/s16"
+                      }
+                    },
+                    "targets": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "additionalProperties": {
+                          "if": {
+                            "type": "object"
+                          },
+                          "then": {
+                            "additionalProperties": {
+                              "if": {
+                                "type": "array"
+                              },
+                              "then": {
+                                "items": {
+                                  "if": {
+                                    "type": "object"
+                                  },
+                                  "then": {
+                                    "properties": {
+                                      "action": {},
+                                      "data": {},
+                                      "delay": {},
+                                      "do": {
+                                        "$ref": "#/definitions/s15"
+                                      },
+                                      "entity": {},
+                                      "from": {},
+                                      "same_as": {},
+                                      "same_list_as": {},
+                                      "target": {}
+                                    },
+                                    "patternProperties": {
+                                      "^(x-|_)": {}
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "else": {
+                                "if": {
+                                  "type": "object"
+                                },
+                                "then": {
+                                  "properties": {
+                                    "action": {},
+                                    "data": {},
+                                    "delay": {},
+                                    "do": {
+                                      "$ref": "#/definitions/s15"
+                                    },
+                                    "entity": {},
+                                    "from": {},
+                                    "same_as": {},
+                                    "same_list_as": {},
+                                    "target": {}
+                                  },
+                                  "patternProperties": {
+                                    "^(x-|_)": {}
+                                  },
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "patternProperties": {
+                              "^(x-|_)": {}
+                            }
+                          }
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "const": "buttons"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "actions": {
+                      "if": {
+                        "type": "array"
+                      },
+                      "then": {
+                        "items": {
+                          "$ref": "#/definitions/s16"
+                        }
+                      },
+                      "else": {
+                        "$ref": "#/definitions/s16"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "const": "history"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "outdoor": {}
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "ev": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "cars": {
+              "if": {
+                "type": "array"
+              },
+              "then": {
+                "items": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "battery": {},
+                      "battery_kwh": {},
+                      "cable_lock": {},
+                      "capacity": {},
+                      "charging_power": {},
+                      "charging_rate": {},
+                      "charging_state": {},
+                      "climate": {},
+                      "climate_ready": {},
+                      "controls": {
+                        "if": {
+                          "type": "array"
+                        },
+                        "then": {
+                          "items": {
+                            "if": {
+                              "type": "object"
+                            },
+                            "then": {
+                              "properties": {
+                                "entity": {},
+                                "icon": {},
+                                "icon_off": {},
+                                "kind": {},
+                                "label": {},
+                                "tab": {}
+                              },
+                              "patternProperties": {
+                                "^(x-|_)": {}
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "else": {
+                          "if": {
+                            "type": "object"
+                          },
+                          "then": {
+                            "properties": {
+                              "entity": {},
+                              "icon": {},
+                              "icon_off": {},
+                              "kind": {},
+                              "label": {},
+                              "tab": {}
+                            },
+                            "patternProperties": {
+                              "^(x-|_)": {}
+                            },
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "device": {},
+                      "doors": {
+                        "if": {
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "bonnet": {},
+                            "door_front_left": {},
+                            "door_front_right": {},
+                            "door_rear_left": {},
+                            "door_rear_right": {},
+                            "lights": {},
+                            "sunroof": {},
+                            "trunk": {},
+                            "window_front_left": {},
+                            "window_front_right": {},
+                            "window_rear_left": {},
+                            "window_rear_right": {}
+                          },
+                          "patternProperties": {
+                            "^(x-|_)": {}
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "image": {},
+                      "image_lift": {},
+                      "inspection": {},
+                      "inspection_km": {},
+                      "location": {},
+                      "locked": {},
+                      "max_kw": {},
+                      "mileage": {},
+                      "mileage_yearly": {},
+                      "missing_kwh": {},
+                      "more": {
+                        "if": {
+                          "type": "array"
+                        },
+                        "then": {
+                          "items": {
+                            "$ref": "#/definitions/s29"
+                          }
+                        },
+                        "else": {
+                          "$ref": "#/definitions/s29"
+                        }
+                      },
+                      "name": {},
+                      "open": {},
+                      "operation": {
+                        "if": {
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "busy": {},
+                            "done": {},
+                            "entities": {},
+                            "entity": {},
+                            "failed": {},
+                            "throttle": {},
+                            "while_unavailable": {}
+                          },
+                          "patternProperties": {
+                            "^(x-|_)": {}
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "outside_temperature": {},
+                      "plugged": {},
+                      "range": {},
+                      "reachable": {},
+                      "remaining": {},
+                      "settings": {
+                        "if": {
+                          "type": "array"
+                        },
+                        "then": {
+                          "items": {
+                            "if": {
+                              "type": "object"
+                            },
+                            "then": {
+                              "properties": {
+                                "rows": {
+                                  "if": {
+                                    "type": "array"
+                                  },
+                                  "then": {
+                                    "items": {
+                                      "$ref": "#/definitions/s6"
+                                    }
+                                  },
+                                  "else": {
+                                    "$ref": "#/definitions/s6"
+                                  }
+                                },
+                                "tab": {},
+                                "title": {}
+                              },
+                              "patternProperties": {
+                                "^(x-|_)": {}
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "else": {
+                          "if": {
+                            "type": "object"
+                          },
+                          "then": {
+                            "properties": {
+                              "rows": {
+                                "if": {
+                                  "type": "array"
+                                },
+                                "then": {
+                                  "items": {
+                                    "$ref": "#/definitions/s6"
+                                  }
+                                },
+                                "else": {
+                                  "$ref": "#/definitions/s6"
+                                }
+                              },
+                              "tab": {},
+                              "title": {}
+                            },
+                            "patternProperties": {
+                              "^(x-|_)": {}
+                            },
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "software": {},
+                      "states": {
+                        "if": {
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "charging": {}
+                          },
+                          "patternProperties": {
+                            "^(x-|_)": {}
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "status_image": {},
+                      "tabs": {},
+                      "target": {},
+                      "updated": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "else": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "battery": {},
+                    "battery_kwh": {},
+                    "cable_lock": {},
+                    "capacity": {},
+                    "charging_power": {},
+                    "charging_rate": {},
+                    "charging_state": {},
+                    "climate": {},
+                    "climate_ready": {},
+                    "controls": {
+                      "if": {
+                        "type": "array"
+                      },
+                      "then": {
+                        "items": {
+                          "if": {
+                            "type": "object"
+                          },
+                          "then": {
+                            "properties": {
+                              "entity": {},
+                              "icon": {},
+                              "icon_off": {},
+                              "kind": {},
+                              "label": {},
+                              "tab": {}
+                            },
+                            "patternProperties": {
+                              "^(x-|_)": {}
+                            },
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "else": {
+                        "if": {
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "entity": {},
+                            "icon": {},
+                            "icon_off": {},
+                            "kind": {},
+                            "label": {},
+                            "tab": {}
+                          },
+                          "patternProperties": {
+                            "^(x-|_)": {}
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "device": {},
+                    "doors": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "bonnet": {},
+                          "door_front_left": {},
+                          "door_front_right": {},
+                          "door_rear_left": {},
+                          "door_rear_right": {},
+                          "lights": {},
+                          "sunroof": {},
+                          "trunk": {},
+                          "window_front_left": {},
+                          "window_front_right": {},
+                          "window_rear_left": {},
+                          "window_rear_right": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "image": {},
+                    "image_lift": {},
+                    "inspection": {},
+                    "inspection_km": {},
+                    "location": {},
+                    "locked": {},
+                    "max_kw": {},
+                    "mileage": {},
+                    "mileage_yearly": {},
+                    "missing_kwh": {},
+                    "more": {
+                      "if": {
+                        "type": "array"
+                      },
+                      "then": {
+                        "items": {
+                          "$ref": "#/definitions/s29"
+                        }
+                      },
+                      "else": {
+                        "$ref": "#/definitions/s29"
+                      }
+                    },
+                    "name": {},
+                    "open": {},
+                    "operation": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "busy": {},
+                          "done": {},
+                          "entities": {},
+                          "entity": {},
+                          "failed": {},
+                          "throttle": {},
+                          "while_unavailable": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "outside_temperature": {},
+                    "plugged": {},
+                    "range": {},
+                    "reachable": {},
+                    "remaining": {},
+                    "settings": {
+                      "if": {
+                        "type": "array"
+                      },
+                      "then": {
+                        "items": {
+                          "if": {
+                            "type": "object"
+                          },
+                          "then": {
+                            "properties": {
+                              "rows": {
+                                "if": {
+                                  "type": "array"
+                                },
+                                "then": {
+                                  "items": {
+                                    "$ref": "#/definitions/s6"
+                                  }
+                                },
+                                "else": {
+                                  "$ref": "#/definitions/s6"
+                                }
+                              },
+                              "tab": {},
+                              "title": {}
+                            },
+                            "patternProperties": {
+                              "^(x-|_)": {}
+                            },
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "else": {
+                        "if": {
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "rows": {
+                              "if": {
+                                "type": "array"
+                              },
+                              "then": {
+                                "items": {
+                                  "$ref": "#/definitions/s6"
+                                }
+                              },
+                              "else": {
+                                "$ref": "#/definitions/s6"
+                              }
+                            },
+                            "tab": {},
+                            "title": {}
+                          },
+                          "patternProperties": {
+                            "^(x-|_)": {}
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "software": {},
+                    "states": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "charging": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "status_image": {},
+                    "tabs": {},
+                    "target": {},
+                    "updated": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "charger": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "cheap_topup": {},
+                  "connected": {},
+                  "cost_total": {},
+                  "costs": {
+                    "if": {
+                      "type": "array"
+                    },
+                    "then": {
+                      "items": {
+                        "if": {
+                          "type": "object"
+                        },
+                        "then": {
+                          "properties": {
+                            "cost": {},
+                            "energy": {},
+                            "last_year": {},
+                            "name": {},
+                            "price": {}
+                          },
+                          "patternProperties": {
+                            "^(x-|_)": {}
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "else": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "cost": {},
+                          "energy": {},
+                          "last_year": {},
+                          "name": {},
+                          "price": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "current": {},
+                  "device": {},
+                  "error": {},
+                  "force": {},
+                  "force_states": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "neutral": {},
+                        "off": {},
+                        "on": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "icon": {},
+                  "max_kw": {},
+                  "max_price": {},
+                  "max_price_unit": {},
+                  "mode": {},
+                  "modes": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "auto": {},
+                        "now": {},
+                        "price": {},
+                        "ready": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "more": {
+                    "if": {
+                      "type": "array"
+                    },
+                    "then": {
+                      "items": {
+                        "$ref": "#/definitions/s29"
+                      }
+                    },
+                    "else": {
+                      "$ref": "#/definitions/s29"
+                    }
+                  },
+                  "name": {},
+                  "phases": {},
+                  "power": {},
+                  "ready_energy": {},
+                  "ready_energy_write": {},
+                  "ready_override": {},
+                  "ready_override_until": {},
+                  "ready_percent": {},
+                  "ready_target": {},
+                  "ready_time": {},
+                  "reason": {},
+                  "session_energy": {},
+                  "session_start": {},
+                  "session_start_cost": {},
+                  "states": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "charging": {},
+                        "done": {},
+                        "error": {},
+                        "idle": {},
+                        "wait": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "status": {},
+                  "voltage": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "picture": {},
+            "prices": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "entity": {},
+                  "unit": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "title": {},
+            "window": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "grid_options": {},
+      "manifest": {},
+      "music": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "assistant": {},
+            "back": {},
+            "checking_seconds": {},
+            "exclude": {},
+            "favorites": {},
+            "link_account": {},
+            "path": {},
+            "paused_minutes": {},
+            "people": {
+              "if": {
+                "type": "array"
+              },
+              "then": {
+                "items": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "liked_songs": {},
+                      "name": {},
+                      "person": {},
+                      "sonos_account": {},
+                      "spotify": {},
+                      "spotify_entry": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "else": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "liked_songs": {},
+                    "name": {},
+                    "person": {},
+                    "sonos_account": {},
+                    "spotify": {},
+                    "spotify_entry": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "play_through": {},
+            "rooms": {
+              "if": {
+                "type": "array"
+              },
+              "then": {
+                "items": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "assistant": {},
+                      "entity": {},
+                      "icon": {},
+                      "name": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "else": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "assistant": {},
+                    "entity": {},
+                    "icon": {},
+                    "name": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "sleep_minutes": {},
+            "speakers": {
+              "if": {
+                "type": "array"
+              },
+              "then": {
+                "items": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "assistant": {},
+                      "entity": {},
+                      "group": {},
+                      "icon": {},
+                      "name": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "else": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "assistant": {},
+                    "entity": {},
+                    "group": {},
+                    "icon": {},
+                    "name": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "stereo": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "entity": {},
+                  "icon": {},
+                  "music_sources": {},
+                  "name": {},
+                  "spotify_name": {},
+                  "spotify_source": {},
+                  "tv": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "stop_all": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "page": {},
+      "rooms": {
+        "if": {
+          "type": "array"
+        },
+        "then": {
+          "items": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "area": {},
+                "crop": {},
+                "id": {},
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s14"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s14"
+                  }
+                },
+                "media": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "hide_sources": {},
+                      "name": {},
+                      "now_playing": {},
+                      "receiver": {},
+                      "source_icons": {},
+                      "sources": {},
+                      "tv": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "name": {},
+                "outline": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "else": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "area": {},
+              "crop": {},
+              "id": {},
+              "items": {
+                "if": {
+                  "type": "array"
+                },
+                "then": {
+                  "items": {
+                    "$ref": "#/definitions/s14"
+                  }
+                },
+                "else": {
+                  "$ref": "#/definitions/s14"
+                }
+              },
+              "media": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "hide_sources": {},
+                    "name": {},
+                    "now_playing": {},
+                    "receiver": {},
+                    "source_icons": {},
+                    "sources": {},
+                    "tv": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "name": {},
+              "outline": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "tabs": {
+        "if": {
+          "type": "array"
+        },
+        "then": {
+          "items": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "icon": {},
+                "id": {},
+                "indicators": {},
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s14"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s14"
+                  }
+                },
+                "name": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "else": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "icon": {},
+              "id": {},
+              "indicators": {},
+              "items": {
+                "if": {
+                  "type": "array"
+                },
+                "then": {
+                  "items": {
+                    "$ref": "#/definitions/s14"
+                  }
+                },
+                "else": {
+                  "$ref": "#/definitions/s14"
+                }
+              },
+              "name": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "type": {},
+      "ui": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "debug_taps": {},
+            "device_first": {},
+            "fit": {},
+            "height": {},
+            "hide_unavailable_label": {},
+            "hold_to_press": {},
+            "icons": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "action": {},
+                  "air_temperature": {},
+                  "alert": {},
+                  "all_values": {},
+                  "battery_low": {},
+                  "button": {},
+                  "car": {},
+                  "car_away": {},
+                  "car_battery": {},
+                  "car_battery_energy": {},
+                  "car_charge_speed": {},
+                  "car_charge_start": {},
+                  "car_charge_stop": {},
+                  "car_charging": {},
+                  "car_climate": {},
+                  "car_climate_off": {},
+                  "car_climate_ready": {},
+                  "car_defrost": {},
+                  "car_defrost_off": {},
+                  "car_home": {},
+                  "car_location": {},
+                  "car_locked": {},
+                  "car_odometer": {},
+                  "car_per_year": {},
+                  "car_picture": {},
+                  "car_plugged_in": {},
+                  "car_power": {},
+                  "car_service": {},
+                  "car_service_in": {},
+                  "car_setting": {},
+                  "car_time_to_limit": {},
+                  "car_unlocked": {},
+                  "car_unplugged": {},
+                  "charger": {},
+                  "co2": {},
+                  "control": {},
+                  "control_off": {},
+                  "cooling": {},
+                  "dryer": {},
+                  "favorite": {},
+                  "floor_temperature": {},
+                  "heat_recovery": {},
+                  "heating": {},
+                  "heating_off": {},
+                  "humidity": {},
+                  "icon_missing": {},
+                  "machine_done": {},
+                  "machine_off": {},
+                  "mark_done": {},
+                  "mode": {},
+                  "motion": {},
+                  "muted": {},
+                  "next": {},
+                  "no_icon": {},
+                  "offline": {},
+                  "pause": {},
+                  "play": {},
+                  "power": {},
+                  "previous": {},
+                  "reading": {},
+                  "section": {},
+                  "settings": {},
+                  "start": {},
+                  "stop": {},
+                  "time_left": {},
+                  "time_run": {},
+                  "undo": {},
+                  "unknown_entity": {},
+                  "value": {},
+                  "ventilation": {},
+                  "volume": {},
+                  "warning": {},
+                  "warning_done": {},
+                  "warnings": {},
+                  "washer": {},
+                  "waste": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "idle": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "camera_seconds": {},
+                  "seconds": {},
+                  "tab": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "room_hide_climate": {},
+            "room_hide_motion": {},
+            "room_panel": {},
+            "show_position": {},
+            "tabs": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "collapse": {},
+                  "display": {},
+                  "position": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "warnings": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "collapse": {},
+                  "max": {},
+                  "position": {},
+                  "width": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "view_layout": {},
+      "visibility": {},
+      "warnings": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "battery": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "at": {},
+                  "below": {},
+                  "exclude": {},
+                  "exclude_integrations": {},
+                  "exclude_label": {},
+                  "exclude_models": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "key_entities": {},
+            "missing": {},
+            "offline": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "after_minutes": {},
+                  "at": {},
+                  "exclude": {},
+                  "exclude_integrations": {},
+                  "exclude_label": {},
+                  "exclude_models": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "placed": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "after_minutes": {},
+                  "exclude": {},
+                  "exclude_integrations": {},
+                  "exclude_label": {},
+                  "exclude_models": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "rules": {
+              "if": {
+                "type": "array"
+              },
+              "then": {
+                "items": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "above": {},
+                      "at": {},
+                      "below": {},
+                      "critical": {},
+                      "done": {},
+                      "done_icon": {},
+                      "done_name": {},
+                      "entities": {},
+                      "entity": {},
+                      "for": {},
+                      "icon": {},
+                      "info": {},
+                      "name": {},
+                      "state": {},
+                      "state_not": {},
+                      "tap_action": {
+                        "$ref": "#/definitions/s1"
+                      },
+                      "text": {},
+                      "window": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "else": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "above": {},
+                    "at": {},
+                    "below": {},
+                    "critical": {},
+                    "done": {},
+                    "done_icon": {},
+                    "done_name": {},
+                    "entities": {},
+                    "entity": {},
+                    "for": {},
+                    "icon": {},
+                    "info": {},
+                    "name": {},
+                    "state": {},
+                    "state_not": {},
+                    "tap_action": {
+                      "$ref": "#/definitions/s1"
+                    },
+                    "text": {},
+                    "window": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      },
+      "windows": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "additionalProperties": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "blocks": {
+                  "$ref": "#/definitions/s28"
+                },
+                "hero": {
+                  "$ref": "#/definitions/s27"
+                },
+                "picture": {},
+                "signal": {
+                  "$ref": "#/definitions/s25"
+                },
+                "status": {
+                  "$ref": "#/definitions/s26"
+                },
+                "tabs": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "badge": {},
+                          "blocks": {
+                            "$ref": "#/definitions/s28"
+                          },
+                          "car": {},
+                          "hero": {
+                            "$ref": "#/definitions/s27"
+                          },
+                          "key": {},
+                          "signal": {
+                            "$ref": "#/definitions/s25"
+                          },
+                          "status": {
+                            "$ref": "#/definitions/s26"
+                          },
+                          "title": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "badge": {},
+                        "blocks": {
+                          "$ref": "#/definitions/s28"
+                        },
+                        "car": {},
+                        "hero": {
+                          "$ref": "#/definitions/s27"
+                        },
+                        "key": {},
+                        "signal": {
+                          "$ref": "#/definitions/s25"
+                        },
+                        "status": {
+                          "$ref": "#/definitions/s26"
+                        },
+                        "title": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "title": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          }
+        }
+      }
+    },
+    "patternProperties": {
+      "^(x-|_)": {}
+    },
+    "additionalProperties": false
+  },
+  "definitions": {
+    "s1": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "action": {},
+          "confirmation": {},
+          "data": {},
+          "entity": {},
+          "navigation_path": {},
+          "navigation_replace": {},
+          "perform_action": {},
+          "pipeline_id": {},
+          "start_listening": {},
+          "target": {},
+          "url_path": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s2": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "above": {},
+              "after": {},
+              "after_offset": {},
+              "before": {},
+              "before_offset": {},
+              "below": {},
+              "condition": {},
+              "conditions": {
+                "$ref": "#/definitions/s2"
+              },
+              "entity": {},
+              "entity_id": {},
+              "locations": {},
+              "media_query": {},
+              "state": {},
+              "state_not": {},
+              "users": {},
+              "value_template": {},
+              "weekdays": {},
+              "zone": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "above": {},
+            "after": {},
+            "after_offset": {},
+            "before": {},
+            "before_offset": {},
+            "below": {},
+            "condition": {},
+            "conditions": {
+              "$ref": "#/definitions/s2"
+            },
+            "entity": {},
+            "entity_id": {},
+            "locations": {},
+            "media_query": {},
+            "state": {},
+            "state_not": {},
+            "users": {},
+            "value_template": {},
+            "weekdays": {},
+            "zone": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "s3": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entities": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s10"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s10"
+            }
+          },
+          "hours": {},
+          "periods": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s4": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "$ref": "#/definitions/s7"
+        }
+      },
+      "else": {
+        "$ref": "#/definitions/s7"
+      }
+    },
+    "s5": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "color": {},
+              "entity": {},
+              "icon": {},
+              "name": {},
+              "out": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "color": {},
+            "entity": {},
+            "icon": {},
+            "name": {},
+            "out": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "s6": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entity": {},
+          "icon": {},
+          "label": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s7": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "as": {},
+          "disabled_if": {
+            "$ref": "#/definitions/s2"
+          },
+          "entity": {},
+          "label": {},
+          "options": {},
+          "quiet": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s8": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "disabled_if": {
+            "$ref": "#/definitions/s2"
+          },
+          "entity": {},
+          "icon": {},
+          "label": {},
+          "protect": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s9": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entity": {},
+          "label": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s10": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "color": {},
+          "dash": {},
+          "entity": {},
+          "label": {},
+          "step": {},
+          "unit": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s11": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "attribute": {},
+          "entity": {},
+          "is": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s12": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "action": {},
+          "data": {},
+          "delay": {},
+          "do": {
+            "$ref": "#/definitions/s15"
+          },
+          "entity": {},
+          "target": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s13": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "as": {},
+          "car": {},
+          "cheapest": {},
+          "disabled_if": {
+            "$ref": "#/definitions/s2"
+          },
+          "entities": {},
+          "entity": {},
+          "hours": {},
+          "items": {},
+          "label": {},
+          "manual": {
+            "$ref": "#/definitions/s18"
+          },
+          "names": {},
+          "options": {},
+          "periods": {},
+          "quiet": {},
+          "read_only": {},
+          "room": {},
+          "shade": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "color": {},
+                "entity": {},
+                "is": {},
+                "label": {},
+                "list": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "speeds": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s17"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s17"
+            }
+          },
+          "stopped_if": {
+            "$ref": "#/definitions/s2"
+          },
+          "unit": {},
+          "collapse": {},
+          "icon": {},
+          "title": {},
+          "type": {},
+          "visibility": {
+            "$ref": "#/definitions/s2"
+          }
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "tiles"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "entity": {},
+                          "icon": {},
+                          "label": {},
+                          "precision": {},
+                          "secondary": {},
+                          "secondary_label": {},
+                          "warn_if": {
+                            "$ref": "#/definitions/s2"
+                          }
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "entity": {},
+                        "icon": {},
+                        "label": {},
+                        "precision": {},
+                        "secondary": {},
+                        "secondary_label": {},
+                        "warn_if": {
+                          "$ref": "#/definitions/s2"
+                        }
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "levels"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "disabled_if": {
+                  "$ref": "#/definitions/s2"
+                },
+                "entity": {},
+                "label": {},
+                "manual": {
+                  "$ref": "#/definitions/s18"
+                },
+                "names": {},
+                "speeds": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s17"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s17"
+                  }
+                },
+                "stopped_if": {
+                  "$ref": "#/definitions/s2"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "options"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "as": {},
+                "disabled_if": {
+                  "$ref": "#/definitions/s2"
+                },
+                "entity": {},
+                "label": {},
+                "options": {},
+                "quiet": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "stepper"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "as": {},
+                "disabled_if": {
+                  "$ref": "#/definitions/s2"
+                },
+                "entity": {},
+                "label": {},
+                "options": {},
+                "quiet": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "lamps"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s6"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s6"
+                  }
+                },
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s6"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s6"
+                  }
+                },
+                "room": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "switches"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s7"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s7"
+                  }
+                },
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s7"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s7"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "group"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "disabled_if": {
+                  "$ref": "#/definitions/s2"
+                },
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s7"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s7"
+                  }
+                },
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s7"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s7"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "buttons"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s8"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s8"
+                  }
+                },
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s8"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s8"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "list"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s6"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s6"
+                  }
+                },
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s6"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s6"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "settings"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s9"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s9"
+                  }
+                },
+                "items": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s9"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s9"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "history"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s10"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s10"
+                  }
+                },
+                "hours": {},
+                "periods": {},
+                "shade": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "color": {},
+                      "entity": {},
+                      "is": {},
+                      "label": {},
+                      "list": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "device"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entity": {},
+                "label": {},
+                "read_only": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "charger_session"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {}
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "prices"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "cheapest": {},
+                "entity": {},
+                "unit": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "charge_mode"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {}
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "charging_cost"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {}
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "charger_settings"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {}
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "charger_more"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {}
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "car"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "car": {}
+              }
+            }
+          }
+        ]
+      }
+    },
+    "s14": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "alerts": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s24"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s24"
+            }
+          },
+          "at": {},
+          "automation": {
+            "$ref": "#/definitions/s4"
+          },
+          "bins": {
+            "$ref": "#/definitions/s5"
+          },
+          "blocks": {},
+          "bottom": {},
+          "car": {},
+          "climate": {},
+          "close": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s12"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s12"
+            }
+          },
+          "co2": {},
+          "co2_high": {},
+          "co2_very_high": {},
+          "comfort": {},
+          "compact_at": {},
+          "cover_room": {},
+          "decimals": {},
+          "dew_point": {},
+          "display": {},
+          "door": {},
+          "door_room": {},
+          "entities": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "completion_time": {},
+                "job_state": {},
+                "machine_state": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "entity": {},
+          "favorites": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "do": {},
+                    "icon": {},
+                    "items": {
+                      "if": {
+                        "type": "array"
+                      },
+                      "then": {
+                        "items": {
+                          "$ref": "#/definitions/s12"
+                        }
+                      },
+                      "else": {
+                        "$ref": "#/definitions/s12"
+                      }
+                    },
+                    "name": {},
+                    "scene": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "do": {},
+                  "icon": {},
+                  "items": {
+                    "if": {
+                      "type": "array"
+                    },
+                    "then": {
+                      "items": {
+                        "$ref": "#/definitions/s12"
+                      }
+                    },
+                    "else": {
+                      "$ref": "#/definitions/s12"
+                    }
+                  },
+                  "name": {},
+                  "scene": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "floor": {},
+          "full": {},
+          "glow": {},
+          "glow_size": {},
+          "group": {},
+          "group_name": {},
+          "groups": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "covers": {},
+                    "name": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "covers": {},
+                  "name": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "heading": {},
+          "heating": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "air": {},
+                    "floor": {},
+                    "limited": {
+                      "$ref": "#/definitions/s11"
+                    },
+                    "limited_time": {},
+                    "state": {
+                      "$ref": "#/definitions/s11"
+                    },
+                    "target": {},
+                    "time": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "air": {},
+                  "floor": {},
+                  "limited": {
+                    "$ref": "#/definitions/s11"
+                  },
+                  "limited_time": {},
+                  "state": {
+                    "$ref": "#/definitions/s11"
+                  },
+                  "target": {},
+                  "time": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "hide_unavailable": {},
+          "history": {
+            "$ref": "#/definitions/s3"
+          },
+          "hold_action": {
+            "$ref": "#/definitions/s1"
+          },
+          "humidity": {},
+          "icon": {},
+          "id": {},
+          "idle": {},
+          "kind": {},
+          "label_position": {},
+          "name": {},
+          "occupancy": {},
+          "only_active": {},
+          "open": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s12"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s12"
+            }
+          },
+          "picture": {},
+          "protect": {},
+          "red_from": {},
+          "room_at": {},
+          "room_door": {},
+          "room_extra": {},
+          "room_view": {},
+          "rooms": {},
+          "scenes": {},
+          "sensors": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "entity": {},
+                    "name": {},
+                    "type": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "entity": {},
+                  "name": {},
+                  "type": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "show": {},
+          "show_name": {},
+          "signal": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s25"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s25"
+            }
+          },
+          "size": {},
+          "states": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "pause": {},
+                "run": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "strip": {},
+          "style": {},
+          "tap_action": {
+            "$ref": "#/definitions/s1"
+          },
+          "temperature": {},
+          "tile": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "aspect": {},
+                "at": {},
+                "width": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "top": {},
+          "type": {},
+          "window": {},
+          "z": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "light"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "bottom": {},
+                "climate": {},
+                "co2": {},
+                "compact_at": {},
+                "entity": {},
+                "floor": {},
+                "glow": {},
+                "glow_size": {},
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "name": {},
+                "occupancy": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "show": {},
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "entity"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "bottom": {},
+                "climate": {},
+                "co2": {},
+                "compact_at": {},
+                "decimals": {},
+                "display": {},
+                "entity": {},
+                "floor": {},
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "name": {},
+                "occupancy": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "show": {},
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "climate"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "alerts": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s24"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s24"
+                  }
+                },
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "blocks": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s13"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s13"
+                  }
+                },
+                "bottom": {},
+                "climate": {},
+                "co2": {},
+                "co2_high": {},
+                "co2_very_high": {},
+                "comfort": {},
+                "compact_at": {},
+                "dew_point": {},
+                "entity": {},
+                "floor": {},
+                "heating": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "air": {},
+                          "floor": {},
+                          "limited": {
+                            "$ref": "#/definitions/s11"
+                          },
+                          "limited_time": {},
+                          "state": {
+                            "$ref": "#/definitions/s11"
+                          },
+                          "target": {},
+                          "time": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "air": {},
+                        "floor": {},
+                        "limited": {
+                          "$ref": "#/definitions/s11"
+                        },
+                        "limited_time": {},
+                        "state": {
+                          "$ref": "#/definitions/s11"
+                        },
+                        "target": {},
+                        "time": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "name": {},
+                "occupancy": {},
+                "picture": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "rooms": {},
+                "show": {},
+                "signal": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s25"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s25"
+                  }
+                },
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "cover"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "bottom": {},
+                "climate": {},
+                "close": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s12"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s12"
+                  }
+                },
+                "co2": {},
+                "compact_at": {},
+                "cover_room": {},
+                "door": {},
+                "door_room": {},
+                "entity": {},
+                "floor": {},
+                "group": {},
+                "group_name": {},
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "kind": {},
+                "name": {},
+                "occupancy": {},
+                "open": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s12"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s12"
+                  }
+                },
+                "protect": {},
+                "room_at": {},
+                "room_door": {},
+                "room_extra": {},
+                "room_view": {},
+                "show": {},
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "cover_room"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "bottom": {},
+                "climate": {},
+                "co2": {},
+                "compact_at": {},
+                "entity": {},
+                "favorites": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "do": {},
+                          "icon": {},
+                          "items": {
+                            "if": {
+                              "type": "array"
+                            },
+                            "then": {
+                              "items": {
+                                "$ref": "#/definitions/s12"
+                              }
+                            },
+                            "else": {
+                              "$ref": "#/definitions/s12"
+                            }
+                          },
+                          "name": {},
+                          "scene": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "do": {},
+                        "icon": {},
+                        "items": {
+                          "if": {
+                            "type": "array"
+                          },
+                          "then": {
+                            "items": {
+                              "$ref": "#/definitions/s12"
+                            }
+                          },
+                          "else": {
+                            "$ref": "#/definitions/s12"
+                          }
+                        },
+                        "name": {},
+                        "scene": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "floor": {},
+                "groups": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "covers": {},
+                          "name": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "covers": {},
+                        "name": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "id": {},
+                "name": {},
+                "occupancy": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "scenes": {},
+                "show": {},
+                "strip": {},
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "camera"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "bottom": {},
+                "climate": {},
+                "co2": {},
+                "compact_at": {},
+                "entity": {},
+                "floor": {},
+                "full": {},
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "name": {},
+                "occupancy": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "show": {},
+                "show_name": {},
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "tile": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "aspect": {},
+                      "at": {},
+                      "width": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "waste"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "bottom": {},
+                "climate": {},
+                "co2": {},
+                "compact_at": {},
+                "entity": {},
+                "floor": {},
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "name": {},
+                "occupancy": {},
+                "red_from": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "show": {},
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "ev"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "bottom": {},
+                "car": {},
+                "climate": {},
+                "co2": {},
+                "compact_at": {},
+                "entity": {},
+                "floor": {},
+                "heading": {},
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "idle": {},
+                "label_position": {},
+                "name": {},
+                "occupancy": {},
+                "only_active": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "show": {},
+                "size": {},
+                "style": {},
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "appliance"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "bottom": {},
+                "climate": {},
+                "co2": {},
+                "compact_at": {},
+                "entities": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "completion_time": {},
+                      "job_state": {},
+                      "machine_state": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "entity": {},
+                "floor": {},
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "kind": {},
+                "name": {},
+                "occupancy": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "show": {},
+                "states": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "pause": {},
+                      "run": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "motion"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "at": {},
+                "automation": {
+                  "$ref": "#/definitions/s4"
+                },
+                "bins": {
+                  "$ref": "#/definitions/s5"
+                },
+                "blocks": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s13"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s13"
+                  }
+                },
+                "bottom": {},
+                "climate": {},
+                "co2": {},
+                "compact_at": {},
+                "entity": {},
+                "floor": {},
+                "hide_unavailable": {},
+                "history": {
+                  "$ref": "#/definitions/s3"
+                },
+                "hold_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "humidity": {},
+                "icon": {},
+                "name": {},
+                "occupancy": {},
+                "picture": {},
+                "room_at": {},
+                "room_extra": {},
+                "room_view": {},
+                "sensors": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "entity": {},
+                          "name": {},
+                          "type": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "entity": {},
+                        "name": {},
+                        "type": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "show": {},
+                "tap_action": {
+                  "$ref": "#/definitions/s1"
+                },
+                "temperature": {},
+                "top": {},
+                "type": {},
+                "window": {},
+                "z": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "warning_pins"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {}
+              }
+            }
+          }
+        ]
+      }
+    },
+    "s15": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "brightness": {},
+          "position": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s16": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "color": {},
+          "do": {
+            "$ref": "#/definitions/s15"
+          },
+          "icon": {},
+          "id": {},
+          "items": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s12"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s12"
+            }
+          },
+          "name": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s17": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entity": {},
+          "label": {},
+          "precision": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s18": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entity": {},
+          "label": {},
+          "option": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s19": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "$ref": "#/definitions/s17"
+        }
+      },
+      "else": {
+        "$ref": "#/definitions/s17"
+      }
+    },
+    "s20": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "name": {},
+              "rpm": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "name": {},
+            "rpm": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "s21": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "above": {},
+              "after_limit": {},
+              "below": {},
+              "bypass": {},
+              "compare": {},
+              "conditions": {
+                "$ref": "#/definitions/s2"
+              },
+              "detail": {},
+              "duration": {},
+              "entity": {},
+              "icon": {},
+              "label": {},
+              "limit": {},
+              "max": {},
+              "precision": {},
+              "remaining": {},
+              "since": {},
+              "state": {},
+              "value": {},
+              "value_icon": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "above": {},
+            "after_limit": {},
+            "below": {},
+            "bypass": {},
+            "compare": {},
+            "conditions": {
+              "$ref": "#/definitions/s2"
+            },
+            "detail": {},
+            "duration": {},
+            "entity": {},
+            "icon": {},
+            "label": {},
+            "limit": {},
+            "max": {},
+            "precision": {},
+            "remaining": {},
+            "since": {},
+            "state": {},
+            "value": {},
+            "value_icon": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "s22": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "entity": {},
+              "icon": {},
+              "label": {},
+              "precision": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "entity": {},
+            "icon": {},
+            "label": {},
+            "precision": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "s23": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "additionalProperties": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "flow": {},
+              "icon": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        }
+      }
+    },
+    "s24": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entity": {},
+          "icon": {},
+          "label": {},
+          "level": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s25": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "entity": {},
+          "lost": {},
+          "max": {},
+          "min": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "s26": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "above": {},
+              "append": {},
+              "below": {},
+              "button": {},
+              "conditions": {
+                "$ref": "#/definitions/s2"
+              },
+              "default": {},
+              "entity": {},
+              "level": {},
+              "protect": {},
+              "state": {},
+              "state_not": {},
+              "tap_action": {
+                "$ref": "#/definitions/s1"
+              },
+              "text": {},
+              "value": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "above": {},
+            "append": {},
+            "below": {},
+            "button": {},
+            "conditions": {
+              "$ref": "#/definitions/s2"
+            },
+            "default": {},
+            "entity": {},
+            "level": {},
+            "protect": {},
+            "state": {},
+            "state_not": {},
+            "tap_action": {
+              "$ref": "#/definitions/s1"
+            },
+            "text": {},
+            "value": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "s27": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "alerts": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s24"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s24"
+            }
+          },
+          "buttons": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "pause": {},
+                "resume": {},
+                "start": {},
+                "stop": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "car": {},
+          "co2": {},
+          "co2_high": {},
+          "co2_very_high": {},
+          "comfort": {},
+          "command": {},
+          "commands": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "pause": {},
+                "start": {},
+                "stop": {}
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "default_direction": {},
+          "detail": {},
+          "detail_label": {},
+          "dew_point": {},
+          "direction": {},
+          "directions": {
+            "$ref": "#/definitions/s23"
+          },
+          "done_hours": {},
+          "efficiency": {},
+          "efficiency_label": {},
+          "efficiency_precision": {},
+          "end": {},
+          "entities": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s9"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s9"
+            }
+          },
+          "entity": {},
+          "exhaust": {},
+          "extract": {},
+          "fans": {
+            "$ref": "#/definitions/s20"
+          },
+          "finishing": {},
+          "finishing_label": {},
+          "floor": {},
+          "from": {},
+          "from_to_label": {},
+          "heating": {
+            "$ref": "#/definitions/s11"
+          },
+          "house": {},
+          "humidity": {},
+          "icon": {},
+          "inside": {},
+          "label": {},
+          "layout": {},
+          "level": {},
+          "level_label": {},
+          "level_manual": {
+            "$ref": "#/definitions/s18"
+          },
+          "limited": {
+            "$ref": "#/definitions/s11"
+          },
+          "low": {},
+          "low_text": {},
+          "max": {},
+          "min": {},
+          "mode": {},
+          "modes": {
+            "$ref": "#/definitions/s21"
+          },
+          "occupancy": {},
+          "off_if": {
+            "$ref": "#/definitions/s2"
+          },
+          "off_text": {},
+          "outside": {},
+          "paused": {},
+          "phase": {},
+          "phases": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "name": {},
+                    "states": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "name": {},
+                  "states": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "picture": {},
+          "readings": {
+            "$ref": "#/definitions/s22"
+          },
+          "remote": {},
+          "remote_off_text": {},
+          "running": {},
+          "sensors": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "$ref": "#/definitions/s9"
+              }
+            },
+            "else": {
+              "$ref": "#/definitions/s9"
+            }
+          },
+          "speeds": {
+            "$ref": "#/definitions/s19"
+          },
+          "state": {},
+          "state_text": {},
+          "stopped_if": {
+            "$ref": "#/definitions/s2"
+          },
+          "supply": {},
+          "temp_colors": {},
+          "temperature": {},
+          "to": {},
+          "type": {},
+          "visibility": {
+            "$ref": "#/definitions/s2"
+          }
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "hvac"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "default_direction": {},
+                "direction": {},
+                "directions": {
+                  "$ref": "#/definitions/s23"
+                },
+                "efficiency": {},
+                "efficiency_label": {},
+                "efficiency_precision": {},
+                "exhaust": {},
+                "extract": {},
+                "fans": {
+                  "$ref": "#/definitions/s20"
+                },
+                "house": {},
+                "icon": {},
+                "inside": {},
+                "layout": {},
+                "level": {},
+                "level_label": {},
+                "level_manual": {
+                  "$ref": "#/definitions/s18"
+                },
+                "modes": {
+                  "$ref": "#/definitions/s21"
+                },
+                "outside": {},
+                "readings": {
+                  "$ref": "#/definitions/s22"
+                },
+                "speeds": {
+                  "$ref": "#/definitions/s19"
+                },
+                "stopped_if": {
+                  "$ref": "#/definitions/s2"
+                },
+                "supply": {},
+                "temp_colors": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "wall"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "default_direction": {},
+                "direction": {},
+                "directions": {
+                  "$ref": "#/definitions/s23"
+                },
+                "efficiency": {},
+                "efficiency_label": {},
+                "efficiency_precision": {},
+                "exhaust": {},
+                "extract": {},
+                "fans": {
+                  "$ref": "#/definitions/s20"
+                },
+                "house": {},
+                "icon": {},
+                "inside": {},
+                "layout": {},
+                "level": {},
+                "level_label": {},
+                "level_manual": {
+                  "$ref": "#/definitions/s18"
+                },
+                "modes": {
+                  "$ref": "#/definitions/s21"
+                },
+                "outside": {},
+                "readings": {
+                  "$ref": "#/definitions/s22"
+                },
+                "speeds": {
+                  "$ref": "#/definitions/s19"
+                },
+                "stopped_if": {
+                  "$ref": "#/definitions/s2"
+                },
+                "supply": {},
+                "temp_colors": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "tank"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "detail": {},
+                "detail_label": {},
+                "entity": {},
+                "from": {},
+                "from_to_label": {},
+                "label": {},
+                "low": {},
+                "low_text": {},
+                "to": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "timer"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "buttons": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "pause": {},
+                      "resume": {},
+                      "start": {},
+                      "stop": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "command": {},
+                "commands": {
+                  "if": {
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "pause": {},
+                      "start": {},
+                      "stop": {}
+                    },
+                    "patternProperties": {
+                      "^(x-|_)": {}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "done_hours": {},
+                "end": {},
+                "finishing": {},
+                "finishing_label": {},
+                "paused": {},
+                "phase": {},
+                "phases": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "name": {},
+                          "states": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "name": {},
+                        "states": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "picture": {},
+                "remote": {},
+                "remote_off_text": {},
+                "running": {},
+                "state": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "presence"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "icon": {},
+                "occupancy": {},
+                "sensors": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s9"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s9"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "thermostat"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "alerts": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s24"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s24"
+                  }
+                },
+                "co2": {},
+                "co2_high": {},
+                "co2_very_high": {},
+                "comfort": {},
+                "dew_point": {},
+                "entity": {},
+                "floor": {},
+                "heating": {
+                  "$ref": "#/definitions/s11"
+                },
+                "humidity": {},
+                "limited": {
+                  "$ref": "#/definitions/s11"
+                },
+                "max": {},
+                "min": {},
+                "state_text": {},
+                "temp_colors": {},
+                "temperature": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "rooms"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "entities": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "$ref": "#/definitions/s9"
+                    }
+                  },
+                  "else": {
+                    "$ref": "#/definitions/s9"
+                  }
+                },
+                "mode": {},
+                "off_if": {
+                  "$ref": "#/definitions/s2"
+                },
+                "off_text": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "charger"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {}
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "car"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "car": {}
+              }
+            }
+          }
+        ]
+      }
+    },
+    "s28": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "$ref": "#/definitions/s13"
+        }
+      },
+      "else": {
+        "$ref": "#/definitions/s13"
+      }
+    },
+    "s29": {
+      "if": {
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "phases": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "cols": {},
+                "rows": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "entities": {},
+                          "kind": {},
+                          "label": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "entities": {},
+                        "kind": {},
+                        "label": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              "patternProperties": {
+                "^(x-|_)": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "rows": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "entity": {},
+                    "kind": {},
+                    "label": {},
+                    "map": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "entity": {},
+                  "kind": {},
+                  "label": {},
+                  "map": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "title": {}
+        },
+        "patternProperties": {
+          "^(x-|_)": {}
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

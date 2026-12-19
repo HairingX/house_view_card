@@ -781,3 +781,41 @@ export const HOUSE: KeysShape = {
     music: MUSIC,
   },
 };
+
+/** A light's layer in the house pack: its pictures, and how the card lays them over the house. */
+const PACK_LIGHT: KeysShape = {
+  keys: {
+    ...keys("entity", "neutral", "gain", "at", "inside"),
+    image: { list: { keys: keys("src", "box") } },
+  },
+};
+
+/** The house pack's `manifest.json`. */
+export const MANIFEST: KeysShape = {
+  keys: {
+    ...keys("format", "revision", "day", "night", "width", "height", "north", "view"),
+    lights: { list: PACK_LIGHT },
+    projection: { keys: keys("ux", "uy", "vx", "vy") },
+    background: { keys: keys("night", "day") },
+    rooms: {
+      list: {
+        keys: {
+          ...keys(
+            "id",
+            "day",
+            "night",
+            "outline",
+            "crop",
+            "room",
+            "floor",
+            "floor_z",
+            "plan",
+            "size",
+          ),
+          lights: { list: PACK_LIGHT },
+        },
+      },
+    },
+  },
+  renamed: { version: "revision", image: "day" },
+};

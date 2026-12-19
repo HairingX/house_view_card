@@ -132,7 +132,7 @@ describe("loading the configuration", () => {
       }
     }
     vi.stubGlobal("Image", Picture);
-    const { card } = await mount({ tabs: ONE }, {}, { day: "plan.png" });
+    const { card } = await mount({ tabs: ONE }, {}, { format: 1, day: "plan.png" });
     expect(card._m.width).toBe(800);
     expect(card._m.height).toBe(400);
     expect(srcs).toEqual(["/local/plan.png"]);
@@ -443,10 +443,10 @@ describe("what it watches", () => {
 });
 
 describe("its helpers", () => {
-  it("addresses a picture of the pack by its version, 1 without one", async () => {
-    const { card } = await mount({ tabs: ONE }, {}, { ...MANIFEST, version: 7 });
+  it("addresses a picture of the pack by its revision, 1 without one", async () => {
+    const { card } = await mount({ tabs: ONE }, {}, { ...MANIFEST, revision: 7 });
     expect(card._img("a.png")).toBe("/local/a.png?v=7");
-    card._m = { ...card._m, version: undefined };
+    card._m = { ...card._m, revision: undefined };
     expect(card._img("a.png")).toBe("/local/a.png?v=1");
   });
 

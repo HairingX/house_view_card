@@ -4,3 +4,5 @@ package-lock.json
 # Kept word for word as HairingX/workflows' template has them.
 .github/
 CLAUDE.md
+# Written by the JSON Schema test, from the options the card checks.
+docs/*.schema.json

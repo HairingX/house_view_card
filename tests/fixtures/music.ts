@@ -9,7 +9,8 @@
 import { idleUi } from "../../src/config/card.ts";
 import { vi } from "vitest";
 import type { Hass, HassEntity, HassMessage } from "../../src/core/hass.ts";
-import { normMusic } from "../../src/config/music.ts";
+import { normMusic, type MusicConfig } from "../../src/config/music.ts";
+import { musicModel, type MusicModel } from "../../src/model/music.ts";
 import { MusicPage } from "../../src/ui/music/page.ts";
 import { entity } from "./hass.ts";
 
@@ -116,6 +117,30 @@ export function house(): Record<string, StateEntry> {
       { friendly_name: "Spotify Alex", source_list: ["Phone", "Receiver Living"] },
     ],
     [SP_SAM]: ["idle", { friendly_name: "Spotify Sam", source_list: ["Phone"] }],
+  };
+}
+
+/** `music:` for the house, read. */
+export function musicConfig(music: Readonly<Record<string, unknown>> = MUSIC): MusicConfig {
+  const cfg = normMusic(music);
+  if (!cfg) throw new Error("no music");
+  return cfg;
+}
+
+/** The Music page's model of these states and this `music:`, and the states. */
+export function modelOf(
+  states: Readonly<Record<string, StateEntry>> = house(),
+  music: Readonly<Record<string, unknown>> = MUSIC,
+): {
+  readonly md: MusicModel;
+  readonly states: Record<string, HassEntity>;
+} {
+  const all = Object.fromEntries(
+    Object.entries(states).map(([id, [s, a]]) => [id, entity(id, s, a)] as const),
+  );
+  return {
+    md: musicModel({ states: all, callService: () => undefined }, musicConfig(music)),
+    states: all,
   };
 }
 

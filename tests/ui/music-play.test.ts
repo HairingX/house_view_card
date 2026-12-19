@@ -18,6 +18,7 @@ import {
   room,
   song,
 } from "../fixtures/music.ts";
+import { loadFav, sign } from "../../src/ui/music/play.ts";
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-01-01T00:10:00Z") });
@@ -354,7 +355,7 @@ describe("Play music on a tablet", () => {
     const { sim, page } = await openMusic();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const n = sim.ws.length;
-    await page._loadFav();
+    await loadFav(page);
     expect(sim.ws.length).toBe(n);
     vi.setSystemTime(new Date("2026-01-01T00:21:00Z"));
     const ok = sim.answer;
@@ -364,16 +365,16 @@ describe("Play music on a tablet", () => {
         return { children: [{ title: "Morning Mix", thumbnail: "/x.jpg", can_expand: false }] };
       return ok(m);
     };
-    await page._loadFav();
+    await loadFav(page);
     expect(page.fav.img["Morning Mix"]).toBe("/x.jpg");
     vi.setSystemTime(new Date("2026-01-01T00:32:00Z"));
     sim.answer = () => {
       throw new Error("down");
     };
-    await page._loadFav();
+    await loadFav(page);
     expect(page.fav.at).toBe(Date.now() - 540000);
     sim.answer = (m) => (m.type === "auth/sign_path" ? {} : ok(m));
-    expect(await page._sign("/y.jpg")).toBe("/y.jpg");
+    expect(await sign(page, "/y.jpg")).toBe("/y.jpg");
   });
 
   it("gets no favorites while no room answers", async () => {

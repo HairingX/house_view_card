@@ -278,7 +278,7 @@ describe("a window opened again by its key", () => {
         },
       ],
     });
-    const device = vi.spyOn(card, "_openDevice").mockImplementation(() => undefined);
+    const device = vi.spyOn(card.device, "open").mockImplementation(() => undefined);
     const hist = vi.spyOn(card, "_openHistory").mockResolvedValue(undefined);
     card._openKey("device:switch.fridge");
     card._openKey("device:switch.gone");
@@ -348,7 +348,7 @@ describe("a window opened again by its key", () => {
         },
       ],
     });
-    const scenes = vi.spyOn(card, "_sceneSheet").mockImplementation(() => undefined);
+    const scenes = vi.spyOn(card.covers, "sceneSheet").mockImplementation(() => undefined);
     const lamps = vi.spyOn(card.rooms, "openLights").mockResolvedValue(undefined);
     card._openKey("scenes:living");
     card._openKey("scenes:attic");

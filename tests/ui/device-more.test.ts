@@ -28,7 +28,7 @@ describe("a device's window with Home Assistant's state icon", () => {
       devices: { plug: { name: "Plug", name_by_user: null } },
     });
     m.card.hass = hass;
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     const icon = find<FakeStateIcon>(m.card, ".devl ha-state-icon");
     expect(icon.stateObj).toBe(hass.states["switch.plug_power"]);
     expect(icon.hass).toBe(hass);
@@ -42,7 +42,7 @@ describe("a device's window without Home Assistant", () => {
       entities: ENTITIES,
       devices: { plug: { name: "Plug", name_by_user: null } },
     });
-    m.card._openDevice("switch.plug_power");
+    m.card.device.open("switch.plug_power");
     const before = find(m.card, ".devl").innerHTML;
     m.card._hass = undefined;
     for (const draw of m.card._sheetRenders) draw();

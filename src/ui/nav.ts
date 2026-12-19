@@ -111,7 +111,7 @@ const methods: Methods & ThisType<HouseView> = {
     const r = id ? this.rooms.list.find((x) => x.id === id) : undefined;
     if (r && this.rooms.current !== r) {
       this._closeSheet();
-      this._closeCPanel();
+      this.controls.close();
       if (this.rooms.current) this.rooms.close();
       this.rooms.open(r, quiet);
     } else if (!r && this.rooms.current) {
@@ -139,13 +139,13 @@ const methods: Methods & ThisType<HouseView> = {
       return;
     }
     if (t === "device" && this._hass?.states[a]) {
-      this._openDevice(a);
+      this.device.open(a);
       return;
     }
     if (t === "history" && this._hass?.states[a]) {
       const it = this._itemOf(a);
       if (it?.history) void this._openHistory(a, it, it.tap_action?.action === "turn-on");
-      else this._openDevice(a);
+      else this.device.open(a);
       return;
     }
     if (t === "motion") {
@@ -166,9 +166,9 @@ const methods: Methods & ThisType<HouseView> = {
       }
     }
     if (t === "scenes") {
-      const r = this._roomItems.find((x) => x.id === a);
+      const r = this.covers.chips.find((x) => x.id === a);
       if (r) {
-        this._sceneSheet(r);
+        this.covers.sceneSheet(r);
         return;
       }
     }

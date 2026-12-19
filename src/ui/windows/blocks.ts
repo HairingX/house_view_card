@@ -603,7 +603,7 @@ const BLOCKS: Builders = {
     el.appendChild(w);
     pick(w, "button").addEventListener("click", () => {
       c.card._drill();
-      c.card._openDevice(text(b.entity), { readOnly: b.read_only });
+      c.card.device.open(text(b.entity), { readOnly: b.read_only });
     });
     return null;
   },

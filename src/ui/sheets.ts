@@ -1,12 +1,16 @@
 /**
  * The card's own windows ("sheets"): opening one, the way back to the window it was opened from,
- * closing it, and the press that answers a tap.
+ * closing it, and the press that answers a tap; and opening a thing's window: one put together in
+ * the YAML, a room's climate, a motion sensor, or a thing's history.
  *
  * @packageDocumentation
  */
 
 import { html, nothing } from "lit";
-import { isYaml, nonEmpty } from "../core/values.ts";
+import { attrStr } from "../core/hass.ts";
+import { isYaml, listOf, nonEmpty, or, type Yaml } from "../core/values.ts";
+import { climateWindow, motionId, motionWindow } from "../model/markers.ts";
+import { readWindow } from "../config/windows.ts";
 import { HouseView } from "./card.ts";
 import { keepPlace } from "./fit.ts";
 import { paint } from "./lit.ts";
@@ -18,7 +22,18 @@ const BACK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4
 
 const methods: Pick<
   HouseView,
-  "_ok" | "_hold" | "_drill" | "_sheet" | "_keepPlace" | "_closeSheet"
+  | "_ok"
+  | "_hold"
+  | "_drill"
+  | "_sheet"
+  | "_keepPlace"
+  | "_closeSheet"
+  | "_openWindow"
+  | "_climateWindow"
+  | "_motionWindow"
+  | "_openMotion"
+  | "_openClimate"
+  | "_openHistory"
 > &
   ThisType<HouseView> = {
   _ok(el) {
@@ -179,6 +194,75 @@ const methods: Pick<
     this._sheetRenders = [];
     // it can close before the card is first built
     (this._card as HTMLElement | undefined)?.classList.remove("dim-sheet");
+  },
+
+  async _openWindow(name, entityId, tab) {
+    const w = Object.hasOwn(this._config.windows, name) ? this._config.windows[name] : undefined;
+    (await this._win()).openWindow(this, name, w, entityId, {
+      ...(tab === undefined ? {} : { tab }),
+    });
+  },
+
+  _climateWindow(it) {
+    return readWindow(climateWindow(it, this._hass, this._itemName(it)));
+  },
+
+  _motionWindow(mo) {
+    return readWindow(motionWindow(mo, this._hass, this._itemName(mo)));
+  },
+
+  async _openMotion(mo) {
+    const id = motionId(mo);
+    if (!id) return;
+    if (mo.window) {
+      await this._openWindow(mo.window, id);
+      return;
+    }
+    (await this._win()).openWindow(this, id, this._motionWindow(mo), id, {
+      key: () => `motion:${id}`,
+    });
+  },
+
+  async _openClimate(it, tab) {
+    const id = or(it.climate[0], it.temperature[0]);
+    if (it.window) {
+      await this._openWindow(it.window, id);
+      return;
+    }
+    (await this._win()).openWindow(this, id ?? "", this._climateWindow(it), id, {
+      ...(tab === undefined ? {} : { tab }),
+      key: (k: string | null | undefined) =>
+        `climate:${String(id)}${k != null && it.climate.length > 1 ? ":" + k : ""}`,
+    });
+  },
+
+  // On a marker: its on and off (not for what must not be turned off), its readings over the last
+  // day shaded while it was on, then all its device's values.
+  async _openHistory(entityId, it, readOnly) {
+    const name = or(or(it.name, attrStr(this._hass?.states[entityId], "friendly_name")), entityId);
+    const h = it.history;
+    const o: Yaml = isYaml(h) ? h : { entities: h };
+    // What must stay on shows when it was off, in red, listed.
+    const shade = readOnly
+      ? { entity: entityId, is: "off", label: "Off", color: "#ff8a7a59", list: true }
+      : { entity: entityId, is: "on", label: "On" };
+    const w = readWindow({
+      title: name,
+      blocks: [
+        ...(readOnly ? [] : [{ type: "switches", items: [{ entity: entityId, label: "On" }] }]),
+        {
+          type: "history",
+          entities: listOf(o.entities),
+          hours: o.hours,
+          periods: o.periods,
+          shade,
+        },
+        { type: "device", entity: entityId, read_only: readOnly },
+      ],
+    });
+    (await this._win()).openWindow(this, `history:${entityId}`, w, entityId, {
+      key: () => `history:${entityId}`,
+    });
   },
 };
 

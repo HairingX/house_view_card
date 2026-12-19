@@ -273,7 +273,7 @@ export class HeatHistory {
     c._world.appendChild(labs);
     this.view = { el: pn, head, body, map, labs };
     c._card.classList.add("heatmap");
-    c._padFor(pn);
+    c.controls.pad(pn);
     this.unit = null;
     void this.draw(true);
   }
@@ -287,7 +287,7 @@ export class HeatHistory {
     v?.labs.remove();
     this.view = null;
     c._card.classList.remove("heatmap");
-    if (v) c._padFor(null);
+    if (v) c.controls.pad(null);
     if (!quiet) this.onclose?.();
   }
 

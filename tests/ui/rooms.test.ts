@@ -186,15 +186,15 @@ describe("a room opened", () => {
 
   it("only closes an open action panel, and stays shut under a window", async () => {
     const { card } = await mountRooms();
-    const close = vi.spyOn(card, "_closeCPanel");
-    card._cpanel = {
+    const close = vi.spyOn(card.controls, "close");
+    card.controls.panel = {
       el: document.createElement("div"),
       c: { ctl: {}, fab: document.createElement("button") },
     };
     card.rooms.open(room(card, "kitchen"));
     expect(close).toHaveBeenCalled();
     expect(card.rooms.current).toBeNull();
-    card._cpanel = null;
+    card.controls.panel = null;
     card._sheet("A window", "warnings");
     card.rooms.open(room(card, "kitchen"));
     expect(card.rooms.current).toBeNull();

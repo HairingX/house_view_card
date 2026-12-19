@@ -38,7 +38,7 @@ afterEach(() => {
 describe("the bins' chip", () => {
   it("shows the bins of the next collection, when it is, and how urgent", async () => {
     const m = await mount(tabOf([BINS]), STATES);
-    m.card._renderWaste();
+    m.card.waste.render();
     const el = find(m.card, ".waste");
     expect(el.classList.contains("soon")).toBe(true);
     expect(el.querySelector(".days")?.textContent).toBe("tomorrow");
@@ -51,13 +51,13 @@ describe("the bins' chip", () => {
 
   it("is drawn again only when what it shows changes", async () => {
     const m = await mount(tabOf([BINS]), STATES);
-    m.card._renderWaste();
+    m.card.waste.render();
     const el = find(m.card, ".waste");
     const icons = el.querySelector(".icons");
-    m.card._renderWaste();
+    m.card.waste.render();
     expect(el.querySelector(".icons")).toBe(icons);
     m.set({ "input_boolean.paper_out": "on" });
-    m.card._renderWaste();
+    m.card.waste.render();
     expect(el.classList.contains("done")).toBe(true);
     expect(el.classList.contains("soon")).toBe(false);
     expect(el.querySelector(".icons")).not.toBe(icons);
@@ -65,7 +65,7 @@ describe("the bins' chip", () => {
 
   it("says no day while no collection is known", async () => {
     const m = await mount(tabOf([{ ...BINS, bins: ["sensor.bin_none"] }]));
-    m.card._renderWaste();
+    m.card.waste.render();
     const el = find(m.card, ".waste");
     expect(el.querySelector(".days")?.textContent).toBe("–");
     expect(el.classList.contains("later")).toBe(true);
@@ -73,7 +73,7 @@ describe("the bins' chip", () => {
 
   it("opens the bins' window on a click and on Enter", async () => {
     const m = await mount(tabOf([BINS]), STATES);
-    const sheet = vi.spyOn(m.card, "_wasteSheet");
+    const sheet = vi.spyOn(m.card.waste, "open");
     const el = find(m.card, ".waste");
     el.click();
     key(el, "Enter");
@@ -85,9 +85,9 @@ describe("the bins' chip", () => {
 describe("the bins' window", () => {
   it("lists every bin, soonest first and those collected today last", async () => {
     const m = await mount(tabOf([BINS]), STATES);
-    const it0 = m.card._wastes[0]?.it;
+    const it0 = m.card.waste.chips[0]?.it;
     if (!it0) throw new Error("no bins");
-    m.card._wasteSheet(it0);
+    m.card.waste.open(it0);
     expect(find(m.card, ".sheet h3").textContent).toContain("Bins");
     const rows = findAll(m.card, ".bins .row2");
     expect(rows.map((r) => r.querySelector(".nm span")?.textContent)).toEqual([
@@ -113,9 +113,9 @@ describe("the bins' window", () => {
 
   it("marks a bin out, and in again", async () => {
     const m = await mount(tabOf([{ ...BINS, name: "Recycling" }]), STATES);
-    const it0 = m.card._wastes[0]?.it;
+    const it0 = m.card.waste.chips[0]?.it;
     if (!it0) throw new Error("no bins");
-    m.card._wasteSheet(it0);
+    m.card.waste.open(it0);
     expect(find(m.card, ".sheet h3").textContent).toContain("Recycling");
     const ok = vi.spyOn(m.card, "_ok");
     for (const b of findAll(m.card, ".bins .tg")) b.click();
@@ -136,9 +136,9 @@ describe("the bins' window", () => {
 
   it("is drawn again only when a bin changes", async () => {
     const m = await mount(tabOf([BINS]), STATES);
-    const it0 = m.card._wastes[0]?.it;
+    const it0 = m.card.waste.chips[0]?.it;
     if (!it0) throw new Error("no bins");
-    m.card._wasteSheet(it0);
+    m.card.waste.open(it0);
     const first = find(m.card, ".bins .row2");
     m.card._sheetRender?.();
     expect(find(m.card, ".bins .row2")).toBe(first);
@@ -151,9 +151,8 @@ describe("the bins' window", () => {
 
 it("has no bins without Home Assistant", async () => {
   const m = await mount(tabOf([BINS]), STATES);
-  const it0 = m.card._wastes[0]?.it;
+  const it0 = m.card.waste.chips[0]?.it;
   if (!it0) throw new Error("no bins");
   m.card._hass = undefined;
-  expect(m.card._wasteBins(it0)).toEqual([]);
-  expect(m.card._ymd(new Date(2026, 1, 3))).toBe("2026-02-03");
+  expect(m.card.waste.state(it0).bins).toEqual([]);
 });

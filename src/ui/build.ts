@@ -33,7 +33,7 @@ function buildItem(card: HouseView, it: Item, own: Own, room: boolean): void {
       card._buildClimate(it, own);
       break;
     case "cover":
-      card._buildCover(it, own);
+      card.covers.build(it, own);
       break;
     case "motion":
       card._buildMot(it, own);
@@ -45,7 +45,7 @@ function buildItem(card: HouseView, it: Item, own: Own, room: boolean): void {
       card._buildEntity(it, own);
       break;
     case "waste":
-      if (!room) card._buildWaste(it, own);
+      if (!room) card.waste.build(it, own);
       break;
     case "appliance":
       card._buildApp(it, own);
@@ -197,12 +197,12 @@ const methods: Pick<
     // 2. The tabs' items.
     this._lights = [];
     this._climates = [];
-    this._coverEls = [];
-    this._roomItems = [];
+    this.covers.markers = [];
+    this.covers.chips = [];
     this._motEls = [];
     this.cameras.tiles = [];
     this._ents = [];
-    this._wastes = [];
+    this.waste.chips = [];
     this._apps = [];
     this._evs = [];
     this._pinTabs = new Set();
@@ -243,11 +243,11 @@ const methods: Pick<
           },
           true,
         );
-    this._coverList = items.filter((it) => it.type === "cover");
+    this.covers.items = items.filter((it) => it.type === "cover");
     for (const t of cfg.tabs)
       for (const it of t.items)
         if (it.type === "cover_room")
-          this._buildRoomChip(
+          this.covers.buildChip(
             it,
             (el) => own(t.id, el as typeof el & MarkerEl) as typeof el & MarkerEl,
           );
@@ -264,7 +264,7 @@ const methods: Pick<
       this._warn.style.setProperty("--warn-w", typeof w === "number" ? `${String(w)}px` : w);
     }
     this._ui.append(this._nav ?? this._modes, this._warn);
-    this._buildControls();
+    this.controls.build();
     for (const c of this._live) {
       c.hostDisconnected?.();
       this.removeController(c);
@@ -609,9 +609,9 @@ const methods: Pick<
     }
     this._applyCrop(cw, ch);
     this.cameras.fitFull();
-    if (this._cpanel && !this._cpanel.heat)
+    if (this.controls.panel && !this.controls.panel.heat)
       requestAnimationFrame(() => {
-        this._panFor();
+        this.controls.pan();
       });
     // Markers follow the size of the house on screen; in a room, a much smaller area shown much
     // larger, they go by its area on screen. Its size without transforms: a room opens with the
@@ -781,8 +781,8 @@ const methods: Pick<
     else this.rooms.showMarkers();
     for (const [n, mb] of this._modeBtns) mb.setAttribute("aria-pressed", String(n === k));
     for (const p of this._wpins) p.classList.toggle("vis", this._pinTabs.has(k));
-    this._closeCPanel();
-    this._placeControls();
+    this.controls.close();
+    this.controls.place();
     this._closeSheet();
     if (this._tabHas("motion", k)) this._renderMotion();
     this._armIdle();

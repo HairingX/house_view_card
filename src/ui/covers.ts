@@ -6,7 +6,8 @@
  */
 
 import { html, nothing, svg, type TemplateResult } from "lit";
-import { list, nonEmpty, str, type Point } from "../core/values.ts";
+import type { Hass } from "../core/hass.ts";
+import { list, nonEmpty, str, type Point, type Yaml } from "../core/values.ts";
 import type { CoverItem } from "../config/card.ts";
 import {
   cap,
@@ -23,7 +24,6 @@ import {
   lastScene,
   moving,
   pointsAttr,
-  position,
   roomCurtains,
   roomScenes,
   roomState,
@@ -31,10 +31,11 @@ import {
   skyStatus,
   type Fabric,
 } from "../model/covers.ts";
-import { HouseView } from "./card.ts";
+import { controlItems } from "../model/controls.ts";
+import type { HouseView } from "./card.ts";
 import { HV, SVGNS } from "./glyphs.ts";
 import { paint } from "./lit.ts";
-import type { CurtainPart } from "./types.ts";
+import type { CoverMarker, CurtainPart, Own, RoomChip } from "./types.ts";
 import { warn } from "../core/log.ts";
 
 /** How long Open is held on a roof window before it opens, in milliseconds. */
@@ -79,50 +80,44 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string): HTMLEle
   return e;
 }
 
-const methods: Pick<
-  HouseView,
-  | "_buildCover"
-  | "_syncDoors"
-  | "_room"
-  | "_buildRoomChip"
-  | "_roomScenes"
-  | "_sceneName"
-  | "_roomState"
-  | "_toggleCover"
-  | "_sceneSheet"
-  | "_favs"
-  | "_roomLast"
-  | "_coverSheet"
-  | "_skyControls"
-  | "_pos"
-  | "_fabricNow"
-  | "_fabric"
-  | "_scene"
-  | "_setFabric"
-  | "_coveredNow"
-  | "_covered"
-  | "_winControls"
-  | "_renderCovers"
-> &
-  ThisType<HouseView> = {
-  _buildCover(c, own) {
+/**
+ * The house's curtains, windows and garage doors, its rooms' curtains chips, and their windows.
+ */
+export class Covers {
+  readonly #house: HouseView;
+  /** Every curtain's, window's and garage door's marker, as built. */
+  markers: CoverMarker[] = [];
+  /** Every curtain, window and garage door in the configuration. */
+  items: CoverItem[] = [];
+  /** Every room's curtains chip, as built. */
+  chips: RoomChip[] = [];
+  /** The open window's curtain selection: draws it, and starts it with one curtain picked. */
+  #paintSel: (() => void) | undefined;
+  #selOn: ((me: CurtainPart) => void) | undefined;
+
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** Builds a curtain's, window's or garage door's marker, and a garage door's outline. */
+  build(c: CoverItem, own: Own): void {
     const b = own(document.createElement("button"));
     b.type = "button";
     b.className += " cov" + (c.kind === "window" ? " win" : "");
-    this._at(b, c.at, c.compact_at);
+    this.#house._at(b, c.at, c.compact_at);
     // a protected one (a window) opens only from its window, with a long press there
-    this._hold(
+    this.#house._hold(
       b,
       () => {
         if (c.protect) {
-          this._coverSheet(c, this._room(str(c.cover_room)));
+          this.sheet(c, this.room(str(c.cover_room)));
           return;
         }
-        this._ok(b);
-        this._toggleCover(c);
+        this.#house._ok(b);
+        this.toggle(c);
       },
       () => {
-        this._coverSheet(c, this._room(str(c.cover_room)));
+        this.sheet(c, this.room(str(c.cover_room)));
       },
     );
     let door = null;
@@ -136,18 +131,19 @@ const methods: Pick<
       s.appendChild(pg);
       b.classList.add("hasdoor");
       pg.addEventListener("click", () => {
-        this._coverSheet(c, this._room(str(c.cover_room)));
+        this.sheet(c, this.room(str(c.cover_room)));
       });
-      this._world.appendChild(s);
+      this.#house._world.appendChild(s);
       door = { svg: s, pg };
     }
-    this._world.appendChild(b);
-    this._coverEls.push({ c, b, door });
-  },
+    this.#house._world.appendChild(b);
+    this.markers.push({ c, b, door });
+  }
 
-  _syncDoors() {
-    const r = this.rooms.current;
-    for (const { c, b, door } of this._coverEls) {
+  /** Shows each garage door's outline where the open room or the plan has one. */
+  syncDoors(): void {
+    const r = this.#house.rooms.current;
+    for (const { c, b, door } of this.markers) {
       if (!door) continue;
       // the door is drawn as it is on every tab; a tap on it works only where its button is
       const pts = doorPoints(c, r ? r.id : null);
@@ -155,14 +151,16 @@ const methods: Pick<
       door.pg.style.pointerEvents = b.classList.contains("vis") ? "" : "none";
       if (pts) door.pg.setAttribute("points", pointsAttr(pts));
     }
-  },
+  }
 
-  _room(id) {
-    return id ? (this._roomItems.find((r) => r.id === id) ?? { id, name: id, scenes: [] }) : null;
-  },
+  /** The curtains chip of a room by its id; one of just its id when it has none, null with no id. */
+  room(id: string | undefined): RoomChip | Yaml | null {
+    return id ? (this.chips.find((r) => r.id === id) ?? { id, name: id, scenes: [] }) : null;
+  }
 
-  _buildRoomChip(r, own) {
-    const cs = this._coverList.filter(
+  /** Builds a room's curtains chip: where the YAML puts it, else beside the room's curtains. */
+  buildChip(r: RoomChip, own: Own): void {
+    const cs = this.items.filter(
       (c) => c.cover_room === r.id && c.tab === r.tab && c.kind !== "window",
     );
     let at: Point | undefined = r.at;
@@ -182,39 +180,43 @@ const methods: Pick<
     }
     const ch = own(document.createElement("div"));
     ch.className += " croom";
-    this._at(ch, at, phone);
-    this._hold(
+    this.#house._at(ch, at, phone);
+    this.#house._hold(
       ch,
       () => {
-        this._sceneSheet(r);
+        this.sceneSheet(r);
       },
       () => {
-        this._sceneSheet(r);
+        this.sceneSheet(r);
       },
     );
-    this._world.appendChild(ch);
-    this._roomItems.push(r);
+    this.#house._world.appendChild(ch);
+    this.chips.push(r);
     r.ch = ch;
-  },
+  }
 
-  _roomScenes(r, h) {
-    return roomScenes(r, (h ?? this._hass)?.states);
-  },
+  /** A room's scenes, in the given state or Home Assistant's now. */
+  scenes(r: Yaml, h?: Hass): string[] {
+    return roomScenes(r, (h ?? this.#house._hass)?.states);
+  }
 
-  _sceneName(id, r) {
-    return sceneName(id, this._hass?.states ?? {}, r);
-  },
+  /** A scene's name, without its room's name in front. */
+  sceneName(id: string, r?: Yaml): string {
+    return sceneName(id, this.#house._hass?.states ?? {}, r);
+  }
 
-  _roomState(r) {
-    return roomState(r, this._hass?.states ?? {}, this._coverList);
-  },
+  /** What a room's chip says of its curtains. */
+  roomState(r: RoomChip): string {
+    return roomState(r, this.#house._hass?.states ?? {}, this.items);
+  }
 
-  _toggleCover(c) {
+  /** Opens a covered curtain, window or door, and covers an open one. */
+  toggle(c: CoverItem): void {
     // its own open: / close: lists when given (such as the room's scenes), else all the way
-    const isCovered = this._covered(c);
+    const isCovered = this.covered(c);
     const items = isCovered ? c.open : c.close;
     if (items) {
-      void this._runItems(
+      void this.#house.controls.run(
         list(items).map((x) =>
           typeof x === "string" ? { entity: x, do: isCovered ? "open" : "close" } : x,
         ),
@@ -222,48 +224,49 @@ const methods: Pick<
       return;
     }
     if (c.kind === "window") {
-      this._svc("cover", isCovered ? "open_cover" : "close_cover", { entity_id: c.entity });
+      this.#house._svc("cover", isCovered ? "open_cover" : "close_cover", { entity_id: c.entity });
       return;
     }
-    if (isCovered) this._setFabric(c, 0, 0);
-    else this._setFabric(c, 0, 1);
-  },
+    if (isCovered) this.setFabric(c, 0, 0);
+    else this.setFabric(c, 0, 1);
+  }
 
-  _sceneSheet(r) {
+  /** Opens a room's window of scenes and curtains. */
+  sceneSheet(r: RoomChip): void {
     // the favorite scenes, every curtain in the room, the protected ones apart, all scenes folded
-    const body = this._sheet(r.name, `scenes:${r.id}`);
+    const body = this.#house._sheet(r.name, `scenes:${r.id}`);
     const sub = el("span", "sub");
     body.parentElement?.querySelector("h3 span")?.appendChild(sub);
-    const favs = this._favs(r);
+    const favs = this.favorites(r);
     if (favs.length) {
       const g = el("div", "favs");
       body.appendChild(g);
       const btns = favs.map((fv) => {
         const b = document.createElement("button");
         b.type = "button";
-        this._icon(b, nonEmpty(fv.icon) ?? this._ic("favorite"));
+        this.#house._icon(b, nonEmpty(fv.icon) ?? this.#house._ic("favorite"));
         const l = document.createElement("span");
         const scene = str(fv.scene);
-        l.textContent = nonEmpty(fv.name) ?? (scene ? this._sceneName(scene, r) : "Scene");
+        l.textContent = nonEmpty(fv.name) ?? (scene ? this.sceneName(scene, r) : "Scene");
         b.appendChild(l);
         b.addEventListener("click", () => {
-          this._ok(b);
-          if (scene) this._scene(scene);
+          this.#house._ok(b);
+          if (scene) this.scene(scene);
           if (fv.items)
-            void this._runItems(this._ctlItems({}, null, { items: fv.items, do: fv.do }));
+            void this.#house.controls.run(controlItems({}, null, { items: fv.items, do: fv.do }));
         });
         g.appendChild(b);
         return { scene, b };
       });
-      this._sheetRenders.push(() => {
-        const cur = this._roomLast(r);
+      this.#house._sheetRenders.push(() => {
+        const cur = this.lastScene(r);
         for (const { scene, b } of btns) b.classList.toggle("cur", !!scene && scene === cur);
       });
     }
-    const { groups, plain, protect } = roomCurtains(r, this._coverList);
-    if (plain.length) this._winControls(body, plain, groups);
-    if (protect.length) this._skyControls(body, protect);
-    const all = this._roomScenes(r).filter((id) => !favs.some((fv) => fv.scene === id));
+    const { groups, plain, protect } = roomCurtains(r, this.items);
+    if (plain.length) this.winControls(body, plain, groups);
+    if (protect.length) this.skyControls(body, protect);
+    const all = this.scenes(r).filter((id) => !favs.some((fv) => fv.scene === id));
     if (all.length) {
       const d = el("details", "more");
       paint(
@@ -273,64 +276,68 @@ const methods: Pick<
       const g = el("div", "grid");
       d.appendChild(g);
       for (const id of all) {
-        const b = button(this._sceneName(id, r));
+        const b = button(this.sceneName(id, r));
         b.addEventListener("click", () => {
-          this._ok(b);
-          this._scene(id);
+          this.#house._ok(b);
+          this.scene(id);
         });
         g.appendChild(b);
       }
       body.appendChild(d);
     }
-    this._sheetRenders.push(() => {
-      const t = this._roomState(r);
+    this.#house._sheetRenders.push(() => {
+      const t = this.roomState(r);
       sub.textContent = t && t !== r.name ? "· " + t : "";
     });
-    this._sheetRender?.();
-  },
+    this.#house._sheetRender?.();
+  }
 
-  _favs(r) {
-    return favorites(r, this._hass?.states ?? {});
-  },
+  /** A room's favourite scenes and actions. */
+  favorites(r: Yaml): Yaml[] {
+    return favorites(r, this.#house._hass?.states ?? {});
+  }
 
-  _roomLast(r) {
-    return lastScene(r, this._hass?.states);
-  },
+  /** The room's scene turned on last, if any. */
+  lastScene(r: Yaml): string | null {
+    return lastScene(r, this.#house._hass?.states);
+  }
 
-  _coverSheet(c, r) {
-    const states = this._hass?.states ?? {};
+  /** Opens one curtain's window, or a group of garage doors', with a way to its room's window. */
+  sheet(c: CoverItem, r?: RoomChip | Yaml | null): void {
+    const states = this.#house._hass?.states ?? {};
     if (c.kind === "garage") {
       // every garage door of the group in one window, each with its state and controls
-      const doors = this._coverList.filter(
+      const doors = this.items.filter(
         (x) => x.kind === "garage" && (nonEmpty(x.group) ?? "") === (nonEmpty(c.group) ?? ""),
       );
-      this._skyControls(this._sheet(nonEmpty(c.group_name) ?? "Garage doors"), doors);
-      this._sheetRender?.();
+      this.skyControls(this.#house._sheet(nonEmpty(c.group_name) ?? "Garage doors"), doors);
+      this.#house._sheetRender?.();
       return;
     }
     const id = nonEmpty(c.entity) ?? c.top;
     const name = nonEmpty(c.name) ?? curtainName(states, id, id ?? "");
-    const body = this._sheet(name);
-    if (c.protect) this._skyControls(body, [c]);
-    else this._winControls(body, [c]);
-    const chip = r ? this._roomItems.find((x) => x === r) : undefined;
+    const body = this.#house._sheet(name);
+    if (c.protect) this.skyControls(body, [c]);
+    else this.winControls(body, [c]);
+    const chip = r ? this.chips.find((x) => x === r) : undefined;
     if (chip) {
       const b = button(`${chip.name}: scenes and all curtains ›`, "room");
       b.addEventListener("click", () => {
-        this._sceneSheet(chip);
+        this.sceneSheet(chip);
       });
       body.appendChild(b);
     }
-    this._sheetRender?.();
-  },
+    this.#house._sheetRender?.();
+  }
 
-  _skyControls(host, covers) {
+  /** Adds the controls of roof windows, roof shades and garage doors: Close, Stop, and Open held. */
+  skyControls(host: HTMLElement, covers: readonly CoverItem[]): void {
     // a roof shade, a roof window, a garage door: Close on a tap, Open on a hold, Stop while moving
     const wrap = el("div", "sky" + (host.querySelector(".wins, .favs") ? " sep" : ""));
     host.appendChild(wrap);
     const parts = covers.map((c) => {
       const t = el("div", "tile");
-      const friendly = this._hass?.states[c.entity ?? ""]?.attributes.friendly_name;
+      const friendly = this.#house._hass?.states[c.entity ?? ""]?.attributes.friendly_name;
       const nm = nonEmpty(c.name) ?? cap(nonEmpty(friendly) ?? c.entity ?? "");
       const name = document.createElement("span");
       name.textContent = nm;
@@ -343,13 +350,13 @@ const methods: Pick<
       );
       const close = button("Close");
       close.addEventListener("click", () => {
-        this._ok(close);
-        this._svc("cover", "close_cover", { entity_id: c.entity });
+        this.#house._ok(close);
+        this.#house._svc("cover", "close_cover", { entity_id: c.entity });
       });
       const stop = button("Stop");
       stop.addEventListener("click", () => {
-        this._ok(stop);
-        this._svc("cover", "stop_cover", { entity_id: c.entity });
+        this.#house._ok(stop);
+        this.#house._svc("cover", "stop_cover", { entity_id: c.entity });
       });
       const open = document.createElement("button");
       open.type = "button";
@@ -365,8 +372,8 @@ const methods: Pick<
         open.classList.add("holding");
         tm = setTimeout(() => {
           end();
-          this._ok(open);
-          this._svc("cover", "open_cover", { entity_id: c.entity });
+          this.#house._ok(open);
+          this.#house._svc("cover", "open_cover", { entity_id: c.entity });
         }, OPEN_HOLD_MS);
       });
       for (const ev of ["pointerup", "pointerleave", "pointercancel"])
@@ -377,60 +384,73 @@ const methods: Pick<
       row.append(close, stop, open);
       wrap.appendChild(t);
       return () => {
-        const s = this._hass?.states[c.entity ?? ""];
+        const s = this.#house._hass?.states[c.entity ?? ""];
         const isMoving = moving(s);
         stop.hidden = !isMoving;
         st.textContent = skyStatus(s);
-        const since = isMoving ? "" : this._sinceText(s);
+        const since = isMoving ? "" : this.#house._sinceText(s);
         if (sn.textContent !== since) sn.textContent = since;
       };
     });
-    this._sheetRenders.push(() => {
+    this.#house._sheetRenders.push(() => {
       parts.forEach((p) => {
         p();
       });
     });
-  },
+  }
 
-  _pos(id) {
-    return position(this._hass?.states, id);
-  },
-
-  _fabricNow(c) {
-    const [a, b] = fabricNow(c, this._hass?.states);
+  /** Where a curtain's fabric is now, top and bottom, from 0 to 1. */
+  fabricNow(c: CoverItem): [number, number] {
+    const [a, b] = fabricNow(c, this.#house._hass?.states);
     return [a, b];
-  },
+  }
 
-  _fabric(c) {
-    const [a, b] = fabricTarget(c, this._hass?.states);
+  /** Where a curtain's fabric is going, top and bottom, from 0 to 1. */
+  fabric(c: CoverItem): [number, number] {
+    const [a, b] = fabricTarget(c, this.#house._hass?.states);
     return [a, b];
-  },
+  }
 
-  _scene(id) {
-    if (id) this._svc("scene", "turn_on", { entity_id: id });
-  },
+  /** Turns a scene on. */
+  scene(id: string | undefined): void {
+    if (id) this.#house._svc("scene", "turn_on", { entity_id: id });
+  }
 
-  _setFabric(c, a, b) {
-    const delay = this._config.background.tdbu_delay * 1000;
-    for (const m of fabricMoves(c, a, b, this._hass?.states)) {
+  /** Moves a curtain's fabric to top a and bottom b, from 0 to 1. */
+  setFabric(c: CoverItem, a: number, b: number): void {
+    const delay = this.#house._config.background.tdbu_delay * 1000;
+    for (const m of fabricMoves(c, a, b, this.#house._hass?.states)) {
       const send = (): void => {
-        this._svc("cover", "set_cover_position", { entity_id: m.entity, position: m.position });
+        this.#house._svc("cover", "set_cover_position", {
+          entity_id: m.entity,
+          position: m.position,
+        });
       };
       if (m.when === "now") send();
       else setTimeout(send, m.when === "later" ? delay : 0);
     }
-  },
+  }
 
-  _coveredNow(c) {
-    return coveredNow(c, this._hass?.states);
-  },
+  /** Whether a curtain covers its window now. */
+  coveredNow(c: CoverItem): boolean {
+    return coveredNow(c, this.#house._hass?.states);
+  }
 
-  _covered(c) {
-    return covered(c, this._hass?.states);
-  },
+  /** Whether a curtain covers its window once it has moved. */
+  covered(c: CoverItem): boolean {
+    return covered(c, this.#house._hass?.states);
+  }
 
-  _winControls(host, covers, groups) {
-    const states = (): HouseView["_hass"] => this._hass;
+  /**
+   * Adds curtains to drag, and windows to open, in their groups; several curtains move together
+   * once selected.
+   */
+  winControls(
+    host: HTMLElement,
+    covers: readonly CoverItem[],
+    groups?: readonly { name: string; list: readonly CoverItem[] }[] | null,
+  ): void {
+    const states = (): Hass | undefined => this.#house._hass;
     const wrap = el("div", "wins" + (groups ? " grouped" : ""));
     host.appendChild(wrap);
     const rowOf = new Map<CoverItem, HTMLElement>();
@@ -530,8 +550,8 @@ const methods: Pick<
           }
           paintSel();
         });
-      this._paintSel = paintSel;
-      this._selOn = (me) => {
+      this.#paintSel = paintSel;
+      this.#selOn = (me) => {
         if (!wrap.classList.contains("selecting")) {
           wrap.classList.add("selecting");
           sel.clear();
@@ -544,7 +564,7 @@ const methods: Pick<
       if (!wrap.classList.contains("selecting")) return false;
       if (sel.has(me)) sel.delete(me);
       else sel.add(me);
-      this._paintSel?.();
+      this.#paintSel?.();
       return true;
     };
     const group = (me: CurtainPart): CurtainPart[] => (sel.has(me) ? [...sel] : [me]);
@@ -564,7 +584,7 @@ const methods: Pick<
         ] as const) {
           const b = button(t);
           b.addEventListener("click", () => {
-            this._svc("cover", sv, { entity_id: c.entity });
+            this.#house._svc("cover", sv, { entity_id: c.entity });
           });
           row.appendChild(b);
         }
@@ -575,7 +595,7 @@ const methods: Pick<
         return () => {
           const op = states()?.states[c.entity ?? ""]?.state === "open";
           pane.classList.toggle("open", op);
-          const t = this._sinceText(c.entity);
+          const t = this.#house._sinceText(c.entity);
           if (wsn.textContent !== t) wsn.textContent = t;
         };
       }
@@ -602,8 +622,8 @@ const methods: Pick<
       });
       // the fabric is where the curtain is now, as one would see it in the room; the handles show
       // where it is going, and while dragging the fabric follows the finger as a preview
-      let cur: Fabric = this._fabric(c);
-      let nowF: Fabric = this._fabricNow(c);
+      let cur: Fabric = this.fabric(c);
+      let nowF: Fabric = this.fabricNow(c);
       let drag: string | null = null;
       const draw = (): void => {
         fab.style.top = `${String(nowF[0] * 100)}%`;
@@ -646,11 +666,11 @@ const methods: Pick<
           const changed = !refs || now0.some((o, i) => o !== refs?.[i]);
           if (!drag && changed) {
             refs = now0;
-            cur = this._fabric(c);
+            cur = this.fabric(c);
           }
-          const now = this._fabricNow(c);
+          const now = this.fabricNow(c);
           const away = Math.abs(now[0] - cur[0]) > 0.03 || Math.abs(now[1] - cur[1]) > 0.03;
-          const sn = this._sinceOf(ids);
+          const sn = this.#house._sinceOf(ids);
           if (fsn.textContent !== sn) fsn.textContent = sn;
           nowF = now;
           draw();
@@ -675,7 +695,7 @@ const methods: Pick<
             drag = null;
             cur = before;
             vibrate(15);
-            this._selOn?.(me);
+            this.#selOn?.(me);
             draw();
           }, 480);
         }
@@ -708,7 +728,7 @@ const methods: Pick<
           for (const p of group(me)) {
             if (p !== me) p.edge(drag, drag === "a" ? cur[0] : cur[1]);
             if (p === me || p.moved) {
-              this._setFabric(p.c, p.cur()[0], p.cur()[1]);
+              this.setFabric(p.c, p.cur()[0], p.cur()[1]);
               p.moved = false;
             }
           }
@@ -740,7 +760,7 @@ const methods: Pick<
         b.addEventListener("click", () => {
           for (const p of group(me)) {
             p.show(f);
-            this._setFabric(p.c, f[0], f[1]);
+            this.setFabric(p.c, f[0], f[1]);
           }
         });
         row.appendChild(b);
@@ -751,22 +771,26 @@ const methods: Pick<
       draw();
       return me.sync;
     });
-    this._sheetRenders.push(() => {
+    this.#house._sheetRenders.push(() => {
       syncs.forEach((s) => {
         s();
       });
     });
-  },
+  }
 
-  _renderCovers() {
-    for (const r of this._roomItems) {
-      const t = this._roomState(r) + " ▾";
+  /** Draws every marker and chip as Home Assistant has them, and the open window. */
+  render(): void {
+    for (const r of this.chips) {
+      const t = this.roomState(r) + " ▾";
       if (r.ch && r.ch.textContent !== t) r.ch.textContent = t;
     }
-    for (const { c, b, door } of this._coverEls) {
-      const isCovered = this._coveredNow(c);
+    for (const { c, b, door } of this.markers) {
+      const isCovered = this.coveredNow(c);
       if (door) {
-        const look = doorLook(this._hass?.states[c.entity ?? ""], b.classList.contains("dim"));
+        const look = doorLook(
+          this.#house._hass?.states[c.entity ?? ""],
+          b.classList.contains("dim"),
+        );
         door.svg.setAttribute("class", look.cls);
         if (look.closed !== null) door.pg.style.setProperty("--o", String(look.closed));
         else door.pg.style.removeProperty("--o");
@@ -779,16 +803,16 @@ const methods: Pick<
       } else if (c.kind === "window") {
         key = `window ${String(isCovered)}`;
         glyph = windowGlyph(isCovered);
-      } else ({ key, glyph } = curtainSvg(this._fabricNow(c), this._fabric(c)));
+      } else ({ key, glyph } = curtainSvg(this.fabricNow(c), this.fabric(c)));
       if (b.dataset.g !== key) {
         b.dataset.g = key;
         paint(b, glyph);
       }
-      b.title = this._itemName(c);
+      b.title = this.#house._itemName(c);
     }
-    this._sheetRender?.();
-  },
-};
+    this.#house._sheetRender?.();
+  }
+}
 
 /** A short buzz, where the device has one. */
 function vibrate(ms: number): void {
@@ -798,5 +822,3 @@ function vibrate(ms: number): void {
     // no haptics
   }
 }
-
-Object.assign(HouseView.prototype, methods);

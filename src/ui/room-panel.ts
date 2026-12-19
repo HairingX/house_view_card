@@ -173,7 +173,7 @@ export class RoomPanel {
   #allScenes(ids: readonly string[], room: string): void {
     const h = this.#house;
     const body = h._sheet(`Scenes · ${room}`, null);
-    const nm = (id: string): string => h._sceneName(id, { name: room });
+    const nm = (id: string): string => h.covers.sceneName(id, { name: room });
     const q = document.createElement("input");
     q.type = "search";
     q.className = "scq";
@@ -221,7 +221,7 @@ export class RoomPanel {
     if (!r || !p || !h) return;
     const t = this.things(h, r);
     const few = model.recentScenes(h, t.scenes).slice(0, SHOW);
-    const nm = (id: string): string => house._sceneName(id, { name: t.name });
+    const nm = (id: string): string => house.covers.sceneName(id, { name: t.name });
     const key = JSON.stringify([t.name, t.scenes, few, t.list.map((x) => x.id)]);
     if (key !== this.#key) {
       this.#key = key;

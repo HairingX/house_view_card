@@ -153,7 +153,7 @@ describe("what a tap on a thing does", () => {
       { "switch.pump": "on", "switch.fan": "on" },
     );
     const history = vi.spyOn(m.card, "_openHistory").mockResolvedValue();
-    const device = vi.spyOn(m.card, "_openDevice").mockReturnValue();
+    const device = vi.spyOn(m.card.device, "open").mockReturnValue();
     const [pump, fan] = findAll(m.card, "button.ent");
     if (!pump || !fan) throw new Error("no markers");
     tap(pump);
@@ -218,7 +218,7 @@ describe("what a tap on a thing does", () => {
       },
       { "media_player.tv": "playing", "media_player.radio": "idle" },
     );
-    const sheet = vi.spyOn(m.card, "_mediaSheet").mockReturnValue();
+    const sheet = vi.spyOn(m.card.media, "open").mockReturnValue();
     const radio = find(m.card, "button.ent");
     tap(radio);
     const den = m.card.rooms.list?.find((r) => r.id === "den");
@@ -281,7 +281,7 @@ describe("a thing that must stay on (tap turn-on)", () => {
     });
     const win = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
     const history = vi.spyOn(m.card, "_openHistory").mockResolvedValue();
-    const device = vi.spyOn(m.card, "_openDevice").mockReturnValue();
+    const device = vi.spyOn(m.card.device, "open").mockReturnValue();
     const ok = vi.spyOn(m.card, "_ok");
     const [a, b, c, gone] = findAll(m.card, "button.ent");
     if (!a || !b || !c || !gone) throw new Error("no markers");
@@ -494,7 +494,7 @@ describe("a washer or a dryer", () => {
       { "sensor.washer": "off", "sensor.dryer": "off" },
     );
     const win = vi.spyOn(m.card, "_openWindow").mockResolvedValue();
-    const device = vi.spyOn(m.card, "_openDevice").mockReturnValue();
+    const device = vi.spyOn(m.card.device, "open").mockReturnValue();
     const [w, d] = findAll(m.card, ".tmp.app");
     if (!w || !d) throw new Error("no appliances");
     w.click();

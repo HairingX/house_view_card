@@ -27,6 +27,7 @@ const methods: Pick<
   | "_fmt"
   | "_pref"
   | "_svc"
+  | "_moreInfo"
   | "_dayFactor"
   | "_applyBg"
   | "_render"
@@ -77,7 +78,7 @@ const methods: Pick<
     // Room chips show the last scene run.
     if (!this._sceneIds || Date.now() - this._sceneT > 60000) {
       this._sceneT = Date.now();
-      this._sceneIds = this._roomItems.flatMap((r) => this._roomScenes(r, b));
+      this._sceneIds = this.covers.chips.flatMap((r) => this.covers.scenes(r, b));
     }
     return this._sceneIds.some((id) => a.states[id] !== b.states[id]);
   },
@@ -131,6 +132,15 @@ const methods: Pick<
 
   _svc(domain, service, data) {
     void this._hass?.callService(domain, service, data);
+  },
+
+  _moreInfo(entityId) {
+    // Home Assistant's own dialog: no window of the card's is opened from it.
+    this._drillFrom = null;
+    if (entityId)
+      this.dispatchEvent(
+        new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),
+      );
   },
 
   _dayFactor() {
@@ -230,9 +240,9 @@ const methods: Pick<
     this._renderWarnings();
     this._renderMusicLink();
     if (this.rooms.current) this.rooms.panel.render();
-    this._renderCovers();
+    this.covers.render();
     if (this._tabHas("motion")) this._renderMotion();
-    this._renderWaste();
+    this.waste.render();
     this.cameras.render();
     for (const v of this.cameras.views) if (v.hass !== undefined) v.hass = h;
     this._drawApps();

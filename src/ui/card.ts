@@ -14,19 +14,22 @@ import { ReactiveElement, type ReactiveController } from "lit";
 import type { Hass, HassEntity } from "../core/hass.ts";
 import { Listener } from "./controllers.ts";
 import { Cameras } from "./cameras.ts";
+import { Controls } from "./controls.ts";
+import { Covers } from "./covers.ts";
+import { Device } from "./device.ts";
+import { Media } from "./media.ts";
 import { Rooms } from "./rooms.ts";
+import { Waste } from "./waste.ts";
 import type { Point, Yaml } from "../core/values.ts";
 import type {
   ApplianceItem,
   CardConfig,
   ClimateItem,
-  CoverItem,
   EntityItem,
   EvItem,
   Item,
   LightItem,
   MotionItem,
-  WasteItem,
 } from "../config/card.ts";
 import type { IconName } from "../config/icons.ts";
 import type { WindowConfig } from "../config/windows.ts";
@@ -35,9 +38,6 @@ import type { LoadedHouse } from "./load.ts";
 import type {
   AppMarker,
   ClimateMarker,
-  ControlFab,
-  CoverMarker,
-  CurtainPart,
   EntityMarker,
   EvMarker,
   Glow,
@@ -45,24 +45,19 @@ import type {
   Manifest,
   MarkerEl,
   MotionMarker,
-  OpenPanel,
   Own,
   PointerDown,
-  RoomChip,
   SoftGlow,
   StateIcon,
   TabElement,
   UiPad,
-  WasteMarker,
   Warning,
 } from "./types.ts";
 import type * as Windows from "./windows.ts";
 import type { MusicMemory } from "./music/page.ts";
-import type { HeatHistory } from "./heat.ts";
 import type { TapLog } from "./tap-log.ts";
 import type { ScreenFit } from "./fit.ts";
 import type * as Ev from "./ev/types.ts";
-import type * as Wastes from "../model/waste.ts";
 import type { CarOps } from "../model/car.ts";
 import type { CropBounds } from "../model/crop.ts";
 
@@ -110,7 +105,6 @@ export class HouseView extends ReactiveElement {
   declare _fmt: (id: string | null | undefined, blank?: string) => string;
   declare _svc: (domain: string, service: string, data?: Yaml) => void;
   declare _moreInfo: (entityId: string | null | undefined) => void;
-  declare _devicePage: (entityId: string) => void;
   declare _pref: (key: string, value?: string) => string | null | undefined;
 
   constructor() {
@@ -210,7 +204,6 @@ export class HouseView extends ReactiveElement {
   declare _setMode: (k: string) => void;
   declare _armIdle: () => void;
   declare _at: (el: MarkerEl, at: Point, compact?: Point) => void;
-  declare _padFor: (el: HTMLElement | null) => void;
 
   // ---------- icons and pictures (icons.ts) ----------
   _picEls: Set<HTMLElement & { _seen?: boolean }> | undefined;
@@ -239,7 +232,6 @@ export class HouseView extends ReactiveElement {
   _climates: ClimateMarker[] = [];
   _apps: AppMarker[] = [];
   _motEls: MotionMarker[] = [];
-  _wastes: WasteMarker[] = [];
   _devUseFor: unknown;
   _devUse = new Map<string, number>();
   declare _buildLight: (it: LightItem, own: Own) => void;
@@ -270,16 +262,6 @@ export class HouseView extends ReactiveElement {
   declare _sinceOf: (ids: readonly string[]) => string;
   declare _itemOf: (entityId: string) => Item | undefined;
 
-  // ---------- the bins (waste.ts) ----------
-  declare _buildWaste: (it: WasteItem, own: Own) => void;
-  declare _ymd: (d: Date) => string;
-  declare _wasteBins: (it: WasteItem) => Wastes.BinState[];
-  declare _markBin: (b: Wastes.BinState, out: boolean) => void;
-  declare _wasteState: (it: WasteItem) => Wastes.WasteState;
-  declare _binIcon: (host: HTMLElement, b: Wastes.BinState, chip?: boolean) => void;
-  declare _renderWaste: () => void;
-  declare _wasteSheet: (it: WasteItem) => void;
-
   // ---------- windows of the card's own (sheets.ts) ----------
   _sheetEl: HTMLElement | null = null;
   _sheetKey: string | null = null;
@@ -300,9 +282,7 @@ export class HouseView extends ReactiveElement {
   declare _motionWindow: (mo: MotionItem) => WindowConfig;
   declare _openMotion: (mo: MotionItem) => Promise<void>;
   declare _openClimate: (it: ClimateItem, tab?: string) => Promise<void>;
-  declare _openDevice: (entityId: string, opts?: { readOnly?: boolean }) => void;
   declare _openHistory: (entityId: string, it: Partial<Item>, readOnly: boolean) => Promise<void>;
-  declare _mediaSheet: (m: Yaml | undefined) => void;
 
   // ---------- where one is: the address (nav.ts) ----------
   _navQ = false;
@@ -322,53 +302,12 @@ export class HouseView extends ReactiveElement {
   readonly rooms = new Rooms(this);
 
   // ---------- curtains and scenes (covers.ts) ----------
-  _coverEls: CoverMarker[] = [];
-  _coverList: CoverItem[] = [];
-  _roomItems: RoomChip[] = [];
-  /** The open window's curtain selection: draws it, and starts it with one curtain picked. */
-  _paintSel: (() => void) | undefined;
-  _selOn: ((me: CurtainPart) => void) | undefined;
-  declare _buildCover: (c: CoverItem, own: Own) => void;
-  declare _syncDoors: () => void;
-  declare _room: (id: string | undefined) => RoomChip | Yaml | null;
-  declare _buildRoomChip: (r: RoomChip, own: Own) => void;
-  declare _roomScenes: (r: Yaml, h?: Hass) => string[];
-  declare _sceneName: (id: string, r?: Yaml) => string;
-  declare _roomState: (r: RoomChip) => string;
-  declare _toggleCover: (c: CoverItem) => void;
-  declare _sceneSheet: (r: RoomChip) => void;
-  declare _favs: (r: Yaml) => Yaml[];
-  declare _roomLast: (r: Yaml) => string | null;
-  declare _coverSheet: (c: CoverItem, r?: RoomChip | Yaml | null) => void;
-  declare _skyControls: (host: HTMLElement, list: readonly CoverItem[]) => void;
-  declare _winControls: (
-    host: HTMLElement,
-    list: readonly CoverItem[],
-    groups?: readonly { name: string; list: readonly CoverItem[] }[] | null,
-  ) => void;
-  declare _pos: (id: string | undefined) => number;
-  declare _fabricNow: (c: CoverItem) => [number, number];
-  declare _fabric: (c: CoverItem) => [number, number];
-  declare _scene: (id: string | undefined) => void;
-  declare _setFabric: (c: CoverItem, a: number, b: number) => void;
-  declare _coveredNow: (c: CoverItem) => boolean;
-  declare _covered: (c: CoverItem) => boolean;
-  declare _renderCovers: () => void;
+  /** The house's curtains, windows and garage doors, and its rooms' curtains chips. */
+  readonly covers = new Covers(this);
 
   // ---------- action panels (controls.ts) ----------
-  _ctls: ControlFab[] = [];
-  _cpanel: OpenPanel | null = null;
-  _heat: HeatHistory | undefined;
-  declare _buildControls: () => void;
-  declare _placeControls: () => void;
-  declare _ctlItems: (ctl: Yaml, side: string | null, act: Yaml, depth?: number) => unknown[];
-  declare _runItems: (items: readonly unknown[]) => Promise<void>;
-  declare _closeCPanel: () => void;
-  declare _panFor: () => void;
-  declare _openHeat: (c: ControlFab) => Promise<void>;
-  declare _ctlCovers: (ctl: Yaml, sd: string) => Set<string>;
-  declare _ctlHl: (set: Set<string> | null) => void;
-  declare _openCPanel: (c: ControlFab) => void;
+  /** The controls in the card's corners and their panels. */
+  readonly controls = new Controls(this);
 
   // ---------- warnings (warnings.ts) ----------
   _warnList: Warning[] = [];
@@ -397,6 +336,18 @@ export class HouseView extends ReactiveElement {
   // ---------- cameras (cameras.ts) ----------
   /** The house's cameras. */
   readonly cameras = new Cameras(this);
+
+  // ---------- the bins (waste.ts) ----------
+  /** The house's bins. */
+  readonly waste = new Waste(this);
+
+  // ---------- the TV and the receiver (media.ts) ----------
+  /** The window of a room's TV and receiver. */
+  readonly media = new Media(this);
+
+  // ---------- a device's window (device.ts) ----------
+  /** The window of a device's values. */
+  readonly device = new Device(this);
 
   // ---------- the charger and the cars (ev/*.ts) ----------
   _evs: EvMarker[] = [];
@@ -471,7 +422,7 @@ export class HouseView extends ReactiveElement {
   declare _carImage: (c: Yaml) => string | null;
   declare _evCarPane: (pane: HTMLElement, c: Yaml, i: number) => Ev.Redraw;
 
-  // ---------- the bins and the Music link, the tap log, the heating history ----------
+  // ---------- the Music link, the tap log, the heating history ----------
   _mlink: (HTMLButtonElement & { _k?: string }) | undefined;
   _muMem: MusicMemory = {};
   _tapLog: TapLog | undefined;

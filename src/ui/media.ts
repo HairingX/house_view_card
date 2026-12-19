@@ -8,9 +8,9 @@
 
 import { html } from "lit";
 import { attr, type HassEntity } from "../core/hass.ts";
-import { nonEmpty, str, strings, yaml } from "../core/values.ts";
+import { nonEmpty, str, strings, yaml, type Yaml } from "../core/values.ts";
 import { mediaSources } from "../model/media.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 
 function make<K extends keyof HTMLElementTagNameMap>(
@@ -27,16 +27,23 @@ function make<K extends keyof HTMLElementTagNameMap>(
 /** An input pulses from its tap until the receiver has switched to it, at most this long. */
 const PENDING_MS = 20000;
 
-type Methods = Pick<HouseView, "_mediaSheet">;
+/** A room's TV and receiver, in one window. */
+export class Media {
+  readonly #house: HouseView;
 
-const methods: Methods & ThisType<HouseView> = {
-  _mediaSheet(m) {
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** Opens the window of a room's `media:`; nothing without a receiver. */
+  open(m: Yaml | undefined): void {
+    const h = this.#house;
     const R = str(m?.receiver);
     if (!m || !R) return;
     const tv = str(m.tv);
     const st = (id: string | undefined): HassEntity | undefined =>
-      id === undefined ? undefined : this._hass?.states[id];
-    const body = this._sheet("");
+      id === undefined ? undefined : h._hass?.states[id];
+    const body = h._sheet("");
     const box = body.parentElement;
     box?.classList.add("media");
     const title = box?.querySelector("h3 span") ?? document.createElement("span");
@@ -77,7 +84,7 @@ const methods: Methods & ThisType<HouseView> = {
     );
     paint(row, html`<label>Sound${snd}</label>`);
     const svc = (service: string, data: Record<string, unknown>): void => {
-      this._svc("media_player", service, data);
+      h._svc("media_player", service, data);
     };
     // the receiver ignores commands while it starts: power first where needed, then the input
     const on = (id: string): void => {
@@ -86,7 +93,7 @@ const methods: Methods & ThisType<HouseView> = {
     let pend: { src: string; t: number } | null = null;
     let key = "";
     const pick = (src: string, el: HTMLElement): void => {
-      this._ok(el);
+      h._ok(el);
       const off = st(R)?.state === "off";
       on(R);
       if (tv) on(tv);
@@ -136,7 +143,7 @@ const methods: Methods & ThisType<HouseView> = {
       i.setAttribute("icon", n);
       return customElements.get("ha-icon") ? i : document.createTextNode("");
     };
-    mute.appendChild(icon(this._ic("volume")));
+    mute.appendChild(icon(h._ic("volume")));
     const sourceIcons = yaml(m.source_icons);
     const nowPlaying = yaml(m.now_playing);
     const draw = (): void => {
@@ -146,7 +153,7 @@ const methods: Methods & ThisType<HouseView> = {
       const off = r?.state === "off";
       title.textContent =
         nonEmpty(m.name) ??
-        nonEmpty(this.rooms.current ? this.rooms.name(this.rooms.current) : "") ??
+        nonEmpty(h.rooms.current ? h.rooms.name(h.rooms.current) : "") ??
         nonEmpty(a.friendly_name) ??
         "Media";
       offLine.textContent = down
@@ -179,7 +186,7 @@ const methods: Methods & ThisType<HouseView> = {
           if (ic) {
             b.classList.add("ic");
             const i = document.createElement("i");
-            this._iconEl(i, ic);
+            h._iconEl(i, ic);
             b.append(i, make("span", {}, s));
           } else b.textContent = s;
           if (pend?.src === s) b.classList.add("pend");
@@ -202,7 +209,7 @@ const methods: Methods & ThisType<HouseView> = {
         const muted = !!a.is_volume_muted;
         mute.classList.toggle("on", muted);
         mute.setAttribute("aria-pressed", String(muted));
-        mute.querySelector("ha-icon")?.setAttribute("icon", this._ic(muted ? "muted" : "volume"));
+        mute.querySelector("ha-icon")?.setAttribute("icon", h._ic(muted ? "muted" : "volume"));
         pow.textContent = "";
         const pw = (id: string, label: string): void => {
           const s = st(id);
@@ -211,9 +218,9 @@ const methods: Methods & ThisType<HouseView> = {
           const isOn = !["off", "standby", "unavailable"].includes(s.state);
           b.className = isOn ? "on" : "";
           b.disabled = s.state === "unavailable";
-          b.append(icon(this._ic("power")), ` ${label}`);
+          b.append(icon(h._ic("power")), ` ${label}`);
           b.addEventListener("click", () => {
-            this._ok(b);
+            h._ok(b);
             svc(isOn ? "turn_off" : "turn_on", { entity_id: id });
           });
           pow.appendChild(b);
@@ -222,7 +229,7 @@ const methods: Methods & ThisType<HouseView> = {
         pw(R, "Receiver");
         const all = make("button", { type: "button", class: "alloff" }, "All off");
         all.addEventListener("click", () => {
-          this._ok(all);
+          h._ok(all);
           svc("turn_off", { entity_id: tv ? [R, tv] : [R] });
         });
         pow.appendChild(all);
@@ -260,7 +267,7 @@ const methods: Methods & ThisType<HouseView> = {
         art.dataset.ic = aic;
         art.style.backgroundImage = pic ? `url("${pic}")` : "";
         art.textContent = "";
-        if (aic) this._iconEl(art, aic);
+        if (aic) h._iconEl(art, aic);
       }
       const tk = p ? p.state : "";
       if (tr.dataset.k !== tk) {
@@ -268,9 +275,9 @@ const methods: Methods & ThisType<HouseView> = {
         tr.textContent = "";
         if (p && pid && ["playing", "paused"].includes(p.state)) {
           for (const [ic, s] of [
-            [this._ic("previous"), "media_previous_track"],
-            [this._ic(p.state === "playing" ? "pause" : "play"), "media_play_pause"],
-            [this._ic("next"), "media_next_track"],
+            [h._ic("previous"), "media_previous_track"],
+            [h._ic(p.state === "playing" ? "pause" : "play"), "media_play_pause"],
+            [h._ic("next"), "media_next_track"],
           ] as const) {
             const b = make("button", { type: "button" });
             b.appendChild(icon(ic));
@@ -282,9 +289,7 @@ const methods: Methods & ThisType<HouseView> = {
         }
       }
     };
-    this._sheetRenders.push(draw);
+    h._sheetRenders.push(draw);
     draw();
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

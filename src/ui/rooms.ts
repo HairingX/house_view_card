@@ -396,8 +396,8 @@ export class Rooms {
    */
   open(r: Room, quiet?: boolean): void {
     const h = this.#house;
-    if (h._cpanel) {
-      h._closeCPanel();
+    if (h.controls.panel) {
+      h.controls.close();
       return;
     }
     if (h._sheetEl) return;
@@ -570,7 +570,7 @@ export class Rooms {
   /** Shows the open tab's markers, or the open room's, and the doors that go with them. */
   showMarkers(): void {
     this.#showMarkers();
-    this.#house._syncDoors();
+    this.#house.covers.syncDoors();
   }
 
   // in a room, everything placed on its floor, each thing once (the first tab that has it)

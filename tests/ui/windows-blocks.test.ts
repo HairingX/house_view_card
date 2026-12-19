@@ -669,7 +669,7 @@ describe("the device block", () => {
       ],
       { "sensor.a": "1", "sensor.b": "2" },
     );
-    const dev = vi.spyOn(w.card, "_openDevice").mockImplementation(() => undefined);
+    const dev = vi.spyOn(w.card.device, "open").mockImplementation(() => undefined);
     const drill = vi.spyOn(w.card, "_drill");
     const bs = w.all(".wb .c3list .cr");
     expect(bs.map((b) => b.querySelector(".crl")?.textContent)).toEqual([

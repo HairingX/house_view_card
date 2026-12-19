@@ -43,7 +43,7 @@ kept; one that says something else is loaded anew, and its house replaces the on
 the old one is kept. Home Assistant's state goes on to what is shown as it arrives.
 
 The house is `hv-house`, `HouseView` in `src/ui/card.ts`, made for one loaded configuration. The browser
-cases and the tap log reach its members (`_openKey`, `_sheetKey`, `_config`, `_roomItems`, `_evSheet`,
+cases and the tap log reach its members (`_openKey`, `_sheetKey`, `_config`, `covers.chips`, `_evSheet`,
 `_closeSheet`, ...) through the card's `house`, and the layout snapshots and the cases look for the
 classes of its DOM, so renaming either breaks them.
 
@@ -61,9 +61,12 @@ Object.assign(HouseView.prototype, methods);
 
 So every area calls every other through the house, and each call is checked against the one
 declaration. An area made a part of its own is instead a class the house holds, with its own state and
-members, as `cameras` (`Cameras` in `src/ui/cameras.ts`) and `rooms` (`Rooms` in `src/ui/rooms.ts`, holding
-the open room's panel as `panel`, a `RoomPanel` in `src/ui/room-panel.ts`); a call to it is checked against the class
-itself. `src/index.ts` imports every area, then defines both elements.
+members, as `cameras` (`Cameras` in `src/ui/cameras.ts`), `waste` (`Waste` in `src/ui/waste.ts`),
+`media` (`Media` in `src/ui/media.ts`), `device` (`Device` in `src/ui/device.ts`), `covers` (`Covers` in
+`src/ui/covers.ts`), `controls` (`Controls` in `src/ui/controls.ts`) and `rooms` (`Rooms` in
+`src/ui/rooms.ts`, holding the open room's panel as `panel`, a `RoomPanel` in `src/ui/room-panel.ts`); a
+call to it is checked against the class itself. `src/index.ts` imports every area, then defines both
+elements.
 
 The house is a lit `ReactiveElement` and draws in its own shadow root as Home Assistant's state arrives.
 What it does only while it is on the page - listening to the window, ticking, watching its size, playing

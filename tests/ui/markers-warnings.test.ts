@@ -46,8 +46,7 @@ async function house(
 /** Shows the list as on a tablet, wide enough for it. */
 function wide(card: HouseView): void {
   card._compact = false;
-  card._warnKey = undefined;
-  card._renderWarnings();
+  card.warnings.redraw();
 }
 
 const texts = (els: HTMLElement[]): (string | null)[] => els.map((e) => e.textContent);
@@ -62,8 +61,7 @@ describe("the warnings at the side", () => {
   it("are folded into one badge on a phone, which opens the list of all", async () => {
     const m = await house([PUMP, TANK, DOOR]);
     m.card._compact = true;
-    m.card._warnKey = undefined;
-    m.card._renderWarnings();
+    m.card.warnings.redraw();
     const badge = find(m.card, ".warn .wbadge");
     expect(badge.classList.contains("crit")).toBe(true);
     expect(badge.getAttribute("aria-label")).toBe("3 warnings");
@@ -107,8 +105,7 @@ describe("the warnings at the side", () => {
   it("are listed on a phone too when ui.warnings.collapse is open, and still fold", async () => {
     const m = await house([PUMP, TANK], { collapse: "open" });
     m.card._compact = true;
-    m.card._warnKey = undefined;
-    m.card._renderWarnings();
+    m.card.warnings.redraw();
     const folded = (): boolean => find(m.card, ".warn").classList.contains("folded");
     expect(folded()).toBe(false);
     expect(texts(findAll(m.card, ".warn .txt"))).toEqual(["Pump running", "Tank low"]);
@@ -149,11 +146,11 @@ describe("the warnings at the side", () => {
 
   it("are worked out again only when an entity that matters changes", async () => {
     const m = await house([PUMP]);
-    const spy = vi.spyOn(m.card, "_warnings");
-    m.card._renderWarnings();
+    const spy = vi.spyOn(m.card.warnings, "collect");
+    m.card.warnings.render();
     expect(spy).not.toHaveBeenCalled();
     m.set({ "sensor.unrelated": "1" });
-    m.card._renderWarnings();
+    m.card.warnings.render();
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
@@ -176,22 +173,21 @@ describe("the warnings at the side", () => {
     const m = await house([PUMP]);
     wide(m.card);
     m.card._hass = undefined;
-    m.card._renderWarnings();
+    m.card.warnings.render();
     expect(find(m.card, ".warn").children).toHaveLength(0);
   });
 
   it("are worked out when asked for outside of drawing them", async () => {
     const m = await house([PUMP]);
-    m.card._wDue = undefined;
-    expect(m.card._warnings().map((x) => x.text)).toEqual(["Pump running"]);
+    expect(m.card.warnings.collect().map((x) => x.text)).toEqual(["Pump running"]);
   });
 
   it("are not drawn before the card is built, nor without Home Assistant", () => {
     const card = new HouseView();
-    card._renderWarnings();
-    expect(card._warnings()).toEqual([]);
+    card.warnings.render();
+    expect(card.warnings.collect()).toEqual([]);
     card._renderMotion();
-    expect(card._wpins).toEqual([]);
+    expect(card.warnings.pins).toEqual([]);
   });
 });
 
@@ -199,7 +195,7 @@ describe("a warning tapped", () => {
   it("in a list too narrow for it opens the list of all", async () => {
     const m = await house([PUMP]);
     wide(m.card);
-    const open = vi.spyOn(m.card, "_warnOpen");
+    const open = vi.spyOn(m.card.warnings, "open");
     const b = find(m.card, ".warn > button.crit");
     const t = b.querySelector(".txt");
     if (!t) throw new Error("no text");
@@ -225,8 +221,8 @@ describe("a warning tapped", () => {
     );
     wide(m.card);
     const waste = vi.spyOn(m.card.waste, "open");
-    const done = vi.spyOn(m.card, "_doneSheet");
-    const open = vi.spyOn(m.card, "_warnOpen").mockReturnValue();
+    const done = vi.spyOn(m.card.warnings, "done");
+    const open = vi.spyOn(m.card.warnings, "open").mockReturnValue();
     const btns = findAll(m.card, ".warn > button:not(.wfold)");
     expect(texts(btns.map((b) => b.querySelector<HTMLElement>(".txt") ?? b))).toEqual([
       "Bins tomorrow: sensor.bin",
@@ -261,23 +257,23 @@ describe("what a warning opens", () => {
 
   it("is the window its rule names", async () => {
     const s = await setup();
-    s.m.card._warnOpen(w({ window: "pool" }));
+    s.m.card.warnings.open(w({ window: "pool" }));
     expect(s.win).toHaveBeenCalledWith("pool", "switch.pump");
     expect(s.drill).toHaveBeenCalledTimes(1);
   });
 
   it("is its whole device", async () => {
     const s = await setup();
-    s.m.card._warnOpen(w({}));
+    s.m.card.warnings.open(w({}));
     expect(s.device).toHaveBeenCalledWith("switch.pump");
     expect(s.drill).toHaveBeenCalledTimes(1);
   });
 
   it("is Home Assistant's dialog for tap_action more-info, a thing with no device, or none", async () => {
     const s = await setup();
-    s.m.card._warnOpen(w({ tap_action: { action: "more-info" } }));
-    s.m.card._warnOpen(w({ id: "switch.loose" }));
-    s.m.card._warnOpen(w({ id: undefined }));
+    s.m.card.warnings.open(w({ tap_action: { action: "more-info" } }));
+    s.m.card.warnings.open(w({ id: "switch.loose" }));
+    s.m.card.warnings.open(w({ id: undefined }));
     expect(s.ids).toEqual(["switch.pump", "switch.loose"]);
     expect(s.device).not.toHaveBeenCalled();
   });
@@ -285,7 +281,7 @@ describe("what a warning opens", () => {
   it("is its tap_action when it has one, with its window for action window", async () => {
     const s = await setup();
     const win = vi.spyOn(s.m.card, "_openWindow").mockResolvedValue(undefined);
-    s.m.card._warnOpen(w({ tap_action: { action: "window" }, window: "pool" }));
+    s.m.card.warnings.open(w({ tap_action: { action: "window" }, window: "pool" }));
     expect(win).toHaveBeenCalledWith("pool", "switch.pump");
     expect(s.device).not.toHaveBeenCalled();
   });
@@ -293,7 +289,7 @@ describe("what a warning opens", () => {
   it("without Home Assistant is its dialog", async () => {
     const s = await setup();
     s.m.card._hass = undefined;
-    s.m.card._warnOpen(w({}));
+    s.m.card.warnings.open(w({}));
     expect(s.ids).toEqual(["switch.pump"]);
   });
 });
@@ -313,7 +309,7 @@ describe("the done switch of a warning", () => {
     const m = await house([]);
     vi.useFakeTimers();
     const ok = vi.spyOn(m.card, "_ok");
-    m.card._doneSheet(w(false));
+    m.card.warnings.done(w(false));
     expect(find(m.card, ".sheet h3").textContent).toContain("Heater on");
     const b = find(m.card, ".sheet .donebtn");
     expect(b.classList.contains("on")).toBe(false);
@@ -335,8 +331,8 @@ describe("the done switch of a warning", () => {
 
   it("marks it not done after all, and opens its details", async () => {
     const m = await house([]);
-    const open = vi.spyOn(m.card, "_warnOpen").mockReturnValue();
-    m.card._doneSheet(w(true));
+    const open = vi.spyOn(m.card.warnings, "open").mockReturnValue();
+    m.card.warnings.done(w(true));
     expect(find(m.card, ".sheet h3").textContent).not.toContain("✓");
     const b = find(m.card, ".sheet .donebtn");
     expect(b.classList.contains("on")).toBe(true);
@@ -359,7 +355,7 @@ describe("the pins on the house", () => {
     expect(pins[0]?.title).toBe("Pump running\nTank low");
     expect(pins[0]?.querySelector(".pcnt")?.textContent).toBe("2");
     expect(pins[1]?.textContent).toBe("!");
-    const done = vi.spyOn(m.card, "_doneSheet");
+    const done = vi.spyOn(m.card.warnings, "done");
     pins[1]?.click();
     expect(done).toHaveBeenCalledWith(expect.objectContaining({ text: "Heater on" }));
   });
@@ -415,27 +411,27 @@ describe("a room's warnings", () => {
     const kitchen = card.rooms.list?.find((r) => r.id === "kitchen");
     if (!kitchen) throw new Error("no kitchen");
     card.rooms.open(kitchen, true);
-    card._renderRoomWarn();
+    card.warnings.room();
     expect(find(card, ".rpanel .rwarn h4").textContent).toBe("Warning");
     const first = find(card, ".rpanel .rwarn .warnall button");
-    card._renderRoomWarn0();
+    card.warnings.room();
     expect(find(card, ".rpanel .rwarn .warnall button")).toBe(first);
     give({
       "switch.fridge": "on",
       "sensor.fridge_temp": ["4", { friendly_name: "Fridge temperature" }],
     });
-    card._renderRoomWarn([
-      ...card._warnList,
+    card.warnings.room([
+      ...card.warnings.list,
       { rank: 1, crit: true, icon: "mdi:alert", text: "Fridge warm", id: "sensor.fridge_temp" },
     ]);
     expect(find(card, ".rpanel .rwarn h4").textContent).toBe("Warnings (2)");
-    card._renderRoomWarn([]);
+    card.warnings.room([]);
     expect(find(card, ".rpanel .rwarn").textContent).toBe("");
   });
 
   it("are not listed while no room is open", async () => {
     const { card } = await mountRooms();
-    card._renderRoomWarn0([]);
+    card.warnings.room([]);
     expect(card.rooms.panel.warnKey).toBeNull();
   });
 });
@@ -463,9 +459,9 @@ describe("a motion sensor's marker", () => {
 describe("the warnings' settings", () => {
   it("know what the card shows, once worked out", async () => {
     const m = await house([PUMP]);
-    const refs = m.card._referenced();
+    const refs = m.card.warnings.referenced();
     expect(refs).toContain("switch.pump");
-    expect(m.card._referenced()).toBe(refs);
+    expect(m.card.warnings.referenced()).toBe(refs);
   });
 
   it("name an entity the YAML gives that Home Assistant does not have, with missing: true", async () => {

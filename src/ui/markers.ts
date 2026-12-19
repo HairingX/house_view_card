@@ -18,6 +18,7 @@ import {
   sinceText,
   toggleService,
 } from "../model/markers.ts";
+import { motionState } from "../model/motion.ts";
 import { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 
@@ -57,6 +58,7 @@ const methods: Pick<
   | "_appIds"
   | "_drawApps"
   | "_buildMot"
+  | "_renderMotion"
   | "_bindTap"
   | "_runAction"
   | "_toggle"
@@ -187,6 +189,20 @@ const methods: Pick<
     );
     this._world.appendChild(el);
     this._motEls.push({ mo, el, t });
+  },
+
+  _renderMotion() {
+    const hass = this._hass;
+    if (!hass) return;
+    const now = Date.now();
+    for (const { mo, el, t } of this._motEls) {
+      const s = motionState(mo, hass, now);
+      el.classList.toggle("occ", s.occ);
+      el.classList.toggle("mov", s.mov);
+      el.classList.toggle("unavailable", s.unavailable);
+      if (t.textContent !== s.text) t.textContent = s.text;
+      el.title = this._itemName(mo);
+    }
   },
 
   _bindTap(el, entityId, it = {}) {

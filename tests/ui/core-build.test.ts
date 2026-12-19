@@ -1120,7 +1120,7 @@ describe("tabs and idle", () => {
     const stop = vi.spyOn(Cameras.prototype, "stop").mockImplementation(() => undefined);
     const { card } = await mount(CAMS);
     const pin = document.createElement("i");
-    card._wpins = [pin];
+    vi.spyOn(card.warnings, "pins", "get").mockReturnValue([pin]);
     card._setMode("home");
     expect(pin.classList.contains("vis")).toBe(true);
     card._setMode("cams");

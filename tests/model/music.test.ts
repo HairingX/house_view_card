@@ -7,6 +7,7 @@ import {
   musicEntities,
   musicModel,
   musicPath,
+  orBlank,
   plus,
   poss,
   resolveMusic,
@@ -51,6 +52,11 @@ describe("words", () => {
     expect(and(["A"])).toBe("A");
     expect(and(["A", "B", "C"])).toBe("A, B and C");
     expect(plus(["A", "B"])).toBe("A + B");
+  });
+
+  it("takes a missing string as an empty one", () => {
+    expect(orBlank(undefined)).toBe("");
+    expect(orBlank("A")).toBe("A");
   });
 
   it("puts a name in the possessive", () => {

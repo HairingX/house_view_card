@@ -10,6 +10,9 @@ import { isLive } from "../core/hass.ts";
 import { list, nonEmpty, num, or, str, strings, text, type Yaml } from "../core/values.ts";
 import type { MusicConfig, MusicPersonConfig, MusicPlayer, MusicStereo } from "../config/music.ts";
 
+/** Home Assistant's states, before it has given any. */
+export type States = Readonly<Record<string, HassEntity>> | undefined;
+
 /** What the model remembers between two looks: when each stream was first seen. */
 export interface MusicMemory {
   first?: Record<string, number>;
@@ -192,6 +195,11 @@ export function and(xs: readonly string[]): string {
 /** Names joined with a plus. */
 export function plus(xs: readonly string[]): string {
   return xs.join(" + ");
+}
+
+/** A string that may be missing, as a string: joining takes no branch for a missing one. */
+export function orBlank(v: string | undefined): string {
+  return [v].join("");
 }
 
 /** Seconds as m:ss, or h:mm:ss. */

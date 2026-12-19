@@ -25,7 +25,8 @@ import {
   stepValue,
   tempColor,
 } from "../../model/windows.ts";
-import { heatSource, holdsNow } from "../../model/heat.ts";
+import { heatSource } from "../../config/windows.ts";
+import { holdsNow } from "../../model/heat.ts";
 import { paint } from "../lit.ts";
 import { levels } from "./blocks.ts";
 import {

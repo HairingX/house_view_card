@@ -252,24 +252,21 @@ const BUTTON: KeysShape = {
   renamed: { hold: "protect" },
 };
 
+/** A tile: an entity's icon, value and label, and a second value under it. */
+const TILE: KeysShape = {
+  keys: {
+    ...keys("entity", "icon", "label", "precision", "secondary", "secondary_label"),
+    warn_if: CONDITIONS,
+  },
+};
+
 /** A block of a window, by its `type`. */
 export const BLOCK: KeysShape = {
   keys: { ...keys("type", "title", "icon", "collapse"), visibility: CONDITIONS },
   by: {
     key: "type",
     shapes: {
-      tiles: {
-        keys: {
-          items: {
-            list: {
-              keys: {
-                ...keys("entity", "icon", "label", "precision", "secondary", "secondary_label"),
-                warn_if: CONDITIONS,
-              },
-            },
-          },
-        },
-      },
+      tiles: { keys: { items: { list: TILE }, entities: { list: TILE } } },
       levels: {
         keys: {
           ...keys("entity", "label", "names"),

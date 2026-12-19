@@ -8,6 +8,7 @@
 
 import type { HassEntity } from "../core/hass.ts";
 import { or, isYaml, list, type Yaml } from "../core/values.ts";
+import { TEMP_COLORS } from "../config/windows.ts";
 
 /** What a condition is checked against. */
 export interface ConditionEnv {
@@ -174,14 +175,6 @@ export function truthy(v: unknown): boolean {
 }
 
 // ---------- a temperature as a colour ----------
-
-const TEMP_COLORS: readonly (readonly [number, string])[] = [
-  [-10, "#7aa7ff"],
-  [5, "#5cc8ff"],
-  [14, "#9aa5b3"],
-  [20, "#f2b45c"],
-  [30, "#ff7a59"],
-];
 
 function oklab(h: string): [number, number, number] {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((k) => {

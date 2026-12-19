@@ -11,6 +11,7 @@
  */
 
 import { html, nothing, render, type TemplateResult } from "lit";
+import { live } from "lit/directives/live.js";
 import type { Hass, HassEntity, HassLocale, HassMessage } from "../../core/hass.ts";
 import { isLive } from "../../core/hass.ts";
 import { isYaml, list, nonEmpty, num, or, str, text, yaml, type Yaml } from "../../core/values.ts";
@@ -286,8 +287,8 @@ function orBlank(v: string | undefined): string {
 }
 
 /**
- * Renders a template into a box of its own, without lit's markers, so that what it makes can be
- * compared with what is there and moved in as setting the HTML would put it.
+ * Renders a template into a box of its own, without lit's markers, for a part drawn once and
+ * moved into place.
  */
 function drawn(template: unknown): HTMLDivElement {
   const box = document.createElement("div");
@@ -300,7 +301,6 @@ function drawn(template: unknown): HTMLDivElement {
 }
 
 /** An element the page redraws, with what it holds now. */
-type Drawn = HTMLElement & { _h?: string };
 
 /** The Music page, drawn in the card's shadow root. */
 export class MusicPage {
@@ -445,7 +445,7 @@ export class MusicPage {
   }
 
   /** One of the page's fixed parts, by its id or a selector. */
-  $(s: string): Drawn {
+  $(s: string): HTMLElement {
     const e = this.#root.getElementById(s) ?? this.el.querySelector<HTMLElement>(s);
     if (!e) throw new Error(`${CARD_TAG}: music: no ${s}`);
     return e;
@@ -564,20 +564,18 @@ export class MusicPage {
 
   // ---------- rendering ----------
 
-  /** Redraws an element only when what it shows changed; a list someone scrolled stays put. */
-  _set(el: Drawn, template: unknown): boolean {
-    const box = drawn(template);
-    const markup = box.innerHTML;
-    if (el._h === markup) return false;
+  /**
+   * Draws a part of the page: lit changes only what changed, so an element keeps its focus and
+   * a list someone scrolled stays where it is.
+   */
+  _set(el: HTMLElement, template: unknown): void {
     const scs = (): Element[] => [
       ...(el.matches(".scroll") ? [el] : []),
       ...el.querySelectorAll(".scroll"),
     ];
     const keep = this.fresh ? [] : scs().map((_, i) => keepPlace(() => scs()[i], { redraw: true }));
-    el._h = markup;
-    el.replaceChildren(...box.childNodes);
+    render(template, el);
     for (const k of keep) k();
-    return true;
   }
 
   /** Draws the page; `force` draws it even under a finger. */
@@ -957,7 +955,7 @@ export class MusicPage {
   }
 
   _volInput(kind: "g" | "r", key: string, v: number, name: string): TemplateResult {
-    return html`<input type="range" min="0" max="100" step="1" value="${v}" style="--v:${v}%" data-gvol=${kind === "g" ? key : nothing} data-vol=${kind === "g" ? nothing : key} aria-label="Volume, ${name}">`;
+    return html`<input type="range" min="0" max="100" step="1" .value=${live(String(v))} style=${live(`--v:${String(v)}%`)} data-gvol=${kind === "g" ? key : nothing} data-vol=${kind === "g" ? nothing : key} aria-label="Volume, ${name}">`;
   }
 
   _barHtml(md: MusicModel): TemplateResult | "" {
@@ -986,7 +984,7 @@ export class MusicPage {
       const v = Math.round(or(x.vol.v, 0) * 100);
       const act = x.vol.kind === "g" ? "g" : "";
       vol = html`<div class="npv"><button type="button" class="ib${x.vol.muted ? " on" : ""}" data-act="${act}mute" data-e="${x.vol.key}" aria-label="Mute ${x.vol.name}" aria-pressed="${String(x.vol.muted)}">${ic(x.vol.muted ? "volOff" : "volHigh", 22)}</button>
-        ${this._volInput(x.vol.kind, x.vol.key, v, x.vol.name)}<span class="vp" data-pct="${x.vol.key}">${v}%</span></div>`;
+        ${this._volInput(x.vol.kind, x.vol.key, v, x.vol.name)}<span class="vp" data-pct="${x.vol.key}" .textContent=${live(`${String(v)}%`)}></span></div>`;
     }
     const cover = x.pic
       ? html`<img src="${x.pic}" alt="">`
@@ -1054,7 +1052,7 @@ export class MusicPage {
 
   _seek(g: Unit, id: string): TemplateResult | "" {
     if (g.radio || g.line || !(g.dur > 0)) return "";
-    return html`<div class="seek"><span class="tc" data-cur="${id}">${mmss(g.pos)}</span><input type="range" min="0" max="${Math.round(g.dur)}" step="1" data-seek="${id}" aria-label="Position in the song" aria-valuetext="${mmss(g.pos)} of ${mmss(g.dur)}"><span class="tc end">${mmss(g.dur)}</span></div>`;
+    return html`<div class="seek"><span class="tc" data-cur="${id}" .textContent=${mmss(g.pos)}></span><input type="range" min="0" max="${Math.round(g.dur)}" step="1" data-seek="${id}" aria-label="Position in the song" aria-valuetext="${mmss(g.pos)} of ${mmss(g.dur)}"><span class="tc end">${mmss(g.dur)}</span></div>`;
   }
 
   _whoLine(w: WhoView | null): TemplateResult | "" {
@@ -1124,7 +1122,7 @@ export class MusicPage {
     const dn = html`<button type="button" class="ib" data-act="${act}vdn" data-e="${key}" aria-label="${kind === "g" ? "Group" : name} volume down">${ic("minus", 22)}</button>`;
     const up = html`<button type="button" class="ib" data-act="${act}vup" data-e="${key}" aria-label="${kind === "g" ? "Group" : name} volume up">${ic("plus", 22)}</button>`;
     const rng = this._volInput(kind, key, v, lbl);
-    const pct = html`<span class="vp" data-pct="${key}">${muted && compact ? "Muted · " : ""}${v}%</span>`;
+    const pct = html`<span class="vp" data-pct="${key}" .textContent=${live(`${muted && compact ? "Muted · " : ""}${String(v)}%`)}></span>`;
     const nm = kind === "g" ? "Group volume" : name;
     if (compact) {
       const kr = this._b(`rm:${id}`);

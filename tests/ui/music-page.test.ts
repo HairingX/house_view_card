@@ -153,6 +153,35 @@ describe("the page's life", () => {
     expect(text("#np .gt")).toBe("Next One · The Band");
   });
 
+  it("keeps its elements, and the one with focus, when it draws what changed", async () => {
+    const { sim, page, $, text } = await openMusic(MUSIC, busy());
+    const pp = $('#np [data-act="pp"]');
+    const row = $(`#list [data-g="${PORCH}"]`);
+    pp.focus();
+    sim.set(KITCHEN, "playing", { media_title: "Next One" });
+    sim.push();
+    await flush();
+    expect(text("#np .gt")).toBe("Next One · The Band");
+    expect($('#np [data-act="pp"]')).toBe(pp);
+    expect($(`#list [data-g="${PORCH}"]`)).toBe(row);
+    expect(page.el.getRootNode()).toBeInstanceOf(ShadowRoot);
+    expect((page.el.getRootNode() as ShadowRoot).activeElement).toBe(pp);
+  });
+
+  it("sets a slider and its number back to what Home Assistant says once a drag did nothing", async () => {
+    const { sim, page, $ } = await openMusic(MUSIC, busy());
+    const r = $("#np input[data-gvol]") as HTMLInputElement;
+    sim.act = false;
+    r.value = "50";
+    r.dispatchEvent(new Event("input", { bubbles: true }));
+    r.dispatchEvent(new Event("change", { bubbles: true }));
+    expect($(`#np [data-pct]`).textContent).toContain("50%");
+    page.render(true);
+    expect(r.value).toBe("30");
+    expect(r.style.getPropertyValue("--v")).toBe("30%");
+    expect($(`#np [data-pct]`).textContent).toContain("30%");
+  });
+
   it("keeps the page as it is while a slider is dragged", async () => {
     const { sim, page, text } = await openMusic(MUSIC, busy());
     const r = page.el.querySelector<HTMLInputElement>("#np input[data-gvol]");

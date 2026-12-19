@@ -149,11 +149,11 @@ describe("a garage door drawn over the picture", () => {
     card.covers.syncDoors();
     expect(door?.pg.style.pointerEvents).toBe("");
     marker(3).classList.remove("vis");
-    card._roomOpen = { id: "garage", items: [], outline: [], pack: {} };
+    card.rooms.current = { id: "garage", items: [], outline: [], pack: {} };
     card.covers.syncDoors();
     expect(door?.svg.style.display).toBe("");
     expect(door?.pg.style.pointerEvents).toBe("none");
-    card._roomOpen = { id: "kitchen", items: [], outline: [], pack: {} };
+    card.rooms.current = { id: "kitchen", items: [], outline: [], pack: {} };
     card.covers.syncDoors();
     expect(door?.svg.style.display).toBe("none");
   });

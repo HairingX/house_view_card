@@ -165,7 +165,7 @@ export class HeatHistory {
   _units(): HeatUnit[] {
     const c = this.card;
     const h = c._hass;
-    const all = c._rooms ?? [];
+    const all = c.rooms.list ?? [];
     const out: HeatUnit[] = [];
     for (const m of c._climates) {
       // One heating circuit may heat several rooms: `rooms:` on the item, else the room it stands in.
@@ -174,7 +174,7 @@ export class HeatHistory {
         ? list(it.rooms)
             .map((id) => all.find((r) => r.id === id))
             .filter((r): r is Room => !!r)
-        : [all.find((r) => c._inRoom(it.at, r.outline))].filter((r): r is Room => !!r);
+        : [all.find((r) => c.rooms.inside(it.at, r.outline))].filter((r): r is Room => !!r);
       it.climate.forEach((cl, i) => {
         const fn = nonEmpty(attr(h?.states[cl], "friendly_name"));
         const name = it.climate.length > 1 ? (fn ?? cl) : c._itemName(it) || (fn ?? cl);

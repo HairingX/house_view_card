@@ -343,7 +343,7 @@ const BLOCKS: Builders = {
   lamps(c, el, b) {
     const { card, st, on, ok } = c;
     const its = b.items;
-    const room = card._rooms?.find((r) => r.id === b.room);
+    const room = card.rooms.list?.find((r) => r.id === b.room);
     const bar = box(el, "lmpbar");
     const off = document.createElement("button");
     off.type = "button";
@@ -360,11 +360,11 @@ const BLOCKS: Builders = {
       const go = document.createElement("button");
       go.type = "button";
       go.className = "lmpgo";
-      go.textContent = `Open ${card._roomName(room)}`;
+      go.textContent = `Open ${card.rooms.name(room)}`;
       bar.appendChild(go);
       go.addEventListener("click", () => {
         card._closeSheet();
-        card._openRoomSoon(room);
+        card.rooms.openSoon(room);
       });
     }
     const g = box(el, "lmps");

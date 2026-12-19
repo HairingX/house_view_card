@@ -178,7 +178,7 @@ export class Controls {
     const a = st.getBoundingClientRect();
     this.#house._layout();
     const b = st.getBoundingClientRect();
-    if (a.width && b.width && !this.#house._roomOpen && !reducedMotion())
+    if (a.width && b.width && !this.#house.rooms.current && !reducedMotion())
       st.animate(
         [
           {
@@ -201,7 +201,7 @@ export class Controls {
     const st = this.#house._stage;
     const pn = this.panel && !this.panel.heat ? this.panel.el : null;
     let to: [number, number] = [0, 0];
-    if (pn?.isConnected && !this.#house._roomOpen) {
+    if (pn?.isConnected && !this.#house.rooms.current) {
       // Measured with the house in its own place (a slide may be on its way) and the panel as laid
       // out (it pops in scaled).
       const now = getComputedStyle(st).translate.split(" ").map(parseFloat);

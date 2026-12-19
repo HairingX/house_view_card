@@ -192,8 +192,8 @@ const methods: Pick<
         return { it, g };
       });
     // Under the markers.
-    this._buildRooms(nightFilter);
-    this._preloadRooms();
+    this.rooms.build(nightFilter);
+    this.rooms.preload();
     // 2. The tabs' items.
     this._lights = [];
     this._climates = [];
@@ -441,7 +441,7 @@ const methods: Pick<
       const u = (e.clientX - wr.left) / wr.width;
       const v = (e.clientY - wr.top) / wr.height;
       const mk = e.composedPath().find((n): n is MarkerEl => !!(n as Partial<MarkerEl>)._hv);
-      const r = this._roomOpen;
+      const r = this.rooms.current;
       let t: string;
       if (mk?._hv) {
         const it = mk._hv;
@@ -449,7 +449,7 @@ const methods: Pick<
         t = `${or(or(it.entity, it.name), it.type)}: at: ${xy(it.at ?? [])}${ra}`;
       } else if (r?.pack.room) {
         // at: for a marker 1 m up, as markers are placed.
-        const at = this._roomToPlan(r, [u, v], 1);
+        const at = this.rooms.toPlan(r, [u, v], 1);
         t = `at: ${xy(at)}, room_at: ${xy([u, v])}`;
       } else t = `at: ${xy([u, v])}`;
       pv.value = t;
@@ -532,12 +532,12 @@ const methods: Pick<
   },
 
   _pickMode(k) {
-    if (this._roomOpen) {
+    if (this.rooms.current) {
       // The tab's own button leads back to the plan on it.
       if (k !== this._mode) {
-        this._closeRoom();
+        this.rooms.close();
         this._setMode(k);
-      } else this._leaveRoom();
+      } else this.rooms.leave();
       return;
     }
     if (k === this._mode) {
@@ -570,13 +570,13 @@ const methods: Pick<
     }
     let cw = r.width;
     let ch = r.height;
-    if (this._roomOpen) {
+    if (this.rooms.current) {
       const side = !compact || r.width > r.height;
       const pw = Math.round(Math.min(380, r.width * 0.36));
       const ph = Math.round(r.height * 0.42);
       // The safe zone: when a marker would sit under the home button or the warnings, the room's
       // picture moves down just enough.
-      const sk = `${String(Math.round(r.width))}x${String(Math.round(r.height))}:${this._roomOpen.id}`;
+      const sk = `${String(Math.round(r.width))}x${String(Math.round(r.height))}:${this.rooms.current.id}`;
       if (sk !== this._safeKey) {
         this._safeKey = sk;
         this._safeTop = 0;
@@ -585,7 +585,7 @@ const methods: Pick<
       ch -= top;
       this._card.classList.toggle("rbottom", !side);
       // The panel is hidden: the whole screen for the picture.
-      if (!this._rpanel) this._card.style.padding = `${String(top)}px 0 0 0`;
+      if (!this.rooms.panel.el) this._card.style.padding = `${String(top)}px 0 0 0`;
       else {
         this._card.style.padding = side
           ? `${String(top)}px ${String(pw)}px 0 0`
@@ -621,14 +621,16 @@ const methods: Pick<
     const sr = { width: this._stage.offsetWidth, height: this._stage.offsetHeight };
     const kRoom = (): number =>
       Math.max(compact ? 0.8 : 1.15, Math.min(1.5, Math.sqrt(sr.width * sr.height) / 700));
-    const kKey = this._roomOpen ? this._safeKey : null;
+    const kKey = this.rooms.current ? this._safeKey : null;
     if (kKey && (this._kRoom?.key !== kKey || !(this._safeTop > 0)))
       this._kRoom = { key: kKey, k: kRoom() };
     const k =
-      this._roomOpen && this._kRoom ? this._kRoom.k : Math.max(0.55, Math.min(1, sr.width / 1350));
+      this.rooms.current && this._kRoom
+        ? this._kRoom.k
+        : Math.max(0.55, Math.min(1, sr.width / 1350));
     this._stage.style.setProperty("--k", k.toFixed(3));
     // Out of a room: every marker back in its own place.
-    if (this._roomOpen)
+    if (this.rooms.current)
       requestAnimationFrame(() => {
         this._safeZone();
       });
@@ -638,7 +640,7 @@ const methods: Pick<
   _declutter() {
     const els = [...this._world.querySelectorAll<HTMLElement>(".it.vis")];
     for (const e of els) e.style.translate = "";
-    if (!this._compact || !this._roomOpen) return;
+    if (!this._compact || !this.rooms.current) return;
     const spots = els
       .map((e) => {
         const b = e.getBoundingClientRect();
@@ -661,7 +663,7 @@ const methods: Pick<
   },
 
   _safeZone() {
-    if (!this._roomOpen || (this._safeTop || 0) > 240) return;
+    if (!this.rooms.current || (this._safeTop || 0) > 240) return;
     // Mid-animation the room is still small on its floor of the plan: measured then, the markers
     // seem clear of the bars.
     if (this._stage.style.transform) {
@@ -674,7 +676,7 @@ const methods: Pick<
     const zones = [
       this._nav ?? this._modes,
       this._warn,
-      this._card.classList.contains("rbottom") ? null : this._rshow,
+      this._card.classList.contains("rbottom") ? null : this.rooms.panel.opener,
     ]
       .map((e) => e?.getBoundingClientRect())
       .filter((b): b is DOMRect => !!b && !!b.width && !!b.height);
@@ -704,7 +706,7 @@ const methods: Pick<
   _labFlip() {
     // Measured once the room has grown into place: mid-animation the picture is still small, so
     // nothing looks cut off.
-    if (!this._roomOpen || this._stage.style.transform) return;
+    if (!this.rooms.current || this._stage.style.transform) return;
     const st = this._stage.getBoundingClientRect();
     for (const lab of this._world.querySelectorAll(".it.vis .evlab.up, .it.vis .evlab.was-up")) {
       lab.classList.replace("was-up", "up");
@@ -775,8 +777,8 @@ const methods: Pick<
     }
     this._card.dataset.mode = k;
     this._stage.dataset.tab = k;
-    if (this._roomOpen) this._closeRoom();
-    else this._applyVis();
+    if (this.rooms.current) this.rooms.close();
+    else this.rooms.showMarkers();
     for (const [n, mb] of this._modeBtns) mb.setAttribute("aria-pressed", String(n === k));
     for (const p of this._wpins) p.classList.toggle("vis", this._pinTabs.has(k));
     this.controls.close();
@@ -791,7 +793,7 @@ const methods: Pick<
     const u = this._config.ui.idle;
     const home = u.tab ?? this._config.tabs[0]?.id;
     const sec = this.cameras.full ? u.camera_seconds : u.seconds;
-    if (home !== undefined && sec > 0 && (this._mode !== home || this._roomOpen))
+    if (home !== undefined && sec > 0 && (this._mode !== home || this.rooms.current))
       this._idle = setTimeout(() => {
         this._setMode(home);
       }, sec * 1000);

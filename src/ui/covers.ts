@@ -142,7 +142,7 @@ export class Covers {
 
   /** Shows each garage door's outline where the open room or the plan has one. */
   syncDoors(): void {
-    const r = this.#house._roomOpen;
+    const r = this.#house.rooms.current;
     for (const { c, b, door } of this.markers) {
       if (!door) continue;
       // the door is drawn as it is on every tab; a tap on it works only where its button is

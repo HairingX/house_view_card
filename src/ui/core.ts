@@ -38,7 +38,7 @@ const methods: Pick<
     if (old && !this._changed(old, hass)) {
       if (old.states !== hass.states) {
         this._renderWarnings();
-        if (this._roomOpen) this._renderRoomPanel();
+        if (this.rooms.current) this.rooms.panel.render();
         this._sheetRender?.();
       }
       return;
@@ -156,12 +156,13 @@ const methods: Pick<
   _render() {
     const h = this._hass;
     if (!this._glows || !h) return;
-    for (const { el } of this._els) if (el._hv) el.classList.toggle("gone", this._gone(el._hv));
+    for (const { el } of this._els)
+      if (el._hv) el.classList.toggle("gone", this.rooms.gone(el._hv));
     const day = Math.round(this._dayFactor() * 50) / 50;
     if (day !== this._day) {
       this._day = day;
       this._dayimg.style.opacity = String(day);
-      for (const r of this._rooms ?? []) if (r.imgs) r.imgs.di.style.opacity = String(day);
+      for (const r of this.rooms.list ?? []) if (r.imgs) r.imgs.di.style.opacity = String(day);
       this._applyBg();
     }
     const floor = 0.55 + 0.25 * day;
@@ -238,7 +239,7 @@ const methods: Pick<
     }
     this._renderWarnings();
     this._renderMusicLink();
-    if (this._roomOpen) this._renderRoomPanel();
+    if (this.rooms.current) this.rooms.panel.render();
     this.covers.render();
     if (this._tabHas("motion")) this._renderMotion();
     this.waste.render();

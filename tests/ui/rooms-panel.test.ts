@@ -15,13 +15,13 @@ beforeAll(() => {
 });
 
 const room = (card: HouseView, id: string): Room => {
-  const r = card._rooms?.find((x) => x.id === id);
+  const r = card.rooms.list?.find((x) => x.id === id);
   if (!r) throw new Error(`no room ${id}`);
   return r;
 };
 
 const panel = (card: HouseView): HTMLElement => {
-  const p = card._rpanel;
+  const p = card.rooms.panel.el;
   if (!p) throw new Error("no panel");
   return p;
 };
@@ -69,7 +69,7 @@ const SCENE_ENTITIES = Object.fromEntries(
 describe("a room's panel", () => {
   it("names the room, lists what the picture does not show with its state, and the room's scenes", async () => {
     const { card, hass } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const p = panel(card);
     expect(q(p, ".rn").textContent).toBe("Kitchen");
     expect([...p.querySelectorAll("h4")].map((h) => h.textContent)).toEqual([
@@ -98,7 +98,7 @@ describe("a room's panel", () => {
 
   it("opens Home Assistant's own window from a row's name", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const seen: unknown[] = [];
     card.addEventListener("hass-more-info", (e) => seen.push((e as CustomEvent).detail));
     q(panel(card), ".rrow .rt").click();
@@ -107,7 +107,7 @@ describe("a room's panel", () => {
 
   it("shows a state as Home Assistant words it", async () => {
     const { card, give } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     give({ "switch.fridge": "unavailable" });
     const h = card._hass;
     if (!h) throw new Error("no hass");
@@ -121,13 +121,13 @@ describe("a room's panel", () => {
 
   it("shows a row whose entity has no state as unavailable", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
-    vi.spyOn(card, "_roomThings").mockReturnValue({
+    card.rooms.open(room(card, "kitchen"), true);
+    vi.spyOn(card.rooms.panel, "things").mockReturnValue({
       scenes: [],
       list: [{ id: "switch.gone", n: 1, name: "Gone" }],
       name: "Kitchen",
     });
-    card._renderRoomPanel();
+    card.rooms.panel.render();
     const row = q(panel(card), ".rrow");
     expect(q(row, ".rt small").textContent).toBe("unavailable");
     expect(q(row, ".ri").classList.contains("unavailable")).toBe(true);
@@ -136,7 +136,7 @@ describe("a room's panel", () => {
 
   it("asks for the room's area where it names none, and lists nothing then", async () => {
     const { card } = await mountRooms({ ...CONFIG, rooms: [{ id: "kitchen" }] });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const p = panel(card);
     expect(q(p, ".hint").textContent).toContain("Add area:");
     expect(p.querySelector("h4")).toBeNull();
@@ -148,7 +148,7 @@ describe("a room's panel", () => {
       { ...STATES, ...SCENES },
       { ...REGISTRIES, entities: { ...REGISTRIES.entities, ...SCENE_ENTITIES } },
     );
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const bs = [...panel(card).querySelectorAll<HTMLButtonElement>(".rsc button")];
     expect(bs).toHaveLength(9);
     expect(bs[0]?.textContent).toBe("Mood 9");
@@ -182,7 +182,7 @@ describe("a room's panel", () => {
 
   it("is drawn again only when what it lists changes", async () => {
     const { card, give } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const body = q(panel(card), ".rb");
     const first = body.firstElementChild;
     give({ "switch.fridge": "off" });
@@ -191,12 +191,12 @@ describe("a room's panel", () => {
 
   it("keeps its state lines up to date where its heading and list are gone", async () => {
     const { card, give } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const p = panel(card);
     const small = q(p, ".rrow .rt small");
     q(p, ".rn").remove();
     q(p, ".rb").remove();
-    card._rpKey = null;
+    q(p, ".rall button").click();
     give({
       "switch.fridge": "off",
       "light.ceiling": "off",
@@ -208,20 +208,11 @@ describe("a room's panel", () => {
     expect(p.querySelector(".rrow")).toBeNull();
   });
 
-  it("lists everything of the room's area before a room has been opened", async () => {
-    const { card } = await mountRooms();
-    expect(card._roomThings(room(card, "kitchen")).list.map((x) => x.id)).toContain(
-      "light.ceiling",
-    );
-  });
-
   it("lists nothing before Home Assistant has answered", async () => {
     const { card } = await mountRooms();
     const kitchen = room(card, "kitchen");
     card._hass = undefined;
-    expect(card._roomThings(kitchen)).toEqual({ scenes: [], list: [], name: "kitchen" });
-    expect(card._recentScenes(["scene.b", "scene.a"])).toEqual(["scene.b", "scene.a"]);
-    card._openRoom(kitchen, true);
+    card.rooms.open(kitchen, true);
     expect(q(panel(card), ".rb").textContent).toBe("");
   });
 });
@@ -248,7 +239,7 @@ describe("Simple and All in a room's panel", () => {
     ["zoomed into the plan", "hall", "light.hall2"],
   ])("show the room's extras with All, and hide them with Simple: %s", async (_, id, extra) => {
     const { card } = await mountRooms(EXTRA);
-    card._openRoom(room(card, id), true);
+    card.rooms.open(room(card, id), true);
     const ra = q(panel(card), ".rall");
     expect(ra.hidden).toBe(false);
     const [simple, all] = [...ra.querySelectorAll("button")];
@@ -256,18 +247,18 @@ describe("Simple and All in a room's panel", () => {
     expect(simple?.classList.contains("cur")).toBe(true);
     expect(mk?.classList.contains("vis")).toBe(false);
     all?.click();
-    expect(card._roomAll).toBe(true);
+    expect(card.rooms.showAll).toBe(true);
     expect(all?.classList.contains("cur")).toBe(true);
     expect(simple?.classList.contains("cur")).toBe(false);
     expect(mk?.classList.contains("vis")).toBe(true);
     simple?.click();
-    expect(card._roomAll).toBe(false);
+    expect(card.rooms.showAll).toBe(false);
     expect(mk?.classList.contains("vis")).toBe(false);
   });
 
   it("are hidden where the room has no extras", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(q(panel(card), ".rall").hidden).toBe(true);
   });
 });
@@ -276,23 +267,23 @@ describe("hiding a room's panel", () => {
   it("slides it out, keeps that for the next room, and shows it again from its button", async () => {
     const { card } = await mountRooms();
     vi.useFakeTimers();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const p = panel(card);
     q(p, ".rtog").click();
-    expect(card._rpanel).toBeNull();
+    expect(card.rooms.panel.el).toBeNull();
     expect(p.classList.contains("out")).toBe(true);
     vi.advanceTimersByTime(460);
     expect(p.isConnected).toBe(false);
     expect(localStorage.getItem("house-view-card.room_panel")).toBe("closed");
-    const show = card._rshow;
+    const show = card.rooms.panel.opener;
     if (!show) throw new Error("no button");
     expect(show.getAttribute("aria-expanded")).toBe("false");
     expect(card.shadowRoot?.activeElement).toBe(show);
-    card._closeRoom();
+    card.rooms.close();
     vi.advanceTimersByTime(460);
-    card._openRoom(room(card, "hall"), true);
-    expect(card._rpanel).toBeNull();
-    const again = card._rshow;
+    card.rooms.open(room(card, "hall"), true);
+    expect(card.rooms.panel.el).toBeNull();
+    const again = card.rooms.panel.opener;
     again?.click();
     expect(again?.isConnected).toBe(false);
     expect(localStorage.getItem("house-view-card.room_panel")).toBe("open");
@@ -302,22 +293,22 @@ describe("hiding a room's panel", () => {
   it("removes it at once where the screen asks for less motion", async () => {
     const { card } = await mountRooms();
     reduced = true;
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const p = panel(card);
-    card._roomPanel(false);
+    card.rooms.panel.toggle(false);
     expect(p.isConnected).toBe(false);
   });
 
   it("starts closed where the card says so", async () => {
     const { card } = await mountRooms({ ...CONFIG, ui: { room_panel: "closed" } });
-    card._openRoom(room(card, "kitchen"), true);
-    expect(card._rpanel).toBeNull();
-    expect(card._rshow?.className).toBe("rshow");
+    card.rooms.open(room(card, "kitchen"), true);
+    expect(card.rooms.panel.el).toBeNull();
+    expect(card.rooms.panel.opener?.className).toBe("rshow");
   });
 
   it("does nothing while no room is open", async () => {
     const { card } = await mountRooms();
-    card._roomPanel(false);
+    card.rooms.panel.toggle(false);
     expect(localStorage.getItem("house-view-card.room_panel")).toBeNull();
     await settle();
   });

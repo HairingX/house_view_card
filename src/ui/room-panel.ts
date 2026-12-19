@@ -5,12 +5,15 @@
  */
 
 import { html } from "lit";
+import type { Hass } from "../core/hass.ts";
 import { nonEmpty } from "../core/values.ts";
 import * as model from "../model/rooms.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
+import type { Rooms } from "./rooms.ts";
 import { keepPlace } from "./fit.ts";
 import { CHEV_L, CHEV_R } from "./glyphs.ts";
 import { add, paint } from "./lit.ts";
+import type { Room, StateIcon } from "./types.ts";
 
 /** How many scenes a room shows at first: a main room may have sixty. */
 const SHOW = 8;
@@ -26,31 +29,47 @@ function button(text: string, cls?: string): HTMLButtonElement {
   return b;
 }
 
-type Methods = Pick<
-  HouseView,
-  | "_rpHidden"
-  | "_roomPanel"
-  | "_buildRoomPanel"
-  | "_roomThings"
-  | "_recentScenes"
-  | "_allScenes"
-  | "_renderRoomPanel"
-  | "_renderRoomPanel0"
->;
+/** A row of the panel: a thing of the room's area, its icon and its state. */
+interface Row {
+  readonly x: model.RoomThing;
+  readonly ib: HTMLElement;
+  readonly si: StateIcon | null;
+  readonly st: Element;
+}
 
-const methods: Methods & ThisType<HouseView> = {
+/** The open room's panel, or the button that shows it again while it is hidden. */
+export class RoomPanel {
+  readonly #house: HouseView;
+  readonly #rooms: Rooms;
+  /** The panel, while it is shown. */
+  el: HTMLElement | null = null;
+  /** The button that shows the panel again, while it is hidden. */
+  opener: HTMLElement | null = null;
+  /** What the panel's warnings were last drawn from. */
+  warnKey: string | null = null;
+  #key: string | null = null;
+  #rows: Row[] = [];
+
+  constructor(house: HouseView, rooms: Rooms) {
+    this.#house = house;
+    this.#rooms = rooms;
+  }
+
   // kept per browser, so that the picture keeps the whole screen; ui.room_panel: closed starts so
-  _rpHidden() {
-    return (nonEmpty(this._pref("room_panel")) ?? this._config.ui.room_panel) === "closed";
-  },
+  #hidden(): boolean {
+    const h = this.#house;
+    return (nonEmpty(h._pref("room_panel")) ?? h._config.ui.room_panel) === "closed";
+  }
 
-  _roomPanel(show) {
-    const r = this._roomOpen;
+  /** Shows or hides the open room's panel, and keeps the choice in this browser. */
+  toggle(show: boolean): void {
+    const h = this.#house;
+    const r = this.#rooms.current;
     if (!r) return;
-    this._pref("room_panel", show ? "open" : "closed");
-    const pn = this._rpanel;
+    h._pref("room_panel", show ? "open" : "closed");
+    const pn = this.el;
     if (!show && pn) {
-      this._rpanel = null;
+      this.el = null;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) pn.remove();
       else {
         pn.classList.add("out");
@@ -59,22 +78,25 @@ const methods: Methods & ThisType<HouseView> = {
         }, 460);
       }
     }
-    this._buildRoomPanel(r);
-    this._safeTop = 0;
-    this._safeKey = null;
-    this._layout();
+    this.build(r);
+    h._safeTop = 0;
+    h._safeKey = null;
+    h._layout();
     // the keyboard stays on the button that was pressed
-    (show ? this._rpanel?.querySelector<HTMLElement>(".rtog") : this._rshow)?.focus({
+    (show ? this.el?.querySelector<HTMLElement>(".rtog") : this.opener)?.focus({
       preventScroll: true,
     });
-  },
+  }
 
-  _buildRoomPanel(r) {
-    this._rshow?.remove();
-    this._rshow = null;
-    if (this._rpHidden()) {
-      this._rpanel?.remove();
-      this._rpanel = null;
+  /** Builds a room's panel, or the button that shows it while it is hidden. */
+  build(r: Room): void {
+    const h = this.#house;
+    const rooms = this.#rooms;
+    this.opener?.remove();
+    this.opener = null;
+    if (this.#hidden()) {
+      this.el?.remove();
+      this.el = null;
       const b = document.createElement("button");
       b.type = "button";
       b.className = "rshow";
@@ -83,13 +105,13 @@ const methods: Methods & ThisType<HouseView> = {
       b.setAttribute("aria-expanded", "false");
       b.title = "Show the panel";
       b.addEventListener("click", () => {
-        this._roomPanel(true);
+        this.toggle(true);
       });
-      this._ui.appendChild(b);
-      this._rshow = b;
+      h._ui.appendChild(b);
+      this.opener = b;
       return;
     }
-    this._rpanel?.remove();
+    this.el?.remove();
     const p = document.createElement("div");
     p.className = "rpanel";
     const ra = document.createElement("div");
@@ -99,55 +121,59 @@ const methods: Methods & ThisType<HouseView> = {
     const all = button("All");
     all.dataset.a = "1";
     ra.append(simple, all);
-    ra.hidden = !this._roomHasExtra;
+    ra.hidden = !rooms.hasExtra;
     paint(
       p,
       html`<div class="rh"><span class="rn"></span>${ra}<button class="rtog" type="button" aria-label="Hide the panel" aria-expanded="true" title="Hide the panel" @click=${() => {
-        this._roomPanel(false);
+        this.toggle(false);
       }}>${CHEV_R}</button></div><div class="rwarn"></div><div class="rb"></div>`,
     );
     const paintA = (): void => {
       for (const b of [simple, all])
-        b.classList.toggle("cur", (b.dataset.a === "1") === this._roomAll);
+        b.classList.toggle("cur", (b.dataset.a === "1") === rooms.showAll);
     };
     paintA();
     for (const b of [simple, all]) {
       b.addEventListener("click", () => {
-        this._roomAll = b.dataset.a === "1";
+        rooms.showAll = b.dataset.a === "1";
         paintA();
-        this._applyVis();
-        if (r.pack.room) this._placeInRoom(r);
-        this._spreadRoom();
-        this._safeTop = 0;
-        this._safeKey = null;
-        this._layout();
-        this._rpKey = null;
-        this._renderRoomPanel();
+        rooms.showMarkers();
+        if (r.pack.room) rooms.place(r);
+        rooms.spread();
+        h._safeTop = 0;
+        h._safeKey = null;
+        h._layout();
+        this.#key = null;
+        this.render();
       });
     }
-    this._ui.appendChild(p);
-    this._rpanel = p;
-    this._rpKey = null;
-    this._rwKey = null;
-    this._renderRoomPanel();
-    this._renderRoomWarn();
-  },
+    h._ui.appendChild(p);
+    this.el = p;
+    this.#key = null;
+    this.warnKey = null;
+    this.render();
+    h._renderRoomWarn();
+  }
 
-  _roomThings(r) {
-    const h = this._hass;
-    const name = this._roomName(r);
-    if (!h) return { scenes: [], list: [], name };
-    return model.roomThings(h, model.roomAreas(r), this._roomShown ?? new Set(), name);
-  },
-
-  _recentScenes(ids) {
-    return this._hass ? model.recentScenes(this._hass, ids) : [...ids];
-  },
+  /** Takes the panel and its button away; the panel slides out when asked to. */
+  remove(slide: boolean): void {
+    const pn = this.el;
+    this.el = null;
+    this.opener?.remove();
+    this.opener = null;
+    if (pn && slide) {
+      pn.classList.add("out");
+      setTimeout(() => {
+        pn.remove();
+      }, 460);
+    } else pn?.remove();
+  }
 
   // every scene of a room in a window: a search field and a compact list, by name
-  _allScenes(ids, room) {
-    const body = this._sheet(`Scenes · ${room}`, null);
-    const nm = (id: string): string => this.covers.sceneName(id, { name: room });
+  #allScenes(ids: readonly string[], room: string): void {
+    const h = this.#house;
+    const body = h._sheet(`Scenes · ${room}`, null);
+    const nm = (id: string): string => h.covers.sceneName(id, { name: room });
     const q = document.createElement("input");
     q.type = "search";
     q.className = "scq";
@@ -162,8 +188,8 @@ const methods: Methods & ThisType<HouseView> = {
       .map((id) => {
         const b = button(nm(id));
         b.addEventListener("click", () => {
-          this._ok(b);
-          this._toggle(id);
+          h._ok(b);
+          h._toggle(id);
         });
         g.appendChild(b);
         return b;
@@ -172,32 +198,39 @@ const methods: Methods & ThisType<HouseView> = {
       const w = q.value.trim().toLowerCase();
       for (const b of bs) b.hidden = !!w && !b.textContent.toLowerCase().includes(w);
     });
-    this._sheetRender?.();
-  },
+    h._sheetRender?.();
+  }
 
-  _renderRoomPanel() {
-    const k = keepPlace(() => this._rpanel?.querySelector(".rb"));
-    this._renderRoomPanel0();
+  /** What of a room's Home Assistant area its panel lists: its scenes, and what is not on the picture. */
+  things(hass: Hass, r: Room): model.RoomThings {
+    return model.roomThings(hass, model.roomAreas(r), this.#rooms.shown, this.#rooms.name(r));
+  }
+
+  /** Draws the open room's panel from Home Assistant's state, keeping where it is scrolled to. */
+  render(): void {
+    const k = keepPlace(() => this.el?.querySelector(".rb"));
+    this.#render();
     k();
-  },
+  }
 
-  _renderRoomPanel0() {
-    const r = this._roomOpen;
-    const p = this._rpanel;
-    const h = this._hass;
+  #render(): void {
+    const house = this.#house;
+    const r = this.#rooms.current;
+    const p = this.el;
+    const h = house._hass;
     if (!r || !p || !h) return;
-    const t = this._roomThings(r);
-    const few = this._recentScenes(t.scenes).slice(0, SHOW);
-    const nm = (id: string): string => this.covers.sceneName(id, { name: t.name });
+    const t = this.things(h, r);
+    const few = model.recentScenes(h, t.scenes).slice(0, SHOW);
+    const nm = (id: string): string => house.covers.sceneName(id, { name: t.name });
     const key = JSON.stringify([t.name, t.scenes, few, t.list.map((x) => x.id)]);
-    if (key !== this._rpKey) {
-      this._rpKey = key;
+    if (key !== this.#key) {
+      this.#key = key;
       const rn = p.querySelector(".rn");
       if (rn) rn.textContent = t.name;
       const body = p.querySelector(".rb");
       if (body) {
         body.textContent = "";
-        this._rpRows = [];
+        this.#rows = [];
         if (!r.area) {
           add(
             body,
@@ -212,15 +245,15 @@ const methods: Methods & ThisType<HouseView> = {
           for (const id of few) {
             const b = button(nm(id));
             b.addEventListener("click", () => {
-              this._ok(b);
-              this._toggle(id);
+              house._ok(b);
+              house._toggle(id);
             });
             g.appendChild(b);
           }
           if (t.scenes.length > SHOW) {
             const b = button(`All scenes (${String(t.scenes.length)})`, "all");
             b.addEventListener("click", () => {
-              this._allScenes(t.scenes, t.name);
+              this.#allScenes(t.scenes, t.name);
             });
             g.appendChild(b);
           }
@@ -234,25 +267,25 @@ const methods: Methods & ThisType<HouseView> = {
           const ib = document.createElement("button");
           ib.type = "button";
           ib.className = "ri";
-          const si = this._iconEl(ib, null, "lamp");
-          this._bindTap(ib, x.id);
+          const si = house._iconEl(ib, null, "lamp");
+          house._bindTap(ib, x.id);
           const tx = document.createElement("button");
           tx.type = "button";
           tx.className = "rt";
-          const name = document.createElement("span");
-          name.textContent = x.name;
+          const nameEl = document.createElement("span");
+          nameEl.textContent = x.name;
           const st = document.createElement("small");
-          tx.append(name, st);
+          tx.append(nameEl, st);
           tx.addEventListener("click", () => {
-            this._moreInfo(x.id);
+            house._moreInfo(x.id);
           });
           row.append(ib, tx);
           body.appendChild(row);
-          this._rpRows.push({ x, ib, si, st });
+          this.#rows.push({ x, ib, si, st });
         }
       }
     }
-    for (const { x, ib, si, st } of this._rpRows) {
+    for (const { x, ib, si, st } of this.#rows) {
       const s = h.states[x.id];
       if (si) {
         si.hass = h;
@@ -263,7 +296,5 @@ const methods: Methods & ThisType<HouseView> = {
       const v = s ? (h.formatEntityState ? h.formatEntityState(s) : s.state) : "unavailable";
       if (st.textContent !== v) st.textContent = v;
     }
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

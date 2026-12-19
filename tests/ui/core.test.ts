@@ -416,16 +416,16 @@ describe("what it watches", () => {
 
   it("redraws the room's panel and an open window on any other change", async () => {
     const { card } = await mount({ tabs: ONE });
-    const panel = vi.spyOn(card, "_renderRoomPanel").mockImplementation(() => undefined);
+    const panel = vi.spyOn(card.rooms.panel, "render").mockImplementation(() => undefined);
     const sheet = vi.fn();
     card._sheetRender = sheet;
-    card._roomOpen = { id: "x" } as unknown as NonNullable<HouseView["_roomOpen"]>;
+    card.rooms.current = { id: "x" } as unknown as NonNullable<HouseView["rooms"]["current"]>;
     const h = card._hass;
     if (!h) throw new Error("no hass");
     card._update(h, { ...h, states: { ...h.states } });
     expect(panel).toHaveBeenCalled();
     expect(sheet).toHaveBeenCalled();
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 
   it("does nothing when the same Home Assistant is given again", async () => {
@@ -828,12 +828,12 @@ describe("drawing the house", () => {
       ],
     });
     const motion = vi.spyOn(card, "_renderMotion");
-    const panel = vi.spyOn(card, "_renderRoomPanel").mockImplementation(() => undefined);
-    card._roomOpen = { id: "x" } as unknown as NonNullable<HouseView["_roomOpen"]>;
+    const panel = vi.spyOn(card.rooms.panel, "render").mockImplementation(() => undefined);
+    card.rooms.current = { id: "x" } as unknown as NonNullable<HouseView["rooms"]["current"]>;
     card._render();
     expect(motion).toHaveBeenCalled();
     expect(panel).toHaveBeenCalled();
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 
   it("colours the background as night before the day is read", async () => {
@@ -864,14 +864,14 @@ describe("drawing the house", () => {
       ],
     };
     const { card } = await mountRooms({ ...CONFIG, rooms: [...CONFIG.rooms, attic] });
-    expect(card._rooms?.find((r) => r.id === "attic")?.imgs).toBeUndefined();
-    const kitchen = card._rooms?.find((r) => r.id === "kitchen");
+    expect(card.rooms.list?.find((r) => r.id === "attic")?.imgs).toBeUndefined();
+    const kitchen = card.rooms.list?.find((r) => r.id === "kitchen");
     const di = kitchen?.imgs?.di;
     expect(di?.style.opacity).toBe("1");
     card._day = 0.5;
     card._render();
     expect(di?.style.opacity).toBe("1");
-    card._rooms = undefined;
+    card.rooms.list = undefined;
     card._day = 0.5;
     card._render();
     expect(card._dayimg.style.opacity).toBe("1");

@@ -332,10 +332,10 @@ describe("a camera's format", () => {
     expect(asked).toEqual([]);
     m.card._mode = "cams";
     const room = { id: "den" };
-    Object.assign(m.card, { _roomOpen: room });
+    Object.assign(m.card.rooms, { current: room });
     m.card.cameras.learnAspects();
     expect(asked).toEqual([]);
-    Object.assign(m.card, { _roomOpen: null });
+    Object.assign(m.card.rooms, { current: null });
     m.card.cameras.learnAspects();
     m.card.cameras.learnAspects();
     expect(asked).toHaveLength(1);

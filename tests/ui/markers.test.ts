@@ -221,9 +221,9 @@ describe("what a tap on a thing does", () => {
     const sheet = vi.spyOn(m.card.media, "open").mockReturnValue();
     const radio = find(m.card, "button.ent");
     tap(radio);
-    const den = m.card._rooms?.find((r) => r.id === "den");
+    const den = m.card.rooms.list?.find((r) => r.id === "den");
     if (!den) throw new Error("no room den");
-    m.card._openRoom(den, true);
+    m.card.rooms.open(den, true);
     const tv = findAll(m.card, "button.ent").find((b) => b !== radio && b.isConnected);
     if (!tv) throw new Error("no tv marker");
     tap(tv);

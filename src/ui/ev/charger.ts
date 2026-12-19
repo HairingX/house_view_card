@@ -273,7 +273,7 @@ export class Ev {
           } else old?.remove();
           lab.classList.toggle("spark", !!sp);
           t.classList.toggle("nolab", L.k === "idle" && !sp);
-          if (h._roomOpen)
+          if (h.rooms.current)
             requestAnimationFrame(() => {
               h._labFlip();
             });

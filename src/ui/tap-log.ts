@@ -31,8 +31,8 @@ const EFFECTS: readonly (readonly [(card: HouseView) => object, string, string])
   [(c) => c.controls, "open", "panel"],
   [(c) => c.controls, "close", "panel closed"],
   [(c) => c.controls, "openHeat", "heating history"],
-  [(c) => c, "_openRoom", "room"],
-  [(c) => c, "_closeRoom", "room closed"],
+  [(c) => c.rooms, "open", "room"],
+  [(c) => c.rooms, "close", "room closed"],
   [(c) => c.cameras, "max", "camera"],
   [(c) => c, "_openMotion", "motion window"],
 ];

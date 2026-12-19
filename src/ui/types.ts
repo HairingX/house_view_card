@@ -40,8 +40,6 @@ export interface Room extends RoomConfig {
   readonly crop?: readonly number[] | undefined;
   readonly pack: RoomPack;
   imgs?: RoomImages;
-  /** The room's outline on the plan, on screen, when it last opened. */
-  _planPts?: Point[];
 }
 
 /** An element the card places on the house, with what it shows. */

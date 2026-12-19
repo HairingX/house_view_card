@@ -179,7 +179,7 @@ export class Cameras {
   learnAspects(): void {
     const h = this.#house;
     for (const { c, t } of this.tiles) {
-      if (c.tab !== h._mode || h._roomOpen) continue;
+      if (c.tab !== h._mode || h.rooms.current) continue;
       if (
         fixedAspect(yaml(c.tile).aspect) ||
         this.#known.get(c.entity) ||

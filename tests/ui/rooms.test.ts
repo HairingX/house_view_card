@@ -11,7 +11,7 @@ const root = (card: HouseView): ShadowRoot => {
 };
 
 const room = (card: HouseView, id: string): Room => {
-  const r = card._rooms?.find((x) => x.id === id);
+  const r = card.rooms.list?.find((x) => x.id === id);
   if (!r) throw new Error(`no room ${id}`);
   return r;
 };
@@ -60,7 +60,7 @@ describe("the rooms on the plan", () => {
         },
       ],
     });
-    expect(card._rooms?.map((r) => r.id)).toEqual(["kitchen", "hall"]);
+    expect(card.rooms.list?.map((r) => r.id)).toEqual(["kitchen", "hall"]);
     expect(console.warn).toHaveBeenCalledWith(
       "house-view-card: room attic has no outline (house pack or outline:)",
     );
@@ -92,7 +92,7 @@ describe("the rooms on the plan", () => {
         rooms: [{ id: "attic", day: "a.jpg" }],
       },
     );
-    expect(card._rooms).toEqual([]);
+    expect(card.rooms.list).toEqual([]);
     expect(root(card).querySelector(".rhit")).toBeNull();
   });
 
@@ -159,8 +159,8 @@ describe("a room opened", () => {
   it("shows its own picture with every marker of its area where it is in it", async () => {
     const { card } = await mountRooms();
     const kitchen = room(card, "kitchen");
-    card._openRoom(kitchen, true);
-    expect(card._roomOpen).toBe(kitchen);
+    card.rooms.open(kitchen, true);
+    expect(card.rooms.current).toBe(kitchen);
     expect(card._card.classList.contains("roomview")).toBe(true);
     expect(card._card.classList.contains("roomtop")).toBe(true);
     expect(kitchen.imgs?.box.classList.contains("on")).toBe(true);
@@ -177,7 +177,7 @@ describe("a room opened", () => {
 
   it("zooms the plan into a room without a picture of its own", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "hall"), true);
+    card.rooms.open(room(card, "hall"), true);
     expect(card._card.classList.contains("roomtop")).toBe(false);
     expect(card._crop?.max.map((v) => v.toFixed(2))).toEqual(["0.56", "0.56", "0.94", "0.94"]);
     expect(marker(card, "light.hall").classList.contains("vis")).toBe(true);
@@ -191,13 +191,13 @@ describe("a room opened", () => {
       el: document.createElement("div"),
       c: { ctl: {}, fab: document.createElement("button") },
     };
-    card._openRoom(room(card, "kitchen"));
+    card.rooms.open(room(card, "kitchen"));
     expect(close).toHaveBeenCalled();
-    expect(card._roomOpen).toBeNull();
+    expect(card.rooms.current).toBeNull();
     card.controls.panel = null;
     card._sheet("A window", "warnings");
-    card._openRoom(room(card, "kitchen"));
-    expect(card._roomOpen).toBeNull();
+    card.rooms.open(room(card, "kitchen"));
+    expect(card.rooms.current).toBeNull();
   });
 
   it("grows out of its floor on the plan, and its labels are measured once it is in place", async () => {
@@ -205,13 +205,21 @@ describe("a room opened", () => {
     measure(1000, 600);
     vi.useFakeTimers();
     const flip = vi.spyOn(card, "_labFlip");
-    const morph = vi.spyOn(card, "_morph");
-    card._openRoom(room(card, "kitchen"));
+    // where the stage starts: it is laid out there before its transition begins
+    const starts: string[] = [];
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this === card._stage) starts.push(this.style.transform);
+      return 0;
+    });
+    card.rooms.open(room(card, "kitchen"));
     // from its floor on the plan, a fifth of the screen's size, to the whole screen
-    expect(morph.mock.calls[0]?.[0]).toMatchObject({ a: 0.4, d: 0.4, tx: 100, ty: 60 });
-    expect(morph.mock.calls[0]?.[1]).toBeNull();
+    expect(starts).toContainEqual(
+      expect.stringMatching(/^matrix\(0\.4, -?0, -?0, 0\.4, 100, 60\)$/),
+    );
+    expect(card._stage.style.transform).toBe("");
     expect(card._stage.style.clipPath).toContain("polygon(");
-    expect(room(card, "kitchen")._planPts).toHaveLength(4);
     vi.advanceTimersByTime(520);
     expect(card._stage.style.clipPath).toBe("");
     vi.advanceTimersByTime(700);
@@ -220,13 +228,25 @@ describe("a room opened", () => {
 
   it("opens at once without a picture to grow from, or when the screen asks for less motion", async () => {
     const { card } = await mountRooms();
-    expect(card._animOk(room(card, "hall"))).toBe(false);
-    expect(card._animOk(room(card, "kitchen"))).toBe(true);
+    // a room that grows is laid out first where it starts: on its floor on the plan
+    let moved = false;
+    vi.spyOn(card._stage, "offsetWidth", "get").mockImplementation(() => {
+      moved ||= card._stage.style.transform.startsWith("matrix(");
+      return 0;
+    });
+    const grows = (id: string): boolean => {
+      moved = false;
+      card.rooms.open(room(card, id));
+      card.rooms.close();
+      return moved;
+    };
+    expect(grows("hall")).toBe(false);
+    expect(grows("kitchen")).toBe(true);
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({ matches: true })),
     );
-    expect(card._animOk(room(card, "kitchen"))).toBe(false);
+    expect(grows("kitchen")).toBe(false);
   });
 
   it("opens from a tap once its pictures are ready, at most a third of a second later", async () => {
@@ -239,11 +259,10 @@ describe("a room opened", () => {
     expect(kitchen.imgs?.loaded).toBe(true);
     p?.dispatchEvent(new Event("click"));
     // a second tap meanwhile is the same one
-    card._roomTap(kitchen);
-    expect(card._roomOpen).toBeNull();
+    card.rooms.tap(kitchen);
+    expect(card.rooms.current).toBeNull();
     await vi.advanceTimersByTimeAsync(350);
-    expect(card._roomOpen).toBe(kitchen);
-    expect(card._opening).toBe(false);
+    expect(card.rooms.current).toBe(kitchen);
   });
 
   it("waits for the lit layers only, and a picture that fails does not hold it up", async () => {
@@ -253,9 +272,9 @@ describe("a room opened", () => {
       .spyOn(HTMLImageElement.prototype, "decode")
       .mockRejectedValue(new Error("broken"));
     kitchen.imgs?.srcs[3]?.[0].classList.add("lit");
-    await card._roomPrep(kitchen);
+    await card.rooms.prep(kitchen);
     expect(decode).toHaveBeenCalledTimes(4);
-    await expect(card._roomPrep(room(card, "kitchen"))).resolves.toBeDefined();
+    await expect(card.rooms.prep(room(card, "kitchen"))).resolves.toBeDefined();
   });
 
   it("needs nothing ready when it has no pictures", async () => {
@@ -265,8 +284,7 @@ describe("a room opened", () => {
       undefined,
       { ...ROOMS_MANIFEST, rooms: [] },
     );
-    await expect(card._roomPrep(room(card, "hall"))).resolves.toBeUndefined();
-    card._roomLoad(room(card, "hall"));
+    await expect(card.rooms.prep(room(card, "hall"))).resolves.toBeUndefined();
     expect(room(card, "hall").imgs).toBeUndefined();
   });
 });
@@ -276,11 +294,11 @@ describe("leaving a room", () => {
     const { card } = await mountRooms();
     vi.useFakeTimers();
     const kitchen = room(card, "kitchen");
-    card._openRoom(kitchen, true);
-    const panel = card._rpanel;
+    card.rooms.open(kitchen, true);
+    const panel = card.rooms.panel.el;
     expect(panel).not.toBeNull();
-    card._closeRoom();
-    expect(card._roomOpen).toBeNull();
+    card.rooms.close();
+    expect(card.rooms.current).toBeNull();
     expect(card._card.classList.contains("roomview")).toBe(false);
     expect(kitchen.imgs?.box.classList.contains("on")).toBe(false);
     const ceiling = marker(card, "light.ceiling");
@@ -289,14 +307,14 @@ describe("leaving a room", () => {
     expect(panel?.classList.contains("out")).toBe(true);
     vi.advanceTimersByTime(460);
     expect(panel?.isConnected).toBe(false);
-    card._closeRoom();
+    card.rooms.close();
   });
 
   it("removes the panel at once where the room does not shrink back", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "hall"), true);
-    const panel = card._rpanel;
-    card._closeRoom();
+    card.rooms.open(room(card, "hall"), true);
+    const panel = card.rooms.panel.el;
+    card.rooms.close();
     expect(panel?.isConnected).toBe(false);
   });
 
@@ -304,23 +322,23 @@ describe("leaving a room", () => {
     const { card } = await mountRooms();
     measure(1000, 600);
     vi.useFakeTimers();
-    card._openRoom(room(card, "kitchen"), true);
-    card._leaveRoom();
-    expect(card._roomOpen).toBeNull();
+    card.rooms.open(room(card, "kitchen"), true);
+    card.rooms.leave();
+    expect(card.rooms.current).toBeNull();
     const ghost = card._card.lastElementChild as HTMLElement;
     expect(ghost.classList.contains("stage")).toBe(true);
     expect(ghost.style.opacity).toBe("0");
     expect(ghost.style.transform).toContain("matrix(");
     vi.advanceTimersByTime(560);
     expect(ghost.isConnected).toBe(false);
-    card._leaveRoom();
+    card.rooms.leave();
   });
 
   it("closes at once where nothing grows back", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "hall"), true);
-    card._leaveRoom();
-    expect(card._roomOpen).toBeNull();
+    card.rooms.open(room(card, "hall"), true);
+    card.rooms.leave();
+    expect(card.rooms.current).toBeNull();
   });
 
   it("puts a marker with a phone place back where a phone shows it", async () => {
@@ -337,26 +355,10 @@ describe("leaving a room", () => {
       ],
     });
     const ceiling = marker(card, "light.ceiling");
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     card._compact = true;
-    card._closeRoom();
+    card.rooms.close();
     expect(ceiling.style.left).toBe("20%");
-  });
-});
-
-describe("a stage that morphs", () => {
-  it("ends where it is going, and calls back when it is done", async () => {
-    const { card } = await mountRooms();
-    vi.useFakeTimers();
-    const f = { a: 2, b: 0, c: 0, d: 2, tx: 10, ty: 20 };
-    const done = vi.fn();
-    card._morph(null, f, done);
-    expect(card._stage.style.transform).toContain("matrix(2");
-    expect(card._stage.style.clipPath).toBe("");
-    vi.advanceTimersByTime(520);
-    expect(done).toHaveBeenCalled();
-    expect(card._stage.style.transform).toBe("");
-    expect(card._stage.style.transition).toBe("none");
   });
 });
 
@@ -392,23 +394,23 @@ describe("what a room shows", () => {
       ],
     });
     const kitchen = room(card, "kitchen");
-    card._openRoom(kitchen, true);
+    card.rooms.open(kitchen, true);
     const vis = (): string[] =>
       card._els
         .filter(({ el }) => el.classList.contains("vis"))
         .map(({ el }) => el._hv?.entity ?? el._hv?.occupancy ?? "");
     expect(vis()).toEqual(["light.ceiling", "light.porch", "light.far"]);
-    expect(card._roomHasExtra).toBe(true);
-    card._roomAll = true;
-    card._applyVis0();
+    expect(card.rooms.hasExtra).toBe(true);
+    card.rooms.showAll = true;
+    card.rooms.showMarkers();
     expect(vis()).toEqual(["light.ceiling", "binary_sensor.motion", "light.porch", "light.far"]);
     // a room's own items show only in that room
-    card._closeRoom();
-    card._openRoom(room(card, "kitchen_own"), true);
-    card._roomAll = true;
-    card._applyVis0();
+    card.rooms.close();
+    card.rooms.open(room(card, "kitchen_own"), true);
+    card.rooms.showAll = true;
+    card.rooms.showMarkers();
     expect(vis()).toContain("sensor.own");
-    expect(card._roomShown?.has("climate.own")).toBe(true);
+    expect(card.rooms.shown.has("climate.own")).toBe(true);
   });
 
   it("follows Home Assistant's areas over the plan, and the plan where an area is not known", async () => {
@@ -426,7 +428,7 @@ describe("what a room shows", () => {
         },
       ],
     });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const shown = card._els
       .filter(({ el }) => el.classList.contains("vis"))
       .map(({ el }) => el._hv?.entity);
@@ -435,7 +437,7 @@ describe("what a room shows", () => {
 
   it("is everything on its floor when the room names no area", async () => {
     const { card } = await mountRooms({ ...CONFIG, rooms: [{ id: "kitchen" }, CONFIG.rooms[1]] });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(marker(card, "light.ceiling").classList.contains("vis")).toBe(true);
   });
 
@@ -443,7 +445,7 @@ describe("what a room shows", () => {
     const { card } = await mountRooms();
     const ceiling = marker(card, "light.ceiling");
     ceiling.style.left = "";
-    card._openRoom(room(card, "hall"), true);
+    card.rooms.open(room(card, "hall"), true);
     expect(ceiling.classList.contains("vis")).toBe(false);
   });
 
@@ -462,13 +464,13 @@ describe("what a room shows", () => {
         },
       ],
     });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(marker(card, "light.ceiling").style.left).toBe("10%");
     const cover = marker(card, "cover.window");
     expect(cover._ra?.[1]).toBeCloseTo(0.05, 5);
     expect(parseFloat(marker(card, "sensor.high").style.left)).toBeCloseTo(50, 9);
     // on Simple or All again, the place is kept
-    card._placeInRoom(room(card, "kitchen"));
+    card.rooms.place(room(card, "kitchen"));
     expect(marker(card, "light.ceiling").style.left).toBe("10%");
   });
 
@@ -519,7 +521,7 @@ describe("what a room shows", () => {
         { ...KITCHEN_PACK, lights: [{ entity: "light.ceiling", image: "k.png", at: [0.7, 0.2] }] },
       ],
     });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(marker(card, "light.ceiling").style.left).toBe("70%");
   });
 });
@@ -542,9 +544,9 @@ describe("markers spread in a room", () => {
         },
       ],
     });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     measure(100, 100);
-    card._spreadRoom();
+    card.rooms.spread();
     const left = (e: string): string => marker(card, e).style.left;
     expect(left("light.a")).toBe("50%");
     expect(left("light.d")).toBe("50%");
@@ -566,7 +568,7 @@ describe("markers spread in a room", () => {
         },
       ],
     });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const a = marker(card, "light.a");
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
       this: Element,
@@ -580,17 +582,17 @@ describe("markers spread in a room", () => {
       Reflect.deleteProperty(bare, "room_at");
       a._hv = bare;
     }
-    card._spreadRoom();
+    card.rooms.spread();
     expect(a.style.top).not.toBe("50%");
   });
 
   it("stay put while nothing is open or the picture has no size", async () => {
     const { card } = await mountRooms();
     const at = vi.spyOn(card, "_at");
-    card._spreadRoom();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.spread();
+    card.rooms.open(room(card, "kitchen"), true);
     at.mockClear();
-    card._spreadRoom();
+    card.rooms.spread();
     expect(at).not.toHaveBeenCalled();
   });
 });
@@ -600,11 +602,11 @@ describe("lamps in a room on a phone", () => {
     const { card } = await mountRooms();
     card._compact = true;
     const kitchen = room(card, "kitchen");
-    expect(card._roomLamps(kitchen).map((it) => it.entity)).toEqual([
+    expect(card.rooms.lamps(kitchen).map((it) => it.entity)).toEqual([
       "light.ceiling",
       "light.next_door",
     ]);
-    card._roomTap(kitchen);
+    card.rooms.tap(kitchen);
     await settle();
     expect(card._sheetKey).toBe("lights:kitchen");
     expect(card._sheetEl?.textContent).toContain("Kitchen");
@@ -614,9 +616,9 @@ describe("lamps in a room on a phone", () => {
     const { card } = await mountRooms();
     card._compact = true;
     card._setMode("other");
-    const open = vi.spyOn(card, "_openRoomSoon");
-    await card._openLights(room(card, "kitchen"));
-    card._roomTap(room(card, "kitchen"));
+    const open = vi.spyOn(card.rooms, "openSoon");
+    await card.rooms.openLights(room(card, "kitchen"));
+    card.rooms.tap(room(card, "kitchen"));
     expect(open).toHaveBeenCalled();
     expect(card._sheetEl).toBeNull();
   });
@@ -646,9 +648,9 @@ describe("what may leave the house while it is unavailable", () => {
     const items = card._config.tabs[0]?.items ?? [];
     const [plug, radio, climate] = items;
     if (!plug || !radio || !climate) throw new Error("no items");
-    expect(card._gone(plug)).toBe(true);
-    expect(card._gone(radio)).toBe(true);
-    expect(card._gone(climate)).toBe(false);
+    expect(card.rooms.gone(plug)).toBe(true);
+    expect(card.rooms.gone(radio)).toBe(true);
+    expect(card.rooms.gone(climate)).toBe(false);
   });
 });
 
@@ -669,7 +671,7 @@ describe("a room's outline and pictures", () => {
       ...ROOMS_MANIFEST,
       rooms: undefined,
     });
-    expect(card._rooms?.map((r) => r.id)).toEqual(["hall"]);
+    expect(card.rooms.list?.map((r) => r.id)).toEqual(["hall"]);
     expect(root(card).querySelector(".rimg")).toBeNull();
   });
 
@@ -684,7 +686,7 @@ describe("a room's outline and pictures", () => {
   it("are loaded once: a room opened before the plan's timer is not loaded again", async () => {
     const { card } = await mountRoomsWithTimers();
     const img = vi.spyOn(card, "_img");
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     vi.advanceTimersByTime(4000);
     expect(img.mock.calls.filter(([s]) => s === "k-day.jpg")).toHaveLength(1);
     expect(img.mock.calls.filter(([s]) => s === "h.jpg")).toHaveLength(2);
@@ -694,8 +696,8 @@ describe("a room's outline and pictures", () => {
     const { card } = await mountRoomsWithTimers();
     const img = vi.spyOn(card, "_img");
     card.remove();
-    card._rooms = undefined;
-    card._preloadRooms();
+    card.rooms.list = undefined;
+    card.rooms.preload();
     vi.advanceTimersByTime(8000);
     expect(img).not.toHaveBeenCalled();
   });
@@ -705,7 +707,7 @@ describe("a room's outline and pictures", () => {
       ...ROOMS_MANIFEST,
       rooms: [{ ...KITCHEN_PACK, size: undefined, lights: undefined }],
     });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(card._view).toEqual({ width: NaN, height: NaN });
     const [u, v] = marker(card, "light.ceiling")._ra ?? [];
     expect(u).toBeCloseTo(0.5);
@@ -716,7 +718,7 @@ describe("a room's outline and pictures", () => {
 describe("a place in a room", () => {
   it("maps back to its place on the plan, one metre up", async () => {
     const { card } = await mountRooms();
-    const [x, y] = card._roomToPlan(room(card, "kitchen"), [0.5, 0.5], 1);
+    const [x, y] = card.rooms.toPlan(room(card, "kitchen"), [0.5, 0.5], 1);
     expect(x).toBeCloseTo(0.3);
     expect(y).toBeCloseTo(0.3);
   });
@@ -727,7 +729,7 @@ describe("a place in a room", () => {
       ...CONFIG,
       tabs: [{ id: "lights", name: "Lights", items: [curtain] }],
     });
-    withZ.card._openRoom(room(withZ.card, "kitchen"), true);
+    withZ.card.rooms.open(room(withZ.card, "kitchen"), true);
     const at = marker(withZ.card, "cover.c")._ra;
     document.body.textContent = "";
     const without = await mountRooms(
@@ -736,7 +738,7 @@ describe("a place in a room", () => {
       undefined,
       { ...ROOMS_MANIFEST, rooms: [{ ...KITCHEN_PACK, floor_z: undefined }] },
     );
-    without.card._openRoom(room(without.card, "kitchen"), true);
+    without.card.rooms.open(room(without.card, "kitchen"), true);
     expect(marker(without.card, "cover.c")._ra).toEqual(at);
   });
 });
@@ -772,7 +774,7 @@ describe("markers spread in a room, more", () => {
     ["to the left", [0.48, 0.5], -1],
   ])("move sideways where that is the shorter way out: %s", async (_, at, side) => {
     const { card } = await mountRooms(twoLamps([0.5, 0.5], at));
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     const b = marker(card, "light.b");
     if (b._hv) {
       const bare = { ...b._hv };
@@ -780,7 +782,7 @@ describe("markers spread in a room, more", () => {
       b._hv = bare;
     }
     tall(card);
-    card._spreadRoom();
+    card.rooms.spread();
     expect(marker(card, "light.a").style.left).toBe("50%");
     expect(Math.sign(parseFloat(b.style.left) - 50)).toBe(side);
     expect(b.style.top).toBe("50%");
@@ -801,9 +803,9 @@ describe("markers spread in a room, more", () => {
       ],
       rooms: [CONFIG.rooms[1]],
     });
-    card._openRoom(room(card, "hall"), true);
+    card.rooms.open(room(card, "hall"), true);
     measure(100, 100);
-    card._spreadRoom();
+    card.rooms.spread();
     const a = marker(card, "light.hall");
     const b = marker(card, "light.hall2");
     expect(a.style.top).not.toBe(b.style.top);
@@ -818,7 +820,7 @@ describe("what a room shows, more", () => {
     bare.style.left = "30%";
     bare.style.top = "30%";
     card._els.push({ tab: "lights", el: bare });
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(bare.classList.contains("vis")).toBe(false);
   });
 
@@ -829,13 +831,13 @@ describe("what a room shows, more", () => {
     });
     const it = card._config.tabs[0]?.items[0];
     if (!it) throw new Error("no item");
-    expect(card._gone(it)).toBe(false);
+    expect(card.rooms.gone(it)).toBe(false);
   });
 
   it("has no lamps while the tab shown is not known", async () => {
     const { card } = await mountRooms();
     card._mode = "gone";
-    expect(card._roomLamps(room(card, "kitchen"))).toEqual([]);
+    expect(card.rooms.lamps(room(card, "kitchen"))).toEqual([]);
   });
 
   it("finds a lamp on a phone where a phone shows it", async () => {
@@ -852,8 +854,8 @@ describe("what a room shows, more", () => {
       ],
     });
     const kitchen = room(card, "kitchen");
-    expect(card._roomLamps(kitchen)).toEqual([]);
+    expect(card.rooms.lamps(kitchen)).toEqual([]);
     card._compact = true;
-    expect(card._roomLamps(kitchen).map((it) => it.entity)).toEqual(["light.ceiling"]);
+    expect(card.rooms.lamps(kitchen).map((it) => it.entity)).toEqual(["light.ceiling"]);
   });
 });

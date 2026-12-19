@@ -54,7 +54,7 @@ const methods: Methods & ThisType<HouseView> = {
       this._navAgain = true;
       return;
     }
-    const room = this._roomOpen?.id ?? null;
+    const room = this.rooms.current?.id ?? null;
     const sheet = this._sheetEl ? this._sheetKey : null;
     // the address may hold more than this card's part: another card's, or the browser's own
     const p = new URLSearchParams(location.hash.slice(1));
@@ -106,17 +106,17 @@ const methods: Methods & ThisType<HouseView> = {
   },
 
   _fromUrl(quiet) {
-    if (!this._rooms || !built(this)) return;
+    if (!this.rooms.list || !built(this)) return;
     const { room: id, sheet } = this._navParse();
-    const r = id ? this._rooms.find((x) => x.id === id) : undefined;
-    if (r && this._roomOpen !== r) {
+    const r = id ? this.rooms.list.find((x) => x.id === id) : undefined;
+    if (r && this.rooms.current !== r) {
       this._closeSheet();
       this.controls.close();
-      if (this._roomOpen) this._closeRoom(true);
-      this._openRoom(r, quiet);
-    } else if (!r && this._roomOpen) {
+      if (this.rooms.current) this.rooms.close();
+      this.rooms.open(r, quiet);
+    } else if (!r && this.rooms.current) {
       this._closeSheet();
-      this._leaveRoom(true);
+      this.rooms.leave();
     }
     if (sheet && sheet !== (this._sheetEl ? this._sheetKey : null)) this._openKey(sheet);
     else if (!sheet && this._sheetEl && this._sheetKey) this._closeSheet();
@@ -173,9 +173,9 @@ const methods: Methods & ThisType<HouseView> = {
       }
     }
     if (t === "lights") {
-      const r = this._rooms?.find((x) => x.id === a);
+      const r = this.rooms.list?.find((x) => x.id === a);
       if (r) {
-        void this._openLights(r);
+        void this.rooms.openLights(r);
         return;
       }
     }

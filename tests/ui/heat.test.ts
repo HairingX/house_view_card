@@ -526,7 +526,7 @@ describe("the heating history", () => {
   it("names a lone thermostat by its item, else its entity's name, else its id", async () => {
     const { card, heat } = await openHeat();
     vi.spyOn(card, "_itemName").mockReturnValue("");
-    card._rooms = undefined;
+    card.rooms.list = undefined;
     expect(heat._units().map((u) => [u.name, u.rooms.length])).toEqual([
       ["Kitchen", 0],
       ["Living", 0],

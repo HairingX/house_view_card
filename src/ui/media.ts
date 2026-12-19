@@ -153,7 +153,7 @@ export class Media {
       const off = r?.state === "off";
       title.textContent =
         nonEmpty(m.name) ??
-        nonEmpty(h._roomOpen ? h._roomThings(h._roomOpen).name : "") ??
+        nonEmpty(h.rooms.current ? h.rooms.name(h.rooms.current) : "") ??
         nonEmpty(a.friendly_name) ??
         "Media";
       offLine.textContent = down

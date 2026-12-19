@@ -406,7 +406,7 @@ describe("the charge mode", () => {
 
   it("charges Ready by to the override, else to the daily target", async () => {
     const ov = await setup(
-      { ...MODE, ready_override: "number.wb_ov", ready_target: "number.wb_daily" },
+      { ...MODE, ready_override: "number.wb_ov", ready_percent: "number.wb_daily" },
       { ...MODE_STATES, "number.wb_ov": "60", "number.wb_daily": "70" },
     );
     run(ov.card._evPartMode(ov.c, ov.el));
@@ -417,7 +417,7 @@ describe("the charge mode", () => {
       { entity_id: "number.wb_energy", value: 10 },
     ]);
     const daily = await setup(
-      { ...MODE, ready_target: "number.wb_daily" },
+      { ...MODE, ready_percent: "number.wb_daily" },
       { ...MODE_STATES, "number.wb_daily": "70" },
     );
     run(daily.card._evPartMode(daily.c, daily.el));

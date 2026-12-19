@@ -190,9 +190,7 @@ const methods: Pick<
     const readyEnergy = (tgt?: number): void => {
       if (g.ready_energy_write === false) return;
       const r =
-        tgt !== undefined && Number.isFinite(tgt)
-          ? tgt
-          : this._num(nonEmpty(g.ready_override) ?? nonEmpty(g.ready_target));
+        tgt !== undefined && Number.isFinite(tgt) ? tgt : this._num(nonEmpty(g.ready_override));
       const p = this._evPlan(r > 0 ? r : NaN);
       if (!(p && Number.isFinite(p.need) && p.need > 0)) return;
       // once, not again on the redraw it causes

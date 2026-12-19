@@ -31,7 +31,6 @@ export interface Warning {
   readonly done?: string | undefined;
   /** Whether it is marked as done. */
   readonly doneState?: boolean | undefined;
-  readonly label?: string | undefined;
   /** What a tap does instead of opening its window or device. */
   readonly tap_action?: ActionConfig | undefined;
   /** The window a tap opens. */
@@ -221,7 +220,6 @@ function ruleWarning(ctx: WarningContext, w: Yaml, k: number): Warning | undefin
     text: done ? `${text} ✓` : text,
     done: doneId,
     doneState: done,
-    label: str(w.done_name),
     tap_action: readAction(w.tap_action),
     window: str(w.window),
   };

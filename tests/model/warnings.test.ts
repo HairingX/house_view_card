@@ -233,7 +233,6 @@ describe("rules", () => {
         name: "Done",
         done: "input_boolean.e_done",
         done_icon: "mdi:ok",
-        done_name: "Emptied",
         critical: true,
       },
       {
@@ -257,7 +256,6 @@ describe("rules", () => {
     ]);
     expect(list.find((w) => w.text === "Done ✓")).toMatchObject({
       icon: "mdi:ok",
-      label: "Emptied",
       doneState: true,
     });
     expect(list.find((w) => w.text === "Done too ✓")?.icon).toBe("icon:warning_done");

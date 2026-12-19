@@ -35,6 +35,7 @@ import { HouseViewCard } from "./card.ts";
 import { HV, SVGNS } from "./glyphs.ts";
 import { paint } from "./lit.ts";
 import type { CurtainPart } from "./types.ts";
+import { warn } from "../core/log.ts";
 
 /** How long Open is held on a roof window before it opens, in milliseconds. */
 const OPEN_HOLD_MS = 1200;
@@ -168,7 +169,7 @@ const methods: Pick<
     let phone: Point | undefined = r.compact_at;
     if (!at) {
       if (!cs.length) {
-        console.warn(`house-view-card: cover_room ${r.id} has no at and no curtains in its tab`);
+        warn(`cover_room ${r.id} has no at and no curtains in its tab`);
         return;
       }
       const beside = (pick: (c: CoverItem) => Point): Point => [

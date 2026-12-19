@@ -283,7 +283,10 @@ describe("the history block", () => {
     expect(w.q(".hh b").textContent).toBe("Last hour");
     w.fail(0, new Error("down"));
     await settle();
-    expect(warn).toHaveBeenCalledWith("house-view-card: history", expect.any(Error));
+    expect(warn).toHaveBeenCalledWith(
+      "house-view-card: history: the history could not be read",
+      expect.any(Error),
+    );
     expect(w.all(".charts svg").length).toBe(1);
   });
 

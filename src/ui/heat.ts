@@ -41,6 +41,7 @@ import {
 import type { HouseViewCard } from "./card.ts";
 import { paint } from "./lit.ts";
 import type { Room } from "./types.ts";
+import { warn } from "../core/log.ts";
 
 const STYLE = `
 .hpanel { box-sizing: border-box; position: absolute; z-index: 8; pointer-events: auto; display: flex; flex-direction: column; gap: 10px; color: #e9edf2; background: #10161fd9; border: 1px solid #ffffff2e;
@@ -209,7 +210,7 @@ export class HeatHistory {
     const outdoor = id && this.card._hass?.states[id] ? id : null;
     const q = heatQueries(units, r, outdoor);
     const warned = (what: string) => (e: unknown) => {
-      console.warn(`house-view-card heat: ${what}`, e);
+      warn(`heat: the ${what} could not be read`, e);
       return {};
     };
     const [stats, h1, h2] = await Promise.all([
@@ -324,7 +325,7 @@ export class HeatHistory {
     try {
       res = await this._load();
     } catch (e) {
-      console.warn("house-view-card heat", e);
+      warn("heat: the history could not be read", e);
       if (this.view) paint(this.view.body, html`<p class="hmsg">Couldn't get the history.</p>`);
       return;
     }

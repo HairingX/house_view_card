@@ -21,6 +21,7 @@ import {
 import { readAction, type ActionConfig } from "./actions.ts";
 import { normIcons, type IconMap } from "./icons.ts";
 import { normMusic, type MusicConfig } from "./music.ts";
+import { warn } from "../core/log.ts";
 
 /** Where a card-level part (the tab bar, the warnings, a control) sits on the card. */
 export const POSITIONS = [
@@ -349,9 +350,19 @@ function numOr(value: unknown, fallback: number): number {
   return num(value) ?? fallback;
 }
 
+/** The entries of a list that have an id; each other one is named and left out. */
+function withIds(value: unknown, key: string): (Yaml & { readonly id: string })[] {
+  return list(value).flatMap((entry, i) => {
+    if (isYaml(entry) && typeof entry.id === "string" && entry.id !== "")
+      return [{ ...entry, id: entry.id }];
+    warn(`${key}[${String(i)}] has no id, so it is left out`, entry);
+    return [];
+  });
+}
+
 /** Says why an item is left out, and leaves it out. */
 function bad(tab: string, why: string, raw: unknown): null {
-  console.warn(`house-view-card: tab ${tab}: ${why}`, raw);
+  warn(`tab ${tab}: ${why}`, raw);
   return null;
 }
 
@@ -365,20 +376,11 @@ function isMotionType(value: unknown): value is MotionType {
 }
 
 /** The fields every item has, read from its YAML. */
-function base(raw: Yaml, type: ItemType, tab: string): ItemBase {
+function base(raw: Yaml, type: ItemType, tab: string, room?: string): ItemBase {
   const out: Record<string, unknown> = { ...raw, type, tab };
-  for (const key of [
-    "entity",
-    "name",
-    "icon",
-    "window",
-    "show",
-    "top",
-    "bottom",
-    "occupancy",
-    "_room",
-  ])
+  for (const key of ["entity", "name", "icon", "window", "show", "top", "bottom", "occupancy"])
     out[key] = str(raw[key]);
+  out._room = room;
   for (const key of ["at", "compact_at", "room_at"]) out[key] = point(raw[key]);
   for (const key of ["tap_action", "hold_action"]) out[key] = readAction(raw[key]);
   for (const key of ["climate", "temperature", "humidity", "floor", "co2"])
@@ -414,14 +416,14 @@ export function itemType(raw: Yaml): string | undefined {
  * An item read from its YAML, or null when it cannot be shown: what is wrong is said in the
  * console. A string is an entity. The type follows from the entity's domain where none is given.
  */
-export function normItem(value: unknown, tab: string): Item | null {
+export function normItem(value: unknown, tab: string, room?: string): Item | null {
   const raw: Yaml = typeof value === "string" ? { entity: value } : yaml(value);
   const entity = str(raw.entity);
   const domain = entity?.split(".")[0];
   const type = itemType(raw);
   if (!type) return bad(tab, "item without type or entity", raw);
   if (type === "warning_pins") return { ...base({}, type, tab), type };
-  const it = base(raw, type as ItemType, tab);
+  const it = base(raw, type as ItemType, tab, room);
   const at = it.at;
   switch (type) {
     case "climate":
@@ -584,24 +586,21 @@ export function normalize(raw: Yaml): CardConfig {
     ...(lux !== undefined ? { lux_entity: lux } : {}),
     ...(cropped !== undefined ? { crop: cropped } : {}),
   };
-  const tabs: Tab[] = list(raw.tabs)
-    .filter(isYaml)
-    .filter((t) => typeof t.id === "string" && t.id !== "")
-    .map((t) => {
-      const id = String(t.id);
-      const name = str(t.name) ?? id;
-      const icon = str(t.icon);
-      return {
-        ...omit(t, ["icon"]),
-        id,
-        name: name || id,
-        ...(icon !== undefined ? { icon } : {}),
-        indicators: t.indicators === true,
-        items: list(t.items)
-          .map((it) => normItem(it, id))
-          .filter((it): it is Item => it !== null),
-      };
-    });
+  const tabs: Tab[] = withIds(raw.tabs, "tabs").map((t) => {
+    const id = t.id;
+    const name = str(t.name) ?? id;
+    const icon = str(t.icon);
+    return {
+      ...omit(t, ["icon"]),
+      id,
+      name: name || id,
+      ...(icon !== undefined ? { icon } : {}),
+      indicators: t.indicators === true,
+      items: list(t.items)
+        .map((it) => normItem(it, id))
+        .filter((it): it is Item => it !== null),
+    };
+  });
   if (!tabs.length) throw new Error("No tabs configured");
   const w = raw.warnings;
   const warnings = yaml(w);
@@ -672,21 +671,18 @@ export function normalize(raw: Yaml): CardConfig {
           ...(evWindow !== undefined ? { window: evWindow } : {}),
         }
       : null,
-    rooms: list(raw.rooms)
-      .filter(isYaml)
-      .filter((r) => typeof r.id === "string" && r.id !== "")
-      .map((r) => {
-        const id = String(r.id);
-        return {
-          ...r,
-          id,
-          items: list(r.items)
-            .map((it) => (typeof it === "string" ? { entity: it } : it))
-            .filter(isYaml)
-            .map((it) => normItem({ ...it, at: it.room_at ?? it.at, _room: id }, `room:${id}`))
-            .filter((it): it is Item => it !== null),
-        };
-      }),
+    rooms: withIds(raw.rooms, "rooms").map((r) => {
+      const id = r.id;
+      return {
+        ...r,
+        id,
+        items: list(r.items)
+          .map((it) => (typeof it === "string" ? { entity: it } : it))
+          .filter(isYaml)
+          .map((it) => normItem({ ...it, at: it.room_at ?? it.at }, `room:${id}`, id))
+          .filter((it): it is Item => it !== null),
+      };
+    }),
     music: normMusic(raw.music),
   };
 }

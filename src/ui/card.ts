@@ -65,8 +65,7 @@ import type * as Rooms from "../model/rooms.ts";
 import type { CarOps } from "../model/car.ts";
 import type { CropBounds } from "../model/crop.ts";
 
-/** The element's tag. */
-export const CARD_TAG = "house-view-card";
+export { CARD_TAG } from "../core/log.ts";
 
 /**
  * A picture of the house with live, configurable layers on top. Everything it shows comes from

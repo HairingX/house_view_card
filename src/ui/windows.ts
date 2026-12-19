@@ -30,6 +30,7 @@ import {
   type Parts,
 } from "./windows/kit.ts";
 import { WINDOW_CSS } from "./windows/styles.ts";
+import { warn } from "../core/log.ts";
 
 export type { Badge, Ctx, Draw, Part, Parts } from "./windows/kit.ts";
 
@@ -86,7 +87,7 @@ function block(c: Ctx, host: HTMLElement, b0: unknown, name: string, w: Yaml): D
   const b = yaml(b0);
   const B = partOf(blocks, b.type);
   if (!B) {
-    console.warn(`house-view-card: window ${name}: unknown block ${text(b.type)}`);
+    warn(`windows.${name}: no block called ${text(b.type)}`);
     return null;
   }
   return wrap(c, host, b, (el) => {
@@ -192,7 +193,7 @@ export function openWindow(
   opts: WindowOptions = {},
 ): void {
   if (!w0) {
-    console.warn(`house-view-card: no window called ${name}`);
+    warn(`windows: no window called ${name}`);
     if (fallbackId) card._moreInfo(fallbackId);
     return;
   }
@@ -276,7 +277,7 @@ export function openWindow(
       const hero = yaml(x.hero);
       const H = partOf(heroes, hero.type);
       if (H) draws.push(wrap(c, into, hero, (el) => H(c, el, hero, x)));
-      else console.warn(`house-view-card: window ${name}: unknown hero ${text(hero.type)}`);
+      else warn(`windows.${name}: no hero called ${text(hero.type)}`);
     }
     for (const b of list(x.blocks)) draws.push(block(c, into, b, name, x));
   };

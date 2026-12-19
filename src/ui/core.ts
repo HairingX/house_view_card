@@ -20,6 +20,7 @@ import { watched } from "../model/watched.ts";
 import { HouseViewCard } from "./card.ts";
 import { paint } from "./lit.ts";
 import { MusicPage } from "./music/page.ts";
+import { warn } from "../core/log.ts";
 
 /** The colour of a light that does not give its own. */
 const WARM = [1, 0.73, 0.45];
@@ -120,8 +121,7 @@ const methods: Pick<
         ...(isYaml(fileUi) && isYaml(inlineUi) ? { ui: { ...fileUi, ...inlineUi } } : {}),
       };
       this._cfgIssues = unknownKeys(raw, HOUSE).map(issueText);
-      if (this._cfgIssues.length)
-        console.warn(`house-view-card: options not known\n${this._cfgIssues.join("\n")}`);
+      if (this._cfgIssues.length) warn(`options not known\n${this._cfgIssues.join("\n")}`);
       if (raw.page === "music") {
         const music = normMusic(raw.music);
         if (!music) throw new Error("page: music needs music: in the configuration");
@@ -139,7 +139,7 @@ const methods: Pick<
       const read = readManifest(json, man);
       const packIssues = unknownKeys(json, MANIFEST).map((i) => `${man}: ${issueText(i)}`);
       if (packIssues.length) {
-        console.warn(`house-view-card: options not known\n${packIssues.join("\n")}`);
+        warn(`options not known\n${packIssues.join("\n")}`);
         this._cfgIssues = [...this._cfgIssues, ...packIssues];
       }
       let { width, height } = read;

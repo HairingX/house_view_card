@@ -10,7 +10,7 @@ import { attr } from "../core/hass.ts";
 import { or, text, yaml } from "../core/values.ts";
 import { DEFAULT_ICONS } from "../config/icons.ts";
 import { brandName, brandUrl, picKind, plainLogo } from "../model/icons.ts";
-import { CARD_TAG, HouseViewCard } from "./card.ts";
+import { HouseViewCard } from "./card.ts";
 import {
   LAMP_ICONS,
   SHADES_ALL,
@@ -22,6 +22,7 @@ import {
 import { add, paint } from "./lit.ts";
 import { html, type TemplateResult } from "lit";
 import type { HaIcon, HaSvgIcon, PicEl, StateIcon } from "./types.ts";
+import { warn } from "../core/log.ts";
 
 function isLamp(name: unknown): name is keyof typeof LAMP_ICONS {
   return typeof name === "string" && Object.hasOwn(LAMP_ICONS, name);
@@ -140,9 +141,7 @@ const methods: Pick<
       hi.setAttribute("icon", this._ic("icon_missing"));
       hi.classList.add("icmiss");
       hi.title = `Icon not found: ${name}`;
-      console.warn(
-        `${CARD_TAG}: icon ${name} does not exist - check the name at pictogrammers.com/library/mdi`,
-      );
+      warn(`icons: no icon called ${name}; the names are at pictogrammers.com/library/mdi`);
     }
     if (again) {
       clearTimeout(this._icT);

@@ -263,6 +263,9 @@ describe("an icon Home Assistant does not know", () => {
     expect(missing.classList.contains("icmiss")).toBe(true);
     expect(fine.dataset.miss).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "house-view-card: icons: no icon called mdi:nothing-like-it; the names are at pictogrammers.com/library/mdi",
+    );
     // Checked again within the wait: not yet missing.
     const slow = add("mdi:slow");
     card._iconCheck();

@@ -8,6 +8,7 @@
 import { attr, attrNum, attrStr, type Hass, type HassEntity } from "../core/hass.ts";
 import { isYaml, list, nonEmpty, str, strings, type Yaml } from "../core/values.ts";
 import type { CoverItem, CoverRoomItem } from "../config/card.ts";
+import { warn } from "../core/log.ts";
 
 /** Home Assistant's states, by entity id. */
 export type States = Hass["states"];
@@ -121,8 +122,7 @@ export function roomScenes(r: Yaml, states: States | undefined): string[] {
     return (r.scenes as readonly unknown[]).filter(
       (id): id is string => typeof id === "string" && !!states[id],
     );
-  if (r.scenes)
-    console.warn(`house-view-card: ${String(r.id)}: scenes: is a list of scene entities`, r.scenes);
+  if (r.scenes) warn(`${String(r.id)}: scenes is a list of scene entities`, r.scenes);
   return [];
 }
 

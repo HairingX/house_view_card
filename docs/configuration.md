@@ -483,10 +483,10 @@ each. The window's address is `climate:<its first entity>[:<tab>]`.
   name: Main Room
   at: [0.52, 0.43]                     # optional: otherwise next to the room's curtains
   strip: Main Room Gateway             # removed from the start of scene names
-  scenes: [scene.main_room_gateway_main_room_default, scene.main_room_gateway_main_room_open, scene.main_room_gateway_main_room_close]   # in this order
+  scenes: [scene.living_room_curtains_default, scene.living_room_curtains_open, scene.living_room_curtains_close]   # in this order
   favorites:                           # big buttons at the top; the last one run is highlighted
-    - { scene: scene.main_room_gateway_main_room_open, name: Open, icon: shade-open }
-    - { scene: scene.main_room_gateway_main_room_privacy, name: Privacy, icon: shade-privacy }
+    - { scene: scene.living_room_curtains_open, name: Open, icon: shade-open }
+    - { scene: scene.living_room_curtains_privacy, name: Privacy, icon: shade-privacy }
     # or just a scene id, or { items: [...], name, icon } for a list of actions (same items as in controls)
 ```
 
@@ -904,7 +904,7 @@ rooms:
 "rooms": [{ "id": "living", "outline": [[0.56, 0.66], ...], "size": [880, 1779],
             "day": "rooms/living/day.jpg", "night": "rooms/living/night.jpg",
             "plan": [[...4], [...4]], "room": [[...4], [...4], [...4]], "floor": [[x, y], ...], "floor_z": -0.4,
-            "lights": [{ "entity": "light.kitchendininglight", "image": ["rooms/living/layers/kitchendininglight.jpg"], "at": [0.51, 0.5], "inside": true }] }]
+            "lights": [{ "entity": "light.dining_pendant", "image": ["rooms/living/layers/dining_pendant.jpg"], "at": [0.51, 0.5], "inside": true }] }]
 ```
 
 `tools/build_rooms.py` turns a set of rendered rooms into the manifest entries (floor polygon, tap outline at the top of the walls, lights with where their lamps are). Room floors were found by flood-filling each room between its walls, doors and windows in Blender.

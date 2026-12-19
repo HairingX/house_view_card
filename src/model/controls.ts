@@ -8,6 +8,7 @@
 import type { HassEntity } from "../core/hass.ts";
 import { domainOf } from "../core/hass.ts";
 import { isYaml, list, listOf, or, str, text, yaml, type Yaml } from "../core/values.ts";
+import { warn } from "../core/log.ts";
 
 /** Why a control cannot be shown: it has no actions, or it is a compass with no sides. */
 export type ControlProblem = "actions" | "targets";
@@ -156,7 +157,7 @@ export function* controlSteps(items: readonly unknown[]): Generator<Step, void, 
       continue;
     }
     if (!v) {
-      console.warn(`house-view-card: no do: for ${id}`);
+      warn(`controls: ${id} has no do:`);
       continue;
     }
     if (dom === "cover") {

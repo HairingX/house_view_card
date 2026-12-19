@@ -10,6 +10,7 @@ import { domainOf } from "../core/hass.ts";
 import type { Yaml } from "../core/values.ts";
 import { isYaml, list, nonEmpty, or, str, yaml } from "../core/values.ts";
 import type { Ev } from "../config/card.ts";
+import { warn } from "../core/log.ts";
 
 /** Home Assistant's states, by entity id. */
 export type States = Readonly<Record<string, HassEntity>>;
@@ -532,7 +533,7 @@ export function groups(more: unknown): Group[] {
   const out: Group[] = [];
   for (const x of more ? list(more) : []) {
     if (!isYaml(x)) {
-      console.warn("house-view-card: more: a group is { title, rows } or { title, phases }", x);
+      warn("ev.more: a group is { title, rows } or { title, phases }", x);
       continue;
     }
     const title = str(x.title) ?? "";

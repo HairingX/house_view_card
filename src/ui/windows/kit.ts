@@ -19,6 +19,7 @@ import {
 import type { HouseViewCard } from "../card.ts";
 import type { Shared } from "../ev/types.ts";
 import { paint } from "../lit.ts";
+import { warn } from "../../core/log.ts";
 
 /** What a part draws again on every update. */
 export type Draw = () => void;
@@ -233,7 +234,7 @@ export function kit(card: HouseViewCard): Ctx {
           entry.unsub = u;
         })
         .catch((e: unknown) => {
-          console.warn("house-view-card: template condition", e);
+          warn("windows: a template condition failed", e);
         });
     }
     return t.v;
@@ -247,7 +248,7 @@ export function kit(card: HouseViewCard): Ctx {
     unsupported: (type, q) => {
       if (warned.has(type)) return;
       warned.add(type);
-      console.warn(`house-view-card: the ${type} condition is not supported in windows`, q);
+      warn(`windows: the ${type} condition is not supported`, q);
     },
   });
   const done = (): void => {

@@ -34,6 +34,7 @@ import { HouseViewCard } from "./card.ts";
 import { HeatHistory } from "./heat.ts";
 import { paint } from "./lit.ts";
 import type { ControlFab, OpenPanel } from "./types.ts";
+import { warn } from "../core/log.ts";
 
 const EASE = "cubic-bezier(.2, .7, .2, 1)";
 /** The sun's rays, every 45 degrees. */
@@ -64,11 +65,11 @@ const methods: Pick<
       const hist = ctl.type === "history";
       const problem = controlProblem(ctl);
       if (problem === "actions") {
-        console.warn("house-view-card: control without actions", ctl);
+        warn("controls: a control has no actions", ctl);
         continue;
       }
       if (problem === "targets") {
-        console.warn("house-view-card: compass control without targets", ctl);
+        warn("controls: a compass control has no targets", ctl);
         continue;
       }
       const name = controlName(ctl);
@@ -361,7 +362,7 @@ const methods: Pick<
       for (const d of sides) {
         const vec = sideVector(d);
         if (!vec) {
-          console.warn(`house-view-card: unknown direction ${d}`);
+          warn(`controls: no direction called ${d}`);
           continue;
         }
         const [x, y] = ringPoint(ang(vec));

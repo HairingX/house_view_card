@@ -20,7 +20,7 @@ describe("a window that is not in the YAML", () => {
     const more = vi.spyOn(card, "_moreInfo").mockImplementation(() => undefined);
     await card._openWindow("nope", "light.lamp");
     expect(more).toHaveBeenCalledWith("light.lamp");
-    expect(warn).toHaveBeenCalledWith("house-view-card: no window called nope");
+    expect(warn).toHaveBeenCalledWith("house-view-card: windows: no window called nope");
     await card._openWindow("nope", undefined);
     expect(more).toHaveBeenCalledTimes(1);
     expect(card.shadowRoot?.querySelector(".sheet")).toBeNull();
@@ -83,8 +83,8 @@ describe("a window", () => {
         blocks: [{ type: "nada" }, { type: "list", entities: ["sensor.a"] }],
       },
     });
-    expect(warn).toHaveBeenCalledWith("house-view-card: window w: unknown hero nope");
-    expect(warn).toHaveBeenCalledWith("house-view-card: window w: unknown block nada");
+    expect(warn).toHaveBeenCalledWith("house-view-card: windows.w: no hero called nope");
+    expect(warn).toHaveBeenCalledWith("house-view-card: windows.w: no block called nada");
     expect(all(".wb").length).toBe(1);
   });
 
@@ -529,7 +529,10 @@ describe("what the parts of a window use", () => {
     );
     expect(c.holds([{ condition: "template", value_template: "{{ y }}" }], true)).toBe(false);
     await settle();
-    expect(warn).toHaveBeenCalledWith("house-view-card: template condition", expect.any(Error));
+    expect(warn).toHaveBeenCalledWith(
+      "house-view-card: windows: a template condition failed",
+      expect.any(Error),
+    );
     card._hass = fakeHass({});
     expect(c.holds([{ condition: "template", value_template: "{{ z }}" }], true)).toBe(false);
   });

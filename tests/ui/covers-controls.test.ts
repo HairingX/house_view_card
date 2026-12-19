@@ -118,13 +118,16 @@ describe("the controls in the card's corners", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { card: c } = await card([{ name: "Nothing" }, { name: "Lost", actions: [{ id: "a" }] }]);
     expect(c._ctls).toEqual([]);
-    expect(warn).toHaveBeenCalledWith("house-view-card: control without actions", {
+    expect(warn).toHaveBeenCalledWith("house-view-card: controls: a control has no actions", {
       name: "Nothing",
     });
-    expect(warn).toHaveBeenCalledWith("house-view-card: compass control without targets", {
-      name: "Lost",
-      actions: [{ id: "a" }],
-    });
+    expect(warn).toHaveBeenCalledWith(
+      "house-view-card: controls: a compass control has no targets",
+      {
+        name: "Lost",
+        actions: [{ id: "a" }],
+      },
+    );
   });
 
   it("stand in their corners, side by side, and only on their tab", async () => {
@@ -162,7 +165,7 @@ describe("a compass's panel", () => {
     expect(fab(c, 0).classList.contains("on")).toBe(true);
     expect(q(p, ".sun line")).not.toBeNull();
     expect([...p.querySelectorAll(".dir")].map((b) => b.textContent)).toEqual(["S", "W"]);
-    expect(warn).toHaveBeenCalledWith("house-view-card: unknown direction up");
+    expect(warn).toHaveBeenCalledWith("house-view-card: controls: no direction called up");
     expect(q(p, ".mh").classList.contains("sel")).toBe(true);
     expect(q(p, ".arc").getAttribute("d")).not.toBe("");
     expect(q(p, ".tgt").textContent).toBe("All 2 curtains");

@@ -281,7 +281,7 @@ describe("controlSteps", () => {
     expect([...controlSteps(["light.a", { entity: "light.b" }, null, 3, { entity: "" }])]).toEqual(
       [],
     );
-    expect(warn).toHaveBeenCalledWith("house-view-card: no do: for light.a");
+    expect(warn).toHaveBeenCalledWith("house-view-card: controls: light.a has no do:");
     expect(warn).toHaveBeenCalledTimes(2);
   });
 

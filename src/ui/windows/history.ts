@@ -22,6 +22,7 @@ import {
 } from "../../model/windows.ts";
 import { paint } from "../lit.ts";
 import { ent, pick, text, type Ctx, type Draw } from "./kit.ts";
+import { warn } from "../../core/log.ts";
 
 const finite = Number.isFinite;
 const PAL = ["#eef2f6", "#ff9f6b", "#5cc8ff", "#b39dfa", "#7ee0a8"];
@@ -113,7 +114,7 @@ export function history(c: Ctx, el: HTMLElement, b: Yaml): Draw | null {
       })
       .catch((e: unknown) => {
         if (g !== gen) return;
-        console.warn("house-view-card: history", e);
+        warn("history: the history could not be read", e);
         loaded = true;
         c.redraw();
       });

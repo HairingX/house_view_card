@@ -1,3 +1,4 @@
+import { warn } from "../core/log.ts";
 /**
  * The icons the card picks by itself, where the YAML gives none and the thing has none of its own
  * in Home Assistant, each by a name; `ui.icons` sets any of them.
@@ -108,20 +109,15 @@ export function isIconName(name: string): name is IconName {
 export function normIcons(value: unknown): IconMap {
   if (value === undefined || value === null) return {};
   if (typeof value !== "object" || Array.isArray(value)) {
-    console.warn(
-      "house-view-card: ui.icons is a map of names to icons (offline: mdi:wifi-off)",
-      value,
-    );
+    warn("ui.icons is a map of names to icons (offline: mdi:wifi-off)", value);
     return {};
   }
   const out: IconMap = {};
   for (const [name, icon] of Object.entries(value as Record<string, unknown>)) {
     if (!isIconName(name))
-      console.warn(
-        `house-view-card: ui.icons: no icon called ${name} - the names are in docs/configuration.md`,
-      );
+      warn(`ui.icons: no icon called ${name} - the names are in docs/configuration.md`);
     else if (typeof icon !== "string" || !icon.includes(":"))
-      console.warn(`house-view-card: ui.icons: ${name}: ${String(icon)} is no icon (mdi:...)`);
+      warn(`ui.icons: ${name}: ${String(icon)} is no icon (mdi:...)`);
     else out[name] = icon;
   }
   return out;

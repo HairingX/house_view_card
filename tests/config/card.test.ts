@@ -14,6 +14,17 @@ afterEach(() => {
 const at = [0.5, 0.5];
 
 describe("an item", () => {
+  it("belongs to a room only when the room's own list holds it", () => {
+    const item = { entity: "light.lamp", at, _room: "den" };
+    expect(normItem(item, "t")?._room).toBeUndefined();
+    const c = normalize({
+      tabs: [{ id: "t", items: [item] }],
+      rooms: [{ id: "hall", items: [item] }],
+    });
+    expect(c.tabs[0]?.items[0]?._room).toBeUndefined();
+    expect(c.rooms[0]?.items[0]?._room).toBe("hall");
+  });
+
   it("is an entity when it is a string, its type following from the domain", () => {
     expect(normItem("light.lamp", "t")).toBeNull();
     expect(normItem({ entity: "light.lamp", at }, "t")).toMatchObject({
@@ -203,6 +214,23 @@ describe("the configuration", () => {
     expect(() => normalize({ tabs: [{ name: "x" }, "x", { id: "" }] })).toThrow(
       "No tabs configured",
     );
+  });
+
+  it("names a tab or a room without an id, which it leaves out", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const c = normalize({
+      tabs: [{ id: "home" }, { name: "Garden" }],
+      rooms: [{ id: "den" }, { name: "Attic" }],
+    });
+    expect(c.tabs.map((t) => t.id)).toEqual(["home"]);
+    expect(c.rooms.map((r) => r.id)).toEqual(["den"]);
+    expect(warn).toHaveBeenCalledWith("house-view-card: tabs[1] has no id, so it is left out", {
+      name: "Garden",
+    });
+    expect(warn).toHaveBeenCalledWith("house-view-card: rooms[1] has no id, so it is left out", {
+      name: "Attic",
+    });
+    warn.mockRestore();
   });
 
   it("gives everything its defaults", () => {

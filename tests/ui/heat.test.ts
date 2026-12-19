@@ -380,8 +380,14 @@ describe("the heating history", () => {
     const { card } = await openHeat(() => {
       throw new Error("refused");
     });
-    expect(warn).toHaveBeenCalledWith("house-view-card heat: statistics", expect.any(Error));
-    expect(warn).toHaveBeenCalledWith("house-view-card heat: history", expect.any(Error));
+    expect(warn).toHaveBeenCalledWith(
+      "house-view-card: heat: the statistics could not be read",
+      expect.any(Error),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "house-view-card: heat: the history could not be read",
+      expect.any(Error),
+    );
     expect(rows(card)).toContain("Shed = –");
     document.body.replaceChildren();
     const m = await mount({ tabs: [TAB], rooms: ROOMS }, STATES);
@@ -510,7 +516,10 @@ describe("the heating history", () => {
     heat.open({ type: "history" });
     heat.close(true);
     await settle();
-    expect(warn).toHaveBeenCalledWith("house-view-card heat", expect.any(TypeError));
+    expect(warn).toHaveBeenCalledWith(
+      "house-view-card: heat: the history could not be read",
+      expect.any(TypeError),
+    );
     expect(m.card.shadowRoot?.querySelector(".hpanel")).toBeNull();
   });
 

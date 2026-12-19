@@ -190,28 +190,44 @@ describe("what a tap on a thing does", () => {
         ...tabOf([
           {
             type: "entity",
-            entity: "media_player.tv",
-            at: AT,
-            tap_action: { action: "media" },
-            _room: "den",
-          },
-          {
-            type: "entity",
             entity: "media_player.radio",
             at: [0.2, 0.2],
             tap_action: { action: "media" },
           },
         ]),
-        rooms: [{ id: "den", media: { player: "media_player.tv" } }, { id: "loft" }],
+        rooms: [
+          {
+            id: "den",
+            outline: [
+              [0, 0],
+              [1, 0],
+              [1, 1],
+            ],
+            media: { player: "media_player.tv" },
+            items: [
+              {
+                type: "entity",
+                entity: "media_player.tv",
+                at: AT,
+                tap_action: { action: "media" },
+              },
+            ],
+          },
+          { id: "loft" },
+        ],
       },
       { "media_player.tv": "playing", "media_player.radio": "idle" },
     );
     const sheet = vi.spyOn(m.card, "_mediaSheet").mockReturnValue();
-    const [tv, radio] = findAll(m.card, "button.ent");
-    if (!tv || !radio) throw new Error("no markers");
-    tap(tv);
+    const radio = find(m.card, "button.ent");
     tap(radio);
-    expect(sheet.mock.calls).toEqual([[{ player: "media_player.tv" }], [undefined]]);
+    const den = m.card._rooms?.find((r) => r.id === "den");
+    if (!den) throw new Error("no room den");
+    m.card._openRoom(den, true);
+    const tv = findAll(m.card, "button.ent").find((b) => b !== radio && b.isConnected);
+    if (!tv) throw new Error("no tv marker");
+    tap(tv);
+    expect(sheet.mock.calls).toEqual([[undefined], [{ player: "media_player.tv" }]]);
   });
 
   it("with tap more-info: Home Assistant's dialog", async () => {

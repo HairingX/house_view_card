@@ -13,6 +13,7 @@ import { HouseViewCard } from "./card.ts";
 import { SVGNS } from "./glyphs.ts";
 import { layerAt } from "./layers.ts";
 import type { Room } from "./types.ts";
+import { warn } from "../core/log.ts";
 
 /** The numbers of a crop, when the value is a list of numbers. */
 function cropOf(v: unknown): readonly number[] | undefined {
@@ -86,7 +87,7 @@ const methods: Methods & ThisType<HouseViewCard> = {
         const pk: RoomPack = packs.get(r.id) ?? {};
         const outline = outlineOf([r.outline, pk.outline].find(Boolean));
         if (!outline) {
-          console.warn(`house-view-card: room ${r.id} has no outline (house pack or outline:)`);
+          warn(`room ${r.id} has no outline (house pack or outline:)`);
           return null;
         }
         return { ...r, outline, crop: cropOf(r.crop) ?? pk.crop, pack: pk };

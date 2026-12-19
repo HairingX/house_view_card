@@ -253,7 +253,7 @@ describe("the page's life", () => {
     const cfg = page.cfg;
     const again = new MusicPage(host, { music: cfg, idle: idleUi({}) });
     expect(again.idleSec).toBe(300);
-    expect(() => again.$("#nothing")).toThrow("house-view-card music: no #nothing");
+    expect(() => again.$("#nothing")).toThrow("house-view-card: music: no #nothing");
     again.destroy();
   });
 

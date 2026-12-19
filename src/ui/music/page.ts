@@ -42,6 +42,7 @@ import {
 import { ScreenFit, keepPlace } from "../fit.ts";
 import { icon as ic, type MusicIcon } from "./icons.ts";
 import { MUSIC_STYLE } from "./styles.ts";
+import { CARD_TAG, warn } from "../../core/log.ts";
 
 export type { MusicMemory };
 
@@ -446,7 +447,7 @@ export class MusicPage {
   /** One of the page's fixed parts, by its id or a selector. */
   $(s: string): Drawn {
     const e = this.#root.getElementById(s) ?? this.el.querySelector<HTMLElement>(s);
-    if (!e) throw new Error(`house-view-card music: no ${s}`);
+    if (!e) throw new Error(`${CARD_TAG}: music: no ${s}`);
     return e;
   }
 
@@ -2303,7 +2304,7 @@ export class MusicPage {
           const retry = (): void => {
             void this._call(domain, service, data, what);
           };
-          console.warn(`house-view-card music: ${domain}.${service} failed`, data, e);
+          warn(`music: ${domain}.${service} failed`, data, e);
           this._snack(
             /unavailable|timed? ?out|timeout|connect|refused|unreachable/i.test(msg) || !msg
               ? `Couldn't reach ${name}. Check that it has power.`
@@ -3247,7 +3248,7 @@ export class MusicPage {
 
   async _ws(msg: HassMessage): Promise<unknown> {
     const c = this._h?.connection;
-    if (!c) throw new Error("house-view-card music: no connection to Home Assistant");
+    if (!c) throw new Error(`${CARD_TAG}: music: no connection to Home Assistant`);
     return c.sendMessagePromise(msg);
   }
 
@@ -3271,7 +3272,7 @@ export class MusicPage {
         this.render(true);
       }
     } catch (e) {
-      console.warn("house-view-card music: get_queue failed", e);
+      warn("music: the queue could not be read", e);
       if (this.q === q) {
         q.loading = false;
         q.error = true;
@@ -3312,7 +3313,7 @@ export class MusicPage {
       this.fav.at = Date.now();
       this.render();
     } catch (e) {
-      console.warn("house-view-card music: favorites", e);
+      warn("music: the favorites could not be read", e);
       this.fav.at = Date.now() - 540000;
     } finally {
       this.fav.busy = false;
@@ -3379,7 +3380,7 @@ export class MusicPage {
         at: Date.now(),
       };
     } catch (e) {
-      console.warn("house-view-card music: Spotify browse failed", person.spotify, top, e);
+      warn("music: Spotify could not be browsed", person.spotify, top, e);
       const why = isYaml(e) ? or(e.message, e.code) : e;
       this.spc[key] = {
         error: true,

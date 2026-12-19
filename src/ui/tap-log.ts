@@ -21,21 +21,21 @@ const KEEP = 200;
 /** A tap's effects are those within this many milliseconds of its finger lifting. */
 const WAIT = 800;
 
-/** What the card does, as the log names it, by the member that does it. */
-const EFFECTS = {
-  _svc: "service",
-  _moreInfo: "HA dialog",
-  _sheet: "window",
-  _closeSheet: "window closed",
-  _pickMode: "tab",
-  _openCPanel: "panel",
-  _closeCPanel: "panel closed",
-  _openHeat: "heating history",
-  _openRoom: "room",
-  _closeRoom: "room closed",
-  _camMax: "camera",
-  _openMotion: "motion window",
-} as const;
+/** What the card does, as the log names it: the house's member, or a member of one of its parts. */
+const EFFECTS: readonly (readonly [(card: HouseView) => object, string, string])[] = [
+  [(c) => c, "_svc", "service"],
+  [(c) => c, "_moreInfo", "HA dialog"],
+  [(c) => c, "_sheet", "window"],
+  [(c) => c, "_closeSheet", "window closed"],
+  [(c) => c, "_pickMode", "tab"],
+  [(c) => c, "_openCPanel", "panel"],
+  [(c) => c, "_closeCPanel", "panel closed"],
+  [(c) => c, "_openHeat", "heating history"],
+  [(c) => c, "_openRoom", "room"],
+  [(c) => c, "_closeRoom", "room closed"],
+  [(c) => c.cameras, "max", "camera"],
+  [(c) => c, "_openMotion", "motion window"],
+];
 
 const STYLE = `
 .dgb { position: absolute; right: 12px; bottom: 12px; z-index: 40; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ffffff2e; background: #0b0f15cc;
@@ -148,17 +148,18 @@ export class TapLog {
       st.textContent = STYLE;
       root.appendChild(st);
     }
-    // What the card does, noted on the tap it answers. The card calls these through itself, so
-    // they are wrapped on the element where it finds them.
-    for (const [m, what] of Object.entries(EFFECTS)) {
-      const f: unknown = Reflect.get(card, m);
+    // What the card does, noted on the tap it answers. The card calls these through itself or its
+    // parts, so they are wrapped where it finds them.
+    for (const [of, m, what] of EFFECTS) {
+      const owner = of(card);
+      const f: unknown = Reflect.get(owner, m);
       if (typeof f !== "function") continue;
-      Reflect.set(card, m, (...a: unknown[]) => {
+      Reflect.set(owner, m, (...a: unknown[]) => {
         // Only the outermost: opening a window closes the one before.
         if (!this.depth) this.effect(what, TapLog.detail(m, a));
         this.depth += 1;
         try {
-          const r: unknown = Reflect.apply(f, card, a);
+          const r: unknown = Reflect.apply(f, owner, a);
           return r;
         } finally {
           this.depth--;

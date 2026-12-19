@@ -84,7 +84,7 @@ describe("a house put back on the page", () => {
       },
       { "camera.door": "idle" },
     );
-    const view = vi.spyOn(card, "_camView").mockResolvedValue(undefined);
+    const view = vi.spyOn(card.cameras, "view").mockResolvedValue(undefined);
     away(host);
     expect(view).toHaveBeenCalledTimes(1);
   });

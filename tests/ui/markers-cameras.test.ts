@@ -101,30 +101,30 @@ describe("a camera's tile", () => {
   it("is not drawn without a place", async () => {
     pictures(null);
     const m = await mount(tabOf([DOOR]), STATES);
-    const c = m.card._camTiles[0]?.c;
+    const c = m.card.cameras.tiles[0]?.c;
     if (!c) throw new Error("no camera");
     const own = vi.fn();
     const unplaced = { ...c, tile: {} };
     Reflect.deleteProperty(unplaced, "at");
-    m.card._buildCam(unplaced, <E extends Element>(el: E) => {
+    m.card.cameras.build(unplaced, <E extends Element>(el: E) => {
       own(el);
       return el as E & MarkerEl;
     });
     expect(own).not.toHaveBeenCalled();
-    expect(m.card._camTiles).toHaveLength(1);
+    expect(m.card.cameras.tiles).toHaveLength(1);
   });
 
   it("shows a snapshot, fetched again every two seconds, outside Home Assistant", async () => {
     pictures(null);
     const m = await mount(tabOf([DOOR, { ...DOOR, entity: "camera.yard" }]), STATES);
     vi.useFakeTimers({ now: 1000 });
-    m.card._startCams();
+    m.card.cameras.start();
     const [door, yard] = findAll(m.card, ".cam .v img");
     expect(door?.getAttribute("src")).toBe("/api/camera_proxy/camera.door?token=a&t=1000");
     expect(yard?.getAttribute("src")).toBe("/local/yard.jpg?t=1000");
     vi.advanceTimersByTime(2000);
     expect(door?.getAttribute("src")).toBe("/api/camera_proxy/camera.door?token=a&t=3000");
-    m.card._stopCams();
+    m.card.cameras.stop();
     vi.advanceTimersByTime(2000);
     expect(door?.getAttribute("src")).toBe("/api/camera_proxy/camera.door?token=a&t=3000");
     expect(findAll(m.card, ".cam .v img")).toHaveLength(0);
@@ -133,7 +133,7 @@ describe("a camera's tile", () => {
   it("shows no snapshot of a camera without a picture", async () => {
     pictures(null);
     const m = await mount(tabOf([DOOR]), { "camera.door": "idle" });
-    m.card._startCams();
+    m.card.cameras.start();
     expect(find(m.card, ".cam .v img").getAttribute("src")).toBeNull();
   });
 
@@ -141,7 +141,7 @@ describe("a camera's tile", () => {
     pictures(null);
     const h = helpers();
     const m = await mount(tabOf([{ ...DOOR, tile: { aspect: "4:3" } }]), STATES);
-    m.card._startCams();
+    m.card.cameras.start();
     await settle();
     expect(h.configs).toContainEqual({
       type: "picture-entity",
@@ -154,10 +154,10 @@ describe("a camera's tile", () => {
       hold_action: { action: "none" },
     });
     expect(h.els.at(-1)?.hass).toBe(m.card._hass);
-    expect(m.card._camViews).toContain(h.els.at(-1));
+    expect(m.card.cameras.views).toContain(h.els.at(-1));
     const v = find(m.card, ".cam .v");
     m.card._hass = undefined;
-    await m.card._camView("camera.door", v, null);
+    await m.card.cameras.view("camera.door", v, null);
     expect(h.configs.at(-1)).not.toHaveProperty("aspect_ratio");
     expect(h.els.at(-1)?.hass).toBeUndefined();
   });
@@ -165,18 +165,18 @@ describe("a camera's tile", () => {
   it("shows nothing of a camera that is down, and starts it when it is back", async () => {
     pictures(null);
     const m = await mount(tabOf([DOOR]), { ...STATES, "camera.door": "unavailable" });
-    m.card._startCams();
+    m.card.cameras.start();
     const t = find(m.card, ".cam");
     expect(t.dataset.down).toBe("true");
     expect(t.querySelector(".v img")).toBeNull();
     m.set({ "camera.door": STATES["camera.door"] ?? "" });
-    m.card._renderCams();
+    m.card.cameras.render();
     expect(t.classList.contains("unavailable")).toBe(false);
     expect(t.querySelector(".v img")).not.toBeNull();
-    m.card._renderCams();
+    m.card.cameras.render();
     expect(t.dataset.down).toBe("false");
     m.set({ "camera.door": "unknown" });
-    m.card._renderCams();
+    m.card.cameras.render();
     expect(t.classList.contains("unavailable")).toBe(true);
     expect(t.querySelector(".v")?.textContent).toBe("");
   });
@@ -192,8 +192,8 @@ describe("a camera's tile", () => {
       },
       STATES,
     );
-    m.card._startCams();
-    m.card._renderCams();
+    m.card.cameras.start();
+    m.card.cameras.render();
     const t = find(m.card, ".cam");
     expect(t.dataset.down).toBeUndefined();
     expect(t.querySelector(".v img")).toBeNull();
@@ -248,13 +248,13 @@ describe("a camera tapped", () => {
     pictures([4, 3]);
     tap(find(m.card, ".cam"));
     expect(find(m.card, ".camfull .v img").getAttribute("src")).toMatch(/^\/local\/yard\.jpg/);
-    expect(m.card._camFullR).toBeCloseTo(16 / 9);
+    expect(m.card.cameras.fullFormat).toBeCloseTo(16 / 9);
     await settle();
-    expect(m.card._camFullR).toBeCloseTo(4 / 3);
+    expect(m.card.cameras.fullFormat).toBeCloseTo(4 / 3);
     // the format learnt is used the next time
-    m.card._camClose();
+    m.card.cameras.close();
     tap(find(m.card, ".cam"));
-    expect(m.card._camFullR).toBeCloseTo(4 / 3);
+    expect(m.card.cameras.fullFormat).toBeCloseTo(4 / 3);
   });
 
   it("keeps a format the YAML fixes, and the full camera's when it is closed before", async () => {
@@ -265,15 +265,15 @@ describe("a camera tapped", () => {
     );
     tap(find(fixed.card, ".cam"));
     await settle();
-    expect(fixed.card._camFullR).toBe(2);
+    expect(fixed.card.cameras.fullFormat).toBe(2);
     document.body.replaceChildren();
     pictures(null);
     const closed = await mount(tabOf([{ ...DOOR, full: "camera.yard" }]), STATES);
     pictures([4, 3]);
     tap(find(closed.card, ".cam"));
-    closed.card._camClose();
+    closed.card.cameras.close();
     await settle();
-    expect(closed.card._camFullR).toBeCloseTo(16 / 9);
+    expect(closed.card.cameras.fullFormat).toBeCloseTo(16 / 9);
   });
 
   it("shows the camera itself when the full one is not in Home Assistant", async () => {
@@ -287,7 +287,7 @@ describe("a camera tapped", () => {
     pictures(null);
     const m = await mount(tabOf([DOOR]), STATES);
     const rect = vi.spyOn(m.card._ui, "getBoundingClientRect");
-    m.card._fitCamFull();
+    m.card.cameras.fitFull();
     expect(rect).not.toHaveBeenCalled();
   });
 });
@@ -305,7 +305,7 @@ describe("a camera's format", () => {
     expect(layout).toHaveBeenCalled();
     expect(h.configs.at(-1)).toMatchObject({ aspect_ratio: "1333:1000" });
     expect(asked).toHaveLength(1);
-    m.card._learnAspects();
+    m.card.cameras.learnAspects();
     expect(asked).toHaveLength(1);
   });
 
@@ -328,16 +328,16 @@ describe("a camera's format", () => {
       STATES,
     );
     asked.length = 0;
-    m.card._learnAspects();
+    m.card.cameras.learnAspects();
     expect(asked).toEqual([]);
     m.card._mode = "cams";
     const room = { id: "den" };
     Object.assign(m.card, { _roomOpen: room });
-    m.card._learnAspects();
+    m.card.cameras.learnAspects();
     expect(asked).toEqual([]);
     Object.assign(m.card, { _roomOpen: null });
-    m.card._learnAspects();
-    m.card._learnAspects();
+    m.card.cameras.learnAspects();
+    m.card.cameras.learnAspects();
     expect(asked).toHaveLength(1);
   });
 
@@ -357,26 +357,26 @@ describe("a camera's format", () => {
   it("is not changed by a snapshot without a size, and a failed one is not asked again for ten minutes", async () => {
     const asked = pictures([0, 0]);
     const m = await mount(tabOf([]), STATES);
-    expect(await m.card._camRatio("camera.door")).toBeNull();
+    expect(await m.card.cameras.ratio("camera.door")).toBeNull();
     pictures(null);
-    expect(await m.card._camRatio("camera.yard")).toBeNull();
+    expect(await m.card.cameras.ratio("camera.yard")).toBeNull();
     const n = asked.length;
-    expect(await m.card._camRatio("camera.yard")).toBeNull();
+    expect(await m.card.cameras.ratio("camera.yard")).toBeNull();
     expect(asked).toHaveLength(n);
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 600001 });
     const again = pictures([2, 1]);
-    expect(await m.card._camRatio("camera.yard")).toBe(2);
+    expect(await m.card.cameras.ratio("camera.yard")).toBe(2);
     expect(again).toHaveLength(1);
-    expect(await m.card._camRatio("camera.yard")).toBe(2);
+    expect(await m.card.cameras.ratio("camera.yard")).toBe(2);
     expect(again).toHaveLength(1);
-    expect(await m.card._camRatio("camera.off")).toBeNull();
+    expect(await m.card.cameras.ratio("camera.off")).toBeNull();
   });
 
   it("is asked for once while a snapshot is on its way", async () => {
     const asked = pictures([4, 3]);
     const m = await mount(tabOf([]), STATES);
-    const a = m.card._camRatio("camera.door");
-    const b = m.card._camRatio("camera.door");
+    const a = m.card.cameras.ratio("camera.door");
+    const b = m.card.cameras.ratio("camera.door");
     expect(b).toBe(a);
     expect(await a).toBeCloseTo(4 / 3);
     expect(asked).toHaveLength(1);
@@ -385,6 +385,6 @@ describe("a camera's format", () => {
 
 it("closes nothing before the card is built", () => {
   const card = new HouseView();
-  card._camClose();
-  expect(card._camFull).toBeNull();
+  card.cameras.close();
+  expect(card.cameras.full).toBeNull();
 });

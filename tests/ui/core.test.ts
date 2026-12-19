@@ -810,7 +810,7 @@ describe("drawing the house", () => {
     const { card, set } = await mount({ tabs: ONE });
     const live = Object.assign(document.createElement("div"), { hass: fakeHass() });
     const still = document.createElement("div");
-    card._camViews = [live, still];
+    card.cameras.views = [live, still];
     card._ids = ["sensor.x"];
     set({ "sensor.x": "1" });
     expect(live.hass).toBe(card._hass);

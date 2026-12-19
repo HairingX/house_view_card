@@ -35,9 +35,8 @@ describe("a camera's format", () => {
   it("is answered from what is known when no snapshot is on its way", async () => {
     const asked = pictures([4, 3]);
     const m = await mount(tabOf([]), STATES);
-    expect(await m.card._camRatio("camera.door")).toBeCloseTo(4 / 3);
-    m.card._camRq?.clear();
-    expect(await m.card._camRatio("camera.door")).toBeCloseTo(4 / 3);
+    expect(await m.card.cameras.ratio("camera.door")).toBeCloseTo(4 / 3);
+    expect(await m.card.cameras.ratio("camera.door")).toBeCloseTo(4 / 3);
     expect(asked).toHaveLength(1);
   });
 
@@ -55,11 +54,11 @@ describe("a camera's tile without its picture area", () => {
   it("is still marked down when its camera goes down", async () => {
     pictures([4, 3]);
     const m = await mount(tabOf([DOOR]), STATES);
-    m.card._startCams();
+    m.card.cameras.start();
     const t = find(m.card, ".cam");
     t.querySelector(".v")?.remove();
     m.set({ "camera.door": "unavailable" });
-    m.card._renderCams();
+    m.card.cameras.render();
     expect(t.dataset.down).toBe("true");
     expect(t.classList.contains("unavailable")).toBe(true);
   });
@@ -68,7 +67,7 @@ describe("a camera's tile without its picture area", () => {
     pictures([4, 3]);
     const m = await mount(tabOf([DOOR]), STATES);
     find(m.card, ".cam").querySelector(".v")?.remove();
-    m.card._stopCams();
-    expect(m.card._camFull).toBeNull();
+    m.card.cameras.stop();
+    expect(m.card.cameras.full).toBeNull();
   });
 });

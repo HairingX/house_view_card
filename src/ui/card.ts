@@ -13,10 +13,10 @@
 import { ReactiveElement, type ReactiveController } from "lit";
 import type { Hass, HassEntity } from "../core/hass.ts";
 import { Listener } from "./controllers.ts";
+import { Cameras } from "./cameras.ts";
 import type { Point, Yaml } from "../core/values.ts";
 import type {
   ApplianceItem,
-  CameraItem,
   CardConfig,
   ClimateItem,
   CoverItem,
@@ -33,7 +33,6 @@ import type { ActionConfig } from "../config/actions.ts";
 import type { LoadedHouse } from "./load.ts";
 import type {
   AppMarker,
-  CamTile,
   ClimateMarker,
   ControlFab,
   CoverMarker,
@@ -459,27 +458,8 @@ export class HouseView extends ReactiveElement {
   declare _warnSheet: () => void;
 
   // ---------- cameras (cameras.ts) ----------
-  _camTiles: CamTile[] = [];
-  _camViews: (HTMLElement & { hass?: Hass })[] = [];
-  _camTimers: ReturnType<typeof setInterval>[] = [];
-  _camR: Map<string, number> | undefined;
-  _camRq: Map<string, Promise<number | null>> | undefined;
-  _camFail: Map<string, number> | undefined;
-  _camFull: HTMLElement | null = null;
-  _camFullR: number | undefined;
-  declare _buildCam: (c: CameraItem, own: Own) => void;
-  declare _camView: (id: string, host: HTMLElement, ratio?: number | null) => Promise<void>;
-  declare _fixedAspect: (v: unknown) => number | null;
-  declare _camAspect: (c: CameraItem) => number;
-  declare _camRatio: (id: string) => Promise<number | null>;
-  declare _learnAspects: () => void;
-  declare _camDown: (id: string) => boolean;
-  declare _startCams: () => void;
-  declare _renderCams: () => void;
-  declare _stopCams: () => void;
-  declare _camMax: (c: CameraItem) => void;
-  declare _fitCamFull: () => void;
-  declare _camClose: () => void;
+  /** The house's cameras. */
+  readonly cameras = new Cameras(this);
 
   // ---------- the charger and the cars (ev/*.ts) ----------
   _evs: EvMarker[] = [];

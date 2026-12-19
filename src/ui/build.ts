@@ -39,7 +39,7 @@ function buildItem(card: HouseView, it: Item, own: Own, room: boolean): void {
       card._buildMot(it, own);
       break;
     case "camera":
-      if (!room) card._buildCam(it, own);
+      if (!room) card.cameras.build(it, own);
       break;
     case "entity":
       card._buildEntity(it, own);
@@ -200,7 +200,7 @@ const methods: Pick<
     this._coverEls = [];
     this._roomItems = [];
     this._motEls = [];
-    this._camTiles = [];
+    this.cameras.tiles = [];
     this._ents = [];
     this._wastes = [];
     this._apps = [];
@@ -277,10 +277,10 @@ const methods: Pick<
       new Pause(
         this,
         () => {
-          this._stopCams();
+          this.cameras.stop();
         },
         () => {
-          if (this._tabHas("camera")) this._startCams();
+          if (this._tabHas("camera")) this.cameras.start();
         },
       ),
       new Pause(
@@ -608,7 +608,7 @@ const methods: Pick<
       }
     }
     this._applyCrop(cw, ch);
-    this._fitCamFull();
+    this.cameras.fitFull();
     if (this._cpanel && !this._cpanel.heat)
       requestAnimationFrame(() => {
         this._panFor();
@@ -727,7 +727,7 @@ const methods: Pick<
       const at = point(t.at) ?? it.at;
       if (!at) return [];
       const tw = (num(t.width) ?? 17) / 100;
-      const th = (tw * m.width) / (this._camAspect(it) * m.height);
+      const th = (tw * m.width) / (this.cameras.aspect(it) * m.height);
       return [
         [at[0] - tw / 2, at[1] - th / 2],
         [at[0] + tw / 2, at[1] + th / 2],
@@ -770,8 +770,8 @@ const methods: Pick<
     const prev = this._mode;
     this._mode = k;
     if (k !== prev) {
-      if (this._tabHas("camera", k)) this._startCams();
-      else if (prev && this._tabHas("camera", prev)) this._stopCams();
+      if (this._tabHas("camera", k)) this.cameras.start();
+      else if (prev && this._tabHas("camera", prev)) this.cameras.stop();
     }
     this._card.dataset.mode = k;
     this._stage.dataset.tab = k;
@@ -790,7 +790,7 @@ const methods: Pick<
     clearTimeout(this._idle);
     const u = this._config.ui.idle;
     const home = u.tab ?? this._config.tabs[0]?.id;
-    const sec = this._camFull ? u.camera_seconds : u.seconds;
+    const sec = this.cameras.full ? u.camera_seconds : u.seconds;
     if (home !== undefined && sec > 0 && (this._mode !== home || this._roomOpen))
       this._idle = setTimeout(() => {
         this._setMode(home);

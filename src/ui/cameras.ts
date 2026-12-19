@@ -10,7 +10,9 @@ import type { Hass } from "../core/hass.ts";
 import { attrStr } from "../core/hass.ts";
 import { nonEmpty, point, str, yaml, type Yaml } from "../core/values.ts";
 import { fixedAspect } from "../model/cameras.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
+import type { CameraItem } from "../config/card.ts";
+import type { CamTile, Own } from "./types.ts";
 import { paint } from "./lit.ts";
 import { SVGNS } from "./glyphs.ts";
 
@@ -36,24 +38,32 @@ function fresh(p: string): string {
   return `${p}${p.includes("?") ? "&" : "?"}t=${String(Date.now())}`;
 }
 
-const methods: Pick<
-  HouseView,
-  | "_buildCam"
-  | "_camView"
-  | "_fixedAspect"
-  | "_camAspect"
-  | "_camRatio"
-  | "_learnAspects"
-  | "_camDown"
-  | "_startCams"
-  | "_renderCams"
-  | "_stopCams"
-  | "_camMax"
-  | "_fitCamFull"
-  | "_camClose"
-> &
-  ThisType<HouseView> = {
-  _buildCam(c, own) {
+/**
+ * The house's cameras: their tiles, the pictures playing in them while their tab is open, and the
+ * one shown large.
+ */
+export class Cameras {
+  readonly #house: HouseView;
+  /** Every camera's tile, as built. */
+  tiles: CamTile[] = [];
+  /** Home Assistant's picture cards playing, given its state as it changes. */
+  views: (HTMLElement & { hass?: Hass })[] = [];
+  #timers: ReturnType<typeof setInterval>[] = [];
+  /** Each camera's format, width over height, once a snapshot told it. */
+  readonly #known = new Map<string, number>();
+  readonly #asked = new Map<string, Promise<number | null>>();
+  readonly #failed = new Map<string, number>();
+  /** The picture shown large, if any. */
+  full: HTMLElement | null = null;
+  #fullR: number | undefined;
+
+  constructor(house: HouseView) {
+    this.#house = house;
+  }
+
+  /** Builds a camera's tile, and the line to its dot when the tile has a place of its own. */
+  build(c: CameraItem, own: Own): void {
+    const h = this.#house;
     const tile = yaml(c.tile);
     const tileOwn = point(tile.at);
     const tileAt = tileOwn ?? c.at;
@@ -70,34 +80,36 @@ const methods: Pick<
       );
       const dot = own(document.createElement("div"));
       dot.className += " camdot";
-      this._at(dot, dotAt);
-      this._world.append(lines, dot);
+      h._at(dot, dotAt);
+      h._world.append(lines, dot);
     }
     const t = own(document.createElement("div"));
     t.className += " cam";
     // the line to its dot is drawn where the plan has them, so a tile with a dot keeps its place
-    this._at(t, tileAt, tileOwn ? undefined : c.compact_at);
+    h._at(t, tileAt, tileOwn ? undefined : c.compact_at);
     const tw = tile.width;
     if ((typeof tw === "number" || typeof tw === "string") && tw) t.style.width = `${String(tw)}%`;
-    t.style.aspectRatio = String(this._camAspect(c));
+    t.style.aspectRatio = String(this.aspect(c));
     paint(
       t,
       html`<div class="v"></div><div class="off">${OFF}Unavailable</div>${c.show_name === false ? nothing : html`<span class="n">${nonEmpty(c.name) ?? c.entity}</span>`}`,
     );
-    this._hold(
+    h._hold(
       t,
       () => {
-        if (!this._camDown(c.entity)) this._camMax(c);
+        if (!this.down(c.entity)) this.max(c);
       },
       () => {
-        this._moreInfo(c.entity);
+        h._moreInfo(c.entity);
       },
     );
-    this._world.appendChild(t);
-    this._camTiles.push({ c, t });
-  },
+    h._world.appendChild(t);
+    this.tiles.push({ c, t });
+  }
 
-  async _camView(id, host, ratio) {
+  /** Plays a camera's picture in an element: Home Assistant's own card, else snapshots. */
+  async view(id: string, host: HTMLElement, ratio?: number | null): Promise<void> {
+    const hass = (): Hass | undefined => this.#house._hass;
     host.textContent = "";
     const helpers = window.loadCardHelpers ? await window.loadCardHelpers() : null;
     if (helpers) {
@@ -112,41 +124,38 @@ const methods: Pick<
         tap_action: { action: "none" },
         hold_action: { action: "none" },
       });
-      if (this._hass) el.hass = this._hass;
+      const h = hass();
+      if (h) el.hass = h;
       host.appendChild(el);
-      this._camViews.push(el);
+      this.views.push(el);
       return;
     }
     // Outside Home Assistant: a snapshot, fetched again and again.
     const img = document.createElement("img");
     host.appendChild(img);
     const tick = (): void => {
-      const p = attrStr(this._hass?.states[id], "entity_picture");
+      const p = attrStr(hass()?.states[id], "entity_picture");
       if (p) img.src = fresh(p);
     };
     tick();
-    this._camTimers.push(setInterval(tick, 2000));
-  },
+    this.#timers.push(setInterval(tick, 2000));
+  }
 
-  _fixedAspect(v) {
-    return fixedAspect(v);
-  },
+  /** A camera's format: the YAML's, else what a snapshot told, else 16:9. */
+  aspect(c: CameraItem): number {
+    return fixedAspect(yaml(c.tile).aspect) ?? this.#known.get(c.entity) ?? 16 / 9;
+  }
 
-  _camAspect(c) {
-    return this._fixedAspect(yaml(c.tile).aspect) ?? this._camR?.get(c.entity) ?? 16 / 9;
-  },
-
-  _camRatio(id) {
-    const known = (this._camR ??= new Map<string, number>());
-    const asked = (this._camRq ??= new Map<string, Promise<number | null>>());
-    const failed = (this._camFail ??= new Map<string, number>());
+  /** Learns a camera's format from a snapshot; null when there is none to learn it from. */
+  ratio(id: string): Promise<number | null> {
+    const known = this.#known;
+    const asked = this.#asked;
+    const failed = this.#failed;
     const pending = asked.get(id);
     if (pending) return pending;
-    const r0 = known.get(id);
-    if (r0) return Promise.resolve(r0);
     // A snapshot that failed is not asked for again for ten minutes.
     if (Date.now() - (failed.get(id) ?? 0) < 600000) return Promise.resolve(null);
-    const p = attrStr(this._hass?.states[id], "entity_picture");
+    const p = attrStr(this.#house._hass?.states[id], "entity_picture");
     if (!p) return Promise.resolve(null);
     const q = new Promise<number | null>((res) => {
       const im = new Image();
@@ -164,77 +173,82 @@ const methods: Pick<
     });
     asked.set(id, q);
     return q;
-  },
+  }
 
-  // Only while its tab is open: a snapshot can make a camera start its stream.
-  _learnAspects() {
-    for (const { c, t } of this._camTiles) {
-      if (c.tab !== this._mode || this._roomOpen) continue;
+  /** Learns the formats of the open tab's cameras; only then, as a snapshot can start a stream. */
+  learnAspects(): void {
+    const h = this.#house;
+    for (const { c, t } of this.tiles) {
+      if (c.tab !== h._mode || h._roomOpen) continue;
       if (
-        this._fixedAspect(yaml(c.tile).aspect) ||
-        this._camR?.get(c.entity) ||
-        this._camRq?.get(c.entity) ||
-        this._camDown(c.entity)
+        fixedAspect(yaml(c.tile).aspect) ||
+        this.#known.get(c.entity) ||
+        this.#asked.get(c.entity) ||
+        this.down(c.entity)
       )
         continue;
-      void this._camRatio(c.entity).then((r) => {
+      void this.ratio(c.entity).then((r) => {
         if (!r) return;
         t.style.aspectRatio = String(r);
-        this._setupCrop();
-        this._cropKey = undefined;
-        if (built(this._card)) this._layout();
+        h._setupCrop();
+        h._cropKey = undefined;
+        if (built(h._card)) h._layout();
         // A picture already playing started in the format guessed before.
         const v = t.querySelector<HTMLElement>(".v");
-        if (c.tab === this._mode && t.dataset.down === "false" && v)
-          void this._camView(c.entity, v, r);
+        if (c.tab === h._mode && t.dataset.down === "false" && v) void this.view(c.entity, v, r);
       });
     }
-  },
+  }
 
-  _camDown(id) {
-    const st = this._hass?.states[id];
+  /** Whether a camera is down: gone, unavailable or unknown. */
+  down(id: string): boolean {
+    const st = this.#house._hass?.states[id];
     return !st || st.state === "unavailable" || st.state === "unknown";
-  },
+  }
 
-  _startCams() {
-    this._stopCams();
-    for (const { c, t } of this._camTiles)
-      if (c.tab === this._mode) {
-        t.dataset.down = String(this._camDown(c.entity));
+  /** Plays the open tab's cameras. */
+  start(): void {
+    this.stop();
+    for (const { c, t } of this.tiles)
+      if (c.tab === this.#house._mode) {
+        t.dataset.down = String(this.down(c.entity));
         const v = t.querySelector<HTMLElement>(".v");
-        if (t.dataset.down === "false" && v) void this._camView(c.entity, v, this._camAspect(c));
+        if (t.dataset.down === "false" && v) void this.view(c.entity, v, this.aspect(c));
       }
-  },
+  }
 
-  _renderCams() {
-    this._learnAspects();
-    for (const { c, t } of this._camTiles) {
-      const down = this._camDown(c.entity);
+  /** Follows Home Assistant: a camera that goes down stops, one that comes back plays. */
+  render(): void {
+    this.learnAspects();
+    for (const { c, t } of this.tiles) {
+      const down = this.down(c.entity);
       t.classList.toggle("unavailable", down);
-      if (c.tab === this._mode && String(down) !== t.dataset.down) {
+      if (c.tab === this.#house._mode && String(down) !== t.dataset.down) {
         t.dataset.down = String(down);
         const v = t.querySelector<HTMLElement>(".v");
         if (!v) continue;
         if (down) v.textContent = "";
-        else void this._camView(c.entity, v, this._camAspect(c));
+        else void this.view(c.entity, v, this.aspect(c));
       }
     }
-  },
+  }
 
-  // Taking the pictures away ends their streams.
-  _stopCams() {
-    for (const iv of this._camTimers) clearInterval(iv);
-    this._camTimers = [];
-    this._camViews = [];
-    for (const { t } of this._camTiles) {
+  /** Stops every picture; taking them away ends their streams. */
+  stop(): void {
+    for (const iv of this.#timers) clearInterval(iv);
+    this.#timers = [];
+    this.views = [];
+    for (const { t } of this.tiles) {
       const v = t.querySelector(".v");
       if (v) v.textContent = "";
     }
-    this._camClose();
-  },
+    this.close();
+  }
 
-  _camMax(c) {
-    this._camClose();
+  /** Shows a camera large: its `full:` camera when there is one, else itself. */
+  max(c: CameraItem): void {
+    const h = this.#house;
+    this.close();
     const f = document.createElement("div");
     f.className = "camfull";
     const v = document.createElement("div");
@@ -244,58 +258,61 @@ const methods: Pick<
       html`${v}<span class="n">${nonEmpty(c.name) ?? c.entity}</span><button class="x" type="button" aria-label="Close">×</button>`,
     );
     f.addEventListener("click", () => {
-      this._camClose();
+      this.close();
     });
     const fullId = str(c.full);
-    const full = fullId && this._hass?.states[fullId] ? fullId : c.entity;
-    const aspect = this._fixedAspect(yaml(c.tile).aspect);
+    const full = fullId && h._hass?.states[fullId] ? fullId : c.entity;
+    const aspect = fixedAspect(yaml(c.tile).aspect);
     const r =
-      full === c.entity
-        ? this._camAspect(c)
-        : (aspect ?? this._camR?.get(full) ?? this._camAspect(c));
-    void this._camView(full, v, r);
-    this._ui.appendChild(f);
-    this._camFull = f;
-    this._camFullR = r;
-    this._fitCamFull();
-    if (full !== c.entity && !this._camR?.get(full))
-      void this._camRatio(full).then((x) => {
-        if (x && this._camFull === f && !this._fixedAspect(yaml(c.tile).aspect)) {
-          this._camFullR = x;
-          this._fitCamFull();
+      full === c.entity ? this.aspect(c) : (aspect ?? this.#known.get(full) ?? this.aspect(c));
+    void this.view(full, v, r);
+    h._ui.appendChild(f);
+    this.full = f;
+    this.#fullR = r;
+    this.fitFull();
+    if (full !== c.entity && !this.#known.get(full))
+      void this.ratio(full).then((x) => {
+        if (x && this.full === f && !aspect) {
+          this.#fullR = x;
+          this.fitFull();
         }
       });
-    this._stage.classList.add("camopen");
-    built(this._card)?.classList.add("dim-cam");
-    this._armIdle();
-  },
+    h._stage.classList.add("camopen");
+    built(h._card)?.classList.add("dim-cam");
+    h._armIdle();
+  }
 
-  // The whole picture, as large as the card allows.
-  _fitCamFull() {
-    const f = this._camFull;
-    const r = this._camFullR;
+  /** The format of the picture shown large, width over height, as it is shown. */
+  get fullFormat(): number | undefined {
+    return this.#fullR;
+  }
+
+  /** Sizes the picture shown large: the whole picture, as large as the card allows. */
+  fitFull(): void {
+    const f = this.full;
+    const r = this.#fullR;
     if (!f || !r) return;
-    const b = this._ui.getBoundingClientRect();
+    const b = this.#house._ui.getBoundingClientRect();
     const w = Math.min(b.width * 0.94, b.height * 0.92 * r);
-    const h = w / r;
+    const hh = w / r;
     Object.assign(f.style, {
       inset: "auto",
       left: `${String((b.width - w) / 2)}px`,
-      top: `${String((b.height - h) / 2)}px`,
+      top: `${String((b.height - hh) / 2)}px`,
       width: `${String(w)}px`,
-      height: `${String(h)}px`,
+      height: `${String(hh)}px`,
     });
-  },
+  }
 
-  _camClose() {
-    built(this._stage)?.classList.remove("camopen");
-    built(this._card)?.classList.remove("dim-cam");
-    if (this._camFull) {
-      this._camFull.remove();
-      this._camFull = null;
-      this._armIdle();
+  /** Closes the picture shown large. */
+  close(): void {
+    const h = this.#house;
+    built(h._stage)?.classList.remove("camopen");
+    built(h._card)?.classList.remove("dim-cam");
+    if (this.full) {
+      this.full.remove();
+      this.full = null;
+      h._armIdle();
     }
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  }
+}

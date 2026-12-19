@@ -3,6 +3,7 @@ import { MANIFEST, mount, settle } from "../fixtures/card.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { mountRooms } from "../fixtures/rooms.ts";
 import { HouseView } from "../../src/ui/card.ts";
+import { Cameras } from "../../src/ui/cameras.ts";
 import { ScreenFit } from "../../src/ui/fit.ts";
 import { TapLog } from "../../src/ui/tap-log.ts";
 import type { CardConfig, Item } from "../../src/config/card.ts";
@@ -78,7 +79,6 @@ describe("building the house", () => {
       "_buildClimate",
       "_buildCover",
       "_buildMot",
-      "_buildCam",
       "_buildEntity",
       "_buildWaste",
       "_buildApp",
@@ -87,7 +87,8 @@ describe("building the house", () => {
     const spies = Object.fromEntries(
       names.map((n) => [n, vi.spyOn(HouseView.prototype, n).mockImplementation(() => undefined)]),
     );
-    vi.spyOn(HouseView.prototype, "_startCams").mockImplementation(() => undefined);
+    const cam = vi.spyOn(Cameras.prototype, "build").mockImplementation(() => undefined);
+    vi.spyOn(Cameras.prototype, "start").mockImplementation(() => undefined);
     const at = [0.5, 0.5];
     const items = [
       { type: "light", entity: "light.a", at },
@@ -114,8 +115,8 @@ describe("building the house", () => {
         },
       ],
     });
-    for (const n of names)
-      expect(spies[n]?.mock.calls.length, n).toBe(n === "_buildCam" || n === "_buildWaste" ? 1 : 2);
+    for (const n of names) expect(spies[n]?.mock.calls.length, n).toBe(n === "_buildWaste" ? 1 : 2);
+    expect(cam).toHaveBeenCalledTimes(1);
   });
 
   it("marks a marker of an indicators tab as one, but never a bin, and a room's own as the room's", async () => {
@@ -1052,7 +1053,7 @@ describe("the part of the picture shown", () => {
       warnings: [{ entity: "sensor.w", at: [0.2, 0.2] }],
       background: { manifest: "/local/m.json", crop: { margin: 0 } },
     });
-    vi.spyOn(card, "_startCams").mockImplementation(() => undefined);
+    vi.spyOn(card.cameras, "start").mockImplementation(() => undefined);
     const crop = card._crop;
     expect(crop?.min[0]).toBeCloseTo(0.2);
     expect(crop?.min[2]).toBeCloseTo(0.6);
@@ -1109,8 +1110,8 @@ describe("tabs and idle", () => {
   };
 
   it("starts the cameras on their tab and stops them on leaving it", async () => {
-    const start = vi.spyOn(HouseView.prototype, "_startCams").mockImplementation(() => undefined);
-    const stop = vi.spyOn(HouseView.prototype, "_stopCams").mockImplementation(() => undefined);
+    const start = vi.spyOn(Cameras.prototype, "start").mockImplementation(() => undefined);
+    const stop = vi.spyOn(Cameras.prototype, "stop").mockImplementation(() => undefined);
     const { card } = await mount(CAMS);
     const pin = document.createElement("i");
     card._wpins = [pin];
@@ -1147,20 +1148,20 @@ describe("tabs and idle", () => {
   });
 
   it("goes back to the home tab once idle, later while a camera is full screen", async () => {
-    vi.spyOn(HouseView.prototype, "_startCams").mockImplementation(() => undefined);
+    vi.spyOn(Cameras.prototype, "start").mockImplementation(() => undefined);
     const { card } = await mount({ ...CAMS, ui: { idle: { seconds: 10, camera_seconds: 20 } } });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     card._setMode("motion");
     vi.advanceTimersByTime(10000);
     expect(card._mode).toBe("home");
     card._setMode("cams");
-    card._camFull = document.createElement("div");
+    card.cameras.full = document.createElement("div");
     card._armIdle();
     vi.advanceTimersByTime(10000);
     expect(card._mode).toBe("cams");
     vi.advanceTimersByTime(10000);
     expect(card._mode).toBe("home");
-    card._camFull = null;
+    card.cameras.full = null;
   });
 
   it("stays put when idle on the home tab, with no idle time, or with no tab", async () => {

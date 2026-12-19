@@ -88,6 +88,13 @@ describe("the tap log", () => {
     expect(again.btn.getAttribute("aria-label")).toBe("Tap log");
   });
 
+  it("leaves alone what the card has not got", async () => {
+    const { card } = await tapLog();
+    Object.defineProperty(card, "_openMotion", { value: undefined });
+    expect(() => new TapLog(card)).not.toThrow();
+    expect(card._openMotion).toBeUndefined();
+  });
+
   it("notes a tap, what it did, and how long the screen took", async () => {
     const { card, log, target } = await tapLog();
     target.dispatchEvent(pointer("pointerdown", 10, 10));

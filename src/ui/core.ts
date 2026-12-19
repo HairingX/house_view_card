@@ -232,8 +232,8 @@ const methods: Pick<
     this._renderCovers();
     if (this._tabHas("motion")) this._renderMotion();
     this._renderWaste();
-    this._renderCams();
-    for (const v of this._camViews) if (v.hass !== undefined) v.hass = h;
+    this.cameras.render();
+    for (const v of this.cameras.views) if (v.hass !== undefined) v.hass = h;
     this._drawApps();
     this._drawEvs();
     for (const { it, t, v, tg, hu, fo, co } of this._climates) {

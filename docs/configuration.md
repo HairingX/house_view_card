@@ -142,6 +142,23 @@ A name the card does not know is said in the browser console. The names:
 
 The card's own buttons drawn as shapes (close, the arrows, the curtains' `shade-*`) and the Music page's own controls are no icons and are not set here.
 
+### Colours
+
+The card is drawn as dark glass over the picture of the house, so it does not take Home Assistant's light or dark theme colours.
+A theme may set the card's own colours instead; each falls back to the card's:
+
+```yaml
+# in a Home Assistant theme
+house-view-accent-color: "#5cc8ff"
+```
+
+| Variable                          | Default   | What                                                               |
+| --------------------------------- | --------- | ------------------------------------------------------------------ |
+| `house-view-primary-text-color`   | `#e9edf2` | Text                                                               |
+| `house-view-secondary-text-color` | `#9aa6b5` | Text that says less: units, times, explanations                    |
+| `house-view-accent-color`         | `#f2b45c` | What is chosen, what is on, and what moves (the chosen tab, a bar) |
+| `house-view-text-accent-color`    | `#2a1a05` | Text and icons on the accent colour                                |
+
 ## warnings
 
 A source is on only when it is written here. Its settings have defaults.

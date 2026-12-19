@@ -44,42 +44,42 @@ import type { Room } from "./types.ts";
 import { warn } from "../core/log.ts";
 
 const STYLE = `
-.hpanel { box-sizing: border-box; position: absolute; z-index: 8; pointer-events: auto; display: flex; flex-direction: column; gap: 10px; color: #e9edf2; background: #10161fd9; border: 1px solid #ffffff2e;
+.hpanel { box-sizing: border-box; position: absolute; z-index: 8; pointer-events: auto; display: flex; flex-direction: column; gap: 10px; color: var(--hv-text); background: #10161fd9; border: 1px solid #ffffff2e;
   box-shadow: 0 10px 40px #0009; -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); padding: 14px 16px; font: 500 14px/1.3 var(--ha-font-family-body, Roboto, Noto, sans-serif); }
 /* a column at the side, from under the tabs to above its button: the house takes the rest of the screen */
 .hpanel.pop { left: 12px; top: var(--htop, 84px); bottom: 84px; width: 470px; border-radius: 22px; animation: hpop .18s ease-out; }
 .hpanel.hsheet { left: 0; right: 0; bottom: 0; border-radius: 22px 22px 0 0; animation: hup .2s ease-out; }
 @keyframes hpop { from { opacity: 0; transform: translateY(8px); } } @keyframes hup { from { transform: translateY(40%); opacity: 0; } }
 .hpanel .hhead { display: flex; flex-direction: column; gap: 10px; }
-.hpanel .hh { display: flex; align-items: center; gap: 6px; } .hpanel .hh b { font-size: 17px; font-weight: 600; } .hpanel .hh .hr { color: #9aa6b5; margin-left: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hpanel .hh { display: flex; align-items: center; gap: 6px; } .hpanel .hh b { font-size: 17px; font-weight: 600; } .hpanel .hh .hr { color: var(--hv-text2); margin-left: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hpanel button { font: inherit; color: inherit; cursor: pointer; }
 .hpanel .ib { width: 48px; height: 48px; flex: none; border-radius: 50%; border: 1px solid #ffffff24; background: #ffffff12; display: grid; place-items: center; padding: 0; }
 .hpanel .ib:disabled { opacity: .35; cursor: default; } .hpanel .ib svg { width: 24px; height: 24px; }
 .hpanel .seg { display: flex; gap: 4px; padding: 4px; border-radius: 28px; border: 1px solid #ffffff24; background: #ffffff0d; }
 .hpanel .seg button { flex: 1 1 0; min-width: 0; height: 44px; border: 0; border-radius: 22px; background: transparent; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
-.hpanel .seg button.on { background: #f2b45c; color: #1b1205; }
-.hpanel .hs { color: #9aa6b5; font-size: 13px; } .hpanel .hs.hm { color: #c7d0db; margin-top: -2px; } .hpanel .hs:empty { display: none; }
+.hpanel .seg button.on { background: var(--hv-accent); color: #1b1205; }
+.hpanel .hs { color: var(--hv-text2); font-size: 13px; } .hpanel .hs.hm { color: #c7d0db; margin-top: -2px; } .hpanel .hs:empty { display: none; }
 .hpanel .hl { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; margin: 0 -4px; padding: 0 4px; }
 .hpanel .hrow { flex: none; display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; align-items: center; column-gap: 10px; row-gap: 3px; text-align: left; min-height: 56px; padding: 8px 12px; border-radius: 14px; border: 1px solid #ffffff1a; background: #ffffff0d; }
 .hpanel .hrow .hn { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hpanel .hrow .hv { font-weight: 600; font-variant-numeric: tabular-nums; }
-.hpanel .hrow .hb { height: 10px; border-radius: 5px; background: #ffffff14; overflow: hidden; } .hpanel .hrow .hb i { display: block; height: 100%; background: #f2b45c; border-radius: 5px; }
-.hpanel .hrow small { grid-column: 1 / -1; color: #9aa6b5; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.hpanel .hrow.na .hv, .hpanel .hrow.na .hn { color: #9aa6b5; }
+.hpanel .hrow .hb { height: 10px; border-radius: 5px; background: #ffffff14; overflow: hidden; } .hpanel .hrow .hb i { display: block; height: 100%; background: var(--hv-accent); border-radius: 5px; }
+.hpanel .hrow small { grid-column: 1 / -1; color: var(--hv-text2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.hpanel .hrow.na .hv, .hpanel .hrow.na .hn { color: var(--hv-text2); }
 .hpanel .hd { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; }
-.hpanel .hch svg { width: 100%; height: 190px; display: block; } .hpanel .hch text { fill: #9aa6b5; font-size: 11px; font-family: inherit; }
-.hpanel .hlg { display: flex; flex-wrap: wrap; gap: 4px 14px; color: #9aa6b5; font-size: 12.5px; } .hpanel .hlg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.hpanel .hch svg { width: 100%; height: 190px; display: block; } .hpanel .hch text { fill: var(--hv-text2); font-size: 11px; font-family: inherit; }
+.hpanel .hlg { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--hv-text2); font-size: 12.5px; } .hpanel .hlg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
 .hpanel .hnums { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-.hpanel .hnums div { border-radius: 12px; background: #ffffff0d; border: 1px solid #ffffff1a; padding: 8px 10px; } .hpanel .hnums b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; } .hpanel .hnums small { color: #9aa6b5; }
-.hpanel .hmsg { color: #9aa6b5; padding: 10px 2px; }
+.hpanel .hnums div { border-radius: 12px; background: #ffffff0d; border: 1px solid #ffffff1a; padding: 8px 10px; } .hpanel .hnums b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; } .hpanel .hnums small { color: var(--hv-text2); }
+.hpanel .hmsg { color: var(--hv-text2); padding: 10px 2px; }
 .heatmap .tmp { visibility: hidden; }
 .hmap { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-.hmap polygon { vector-effect: non-scaling-stroke; stroke: #f2b45c; stroke-opacity: .5; stroke-width: 1; pointer-events: fill; cursor: pointer; transition: fill-opacity .3s; }
+.hmap polygon { vector-effect: non-scaling-stroke; stroke: var(--hv-accent); stroke-opacity: .5; stroke-width: 1; pointer-events: fill; cursor: pointer; transition: fill-opacity .3s; }
 .hmap polygon.cur { stroke-width: 3; stroke-opacity: 1; }
 .hlabs { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .hlab { position: absolute; transform: translate(-50%, -50%); z-index: 4; display: flex; flex-direction: column; gap: 2px; }
 .hlab button { pointer-events: auto; cursor: pointer; border: 0; border-radius: 10px; padding: 4px 8px; background: #0b0f15d0; color: #fff; margin: 0;
   font: 700 14px/1.15 var(--ha-font-family-body, Roboto, Noto, sans-serif); text-align: center; white-space: nowrap; box-shadow: 0 1px 4px #000a; font-variant-numeric: tabular-nums; }
-.hlab small { display: block; font-weight: 500; font-size: 11px; color: #c9d1db; } .hlab button.cur { outline: 2.5px solid #f2b45c; }
+.hlab small { display: block; font-weight: 500; font-size: 11px; color: #c9d1db; } .hlab button.cur { outline: 2.5px solid var(--hv-accent); }
 .compact .hlab button { font-size: 12px; padding: 3px 6px; } .compact .hlab small { font-size: 10px; }
 `;
 

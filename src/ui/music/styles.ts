@@ -7,8 +7,8 @@
 /** The Music page's style sheet, in its shadow root. */
 export const MUSIC_STYLE = `
 :host { display: block; }
-.mu { --bg: #14181d; --panel: #191e24; --card: #232930; --raised: #2c333b; --tile: #1b2026; --line: #353c45; --outline: #737d89; --tx: #e9edf2; --tx2: #b6c0cc; --tx3: #9aa5b3;
-  --amber: #f2b45c; --onamber: #2a1a05; --track: #6c7684; --red: #ff6b5b;
+.mu { --bg: #14181d; --panel: #191e24; --card: #232930; --raised: #2c333b; --tile: #1b2026; --line: #353c45; --outline: #737d89; --tx: var(--house-view-primary-text-color, #e9edf2); --tx2: #b6c0cc; --tx3: var(--house-view-secondary-text-color, #9aa5b3);
+  --amber: var(--house-view-accent-color, #f2b45c); --onamber: var(--house-view-text-accent-color, #2a1a05); --track: #6c7684; --red: #ff6b5b;
   position: relative; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); border: 0; border-radius: 0; box-shadow: none;
   transition: none; /* HA's ha-card eases all it changes over .3 s: the page's height, fitted to the screen, would be measured half way */
   font-family: var(--ha-font-family-body, Roboto, Roboto, Noto, sans-serif); font-size: 16px; line-height: 1.25; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }

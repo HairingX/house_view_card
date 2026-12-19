@@ -39,16 +39,16 @@ const EFFECTS = {
 
 const STYLE = `
 .dgb { position: absolute; right: 12px; bottom: 12px; z-index: 40; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ffffff2e; background: #0b0f15cc;
-  color: #e9edf2; display: grid; place-items: center; padding: 0; cursor: pointer; pointer-events: auto; font: 600 13px/1 Roboto, Noto, sans-serif; }
+  color: var(--hv-text); display: grid; place-items: center; padding: 0; cursor: pointer; pointer-events: auto; font: 600 13px/1 Roboto, Noto, sans-serif; }
 .dgb.bad { background: #e5484d; border-color: #e5484d; }
 .dgb svg { width: 22px; height: 22px; fill: currentColor; }
 .dgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
 .dgs div { padding: 10px 12px; border-radius: 14px; background: #ffffff0d; border: 1px solid #ffffff1a; }
-.dgs b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; } .dgs small { color: #9aa6b5; }
+.dgs b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; } .dgs small { color: var(--hv-text2); }
 .dgs .bad b { color: #ff8a8a; }
 .dgl { display: flex; flex-direction: column; gap: 6px; }
 .dgl div { padding: 8px 12px; border-radius: 12px; background: #ffffff0d; border: 1px solid #ffffff1a; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
-.dgl div.bad { border-color: #e5484d88; } .dgl small { color: #9aa6b5; }
+.dgl div.bad { border-color: #e5484d88; } .dgl small { color: var(--hv-text2); }
 .dga { display: flex; gap: 8px; margin: 12px 0; } .dga button { flex: 1; min-height: 44px; border-radius: 22px; border: 1px solid #ffffff24; background: #ffffff12; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 `;
 

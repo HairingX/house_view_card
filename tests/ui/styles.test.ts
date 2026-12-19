@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { cardStyles } from "../../src/ui/styles.ts";
+
+describe("the card's style sheet", () => {
+  it("begins with the host's rule, which holds the palette a theme may set", () => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(cardStyles("100px"));
+    const first = sheet.cssRules[0];
+    expect(first).toBeInstanceOf(CSSStyleRule);
+    const rule = first as CSSStyleRule;
+    expect(rule.selectorText).toBe(":host");
+    expect(rule.style.getPropertyValue("--hv-accent").trim()).toBe(
+      "var(--house-view-accent-color, #f2b45c)",
+    );
+  });
+});

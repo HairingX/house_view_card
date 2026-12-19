@@ -498,6 +498,26 @@ describe("the thermostat hero", () => {
     expect(w.q(".tknob").style.display).toBe("none");
   });
 
+  it("reads heating and floor-limited as the climate's heating does: an attribute, one of the states", async () => {
+    const w = await thermo(
+      {
+        entity: "climate.a",
+        heating: { entity: "climate.floor", attribute: "hvac_action", is: "heating" },
+        limited: { entity: "sensor.blocking" },
+      },
+      {
+        ...climate({ hvac_action: "idle" }),
+        "climate.floor": ["heat", { hvac_action: "heating" }],
+        "sensor.blocking": "none",
+      },
+    );
+    expect(text(w, ".tst")).toBe("Heating");
+    w.set({ "sensor.blocking": "floor_temp" });
+    expect(text(w, ".tst")).toBe("Floor-limited");
+    w.set({ "sensor.blocking": "none", "climate.floor": ["heat", { hvac_action: "idle" }] });
+    expect(text(w, ".tst")).toBe("Idle");
+  });
+
   it("steps the target by the climate's step and shows it at once", async () => {
     const w = await thermo({ entity: "climate.a" }, climate());
     const [down, up] = w.all(".tstep");

@@ -660,6 +660,207 @@ status:
 | `thermostat` | A room's climate on a dial, as Home Assistant's own: what it is set to large (the unit over the decimal) with − / + under it, Heating / Idle / Floor-limited over it, the ring lit while it heats; the air and floor temperatures in it (the floor's icon lit while it heats); humidity (in the colour of what it means, with the dew point) and CO₂ by it, each on its scale; `alerts:` above it while on. Without a climate entity the temperature it measures is the large one                            | `entity` (climate), `temperature` (the air: a sensor), `humidity`, `floor`, `dew_point` (else worked out), `co2` (+ `co2_high`, `co2_very_high`), `comfort`, `alerts`, `heating` and `limited` (`{ entity, is }`), `min` / `max` (the dial), `state_text`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `rooms`      | Climate entities as a grid: each room's temperature, target and whether it heats now, and how many heat; a room opens its own climate window (its climate marker's), else HA's dialog                                                                                                                                                                                                                                                                                                                        | `entities: [climate \| { entity, label }]`, `mode` (shown as the heading), `off_if` + `off_text`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
+The keys of each hero follow. Every hero also takes `type:` and `visibility:`.
+
+**`hvac` and `wall`** take the same keys; some of them draw only in one of the two, as the table says. `layout: wall` on an
+`hvac` draws the wall picture, the same as `type: wall`.
+
+| Key                               | Meaning                                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `outside`                         | The outdoor temperature. `hvac`: the stream from outside; `wall`: the colour of the air coming in (grey without it). A tap opens it                          |
+| `supply`                          | `hvac`: the temperature of the air to the rooms. A tap opens it                                                                                              |
+| `extract`                         | `hvac`: the temperature of the air from the rooms. A tap opens it                                                                                            |
+| `exhaust`                         | `hvac`: the temperature of the air out. A tap opens it                                                                                                       |
+| `inside`                          | `wall`: the indoor temperature, the colour of the air going out (grey without it)                                                                            |
+| `efficiency`                      | The big number in the unit (the share of heat kept). A tap on the unit opens it, else `direction`                                                            |
+| `efficiency_label`                | The name over the number (default `heat kept` in `hvac`, none in `wall`); an entity is shown as its state. In `wall` without `efficiency` it is the big line |
+| `efficiency_precision`            | The decimals of `efficiency`                                                                                                                                 |
+| `house`                           | `hvac`: `false` leaves out the house drawn around the unit and the rooms                                                                                     |
+| `icon`                            | The icon over the unit in normal running (default the card's `heat_recovery` with an `efficiency`, in `wall` its `ventilation`); `false` for none            |
+| `temp_colors`                     | The colour scale of the temperatures, `[[°C, colour], ...]`                                                                                                  |
+| `speeds`                          | Fan speeds as `{ entity, label, precision }`: the air moves faster the higher the highest is, and stops when all are 0                                       |
+| `speeds[].entity`                 | A fan's speed                                                                                                                                                |
+| `speeds[].label`                  | `hvac`: the name before the speed, shown under `level`'s heading                                                                                             |
+| `speeds[].precision`              | `hvac`: the decimals of the speed under `level`'s heading                                                                                                    |
+| `stopped_if`                      | Conditions: while they hold the air stands still and the picture is greyed                                                                                   |
+| `level`                           | A select, number or climate entity shown as rising bars under the picture, one tap per level                                                                 |
+| `level_label`                     | The heading of the bars (default `Level`)                                                                                                                    |
+| `level_manual.option`             | The choice of `level` that means a speed set by hand (default `manual`): a slider instead of a bar                                                           |
+| `level_manual.entity`             | The number the slider sets; moving it also makes that choice                                                                                                 |
+| `level_manual.label`              | The slider's name (default `Manual`)                                                                                                                         |
+| `readings`                        | Up to two values under the number while no mode holds (humidity, CO₂)                                                                                        |
+| `readings[].entity`               | The value                                                                                                                                                    |
+| `readings[].icon`                 | Its icon (default the card's `reading`)                                                                                                                      |
+| `readings[].label`                | A name after the value                                                                                                                                       |
+| `readings[].precision`            | Its decimals                                                                                                                                                 |
+| `modes`                           | Modes that take the number's place while they hold; the first in the list that holds wins                                                                    |
+| `modes[].entity`                  | The entity the mode holds by; a tap on the unit opens it while the mode holds                                                                                |
+| `modes[].state`                   | The state it holds in (default `on`)                                                                                                                         |
+| `modes[].above` / `modes[].below` | It holds while the entity is above or below this number instead                                                                                              |
+| `modes[].conditions`              | Conditions that must hold too                                                                                                                                |
+| `modes[].label`                   | Its name (default the entity's name)                                                                                                                         |
+| `modes[].icon`                    | Its icon (default the card's `mode`)                                                                                                                         |
+| `modes[].value`                   | A value shown as a row, as why the mode holds                                                                                                                |
+| `modes[].value_icon`              | The icon of that row (default the card's `value`)                                                                                                            |
+| `modes[].precision`               | The decimals of `value` and `limit`                                                                                                                          |
+| `modes[].limit`                   | What `value` is held against, an entity or a number: shown as `71 % > 61 %`                                                                                  |
+| `modes[].compare`                 | The sign of the limit, `>` (default) or `<`                                                                                                                  |
+| `modes[].since`                   | How long it has run: a counter in minutes or a timestamp, or an entity counted from its last change (default since `entity` last changed)                    |
+| `modes[].remaining`               | The time left: minutes, or the time it ends                                                                                                                  |
+| `modes[].duration`                | How long it runs in all, minutes as an entity or a number; the time left is that minus what has run                                                          |
+| `modes[].max`                     | The longest it may run, as it stops by itself before that: shown as `4 min · max 15`                                                                         |
+| `modes[].after_limit`             | `true`: the time runs only once `value` is back on the right side of `limit`                                                                                 |
+| `modes[].detail`                  | A line over the mode's name when it replaces the number                                                                                                      |
+| `modes[].bypass`                  | `true`: the fresh air goes past the exchanger, and the mode's name replaces the number even with an `efficiency`                                             |
+| `fans`                            | `wall`: one or two fans, the first in the left wall                                                                                                          |
+| `fans[].name`                     | The name over the fan                                                                                                                                        |
+| `fans[].rpm`                      | Its speed, shown under it; a tap on the fan opens it, else `direction`                                                                                       |
+| `direction`                       | `wall`: the entity whose state says which way the fans blow                                                                                                  |
+| `directions.<state>`              | `wall`: for a state of `direction`, `in`, `out`, `through` or `alternate`; or `{ flow, icon }`                                                               |
+| `directions.<state>.flow`         | The way the fans blow in that state                                                                                                                          |
+| `directions.<state>.icon`         | The icon over the unit in that state                                                                                                                         |
+| `default_direction`               | `wall`: the way they blow in a state not in `directions` (default `through`)                                                                                 |
+
+```yaml
+type: hvac
+outside: sensor.unit_outdoor_temperature
+supply: sensor.unit_supply_temperature
+extract: sensor.unit_extract_temperature
+exhaust: sensor.unit_exhaust_temperature
+efficiency: sensor.unit_heat_recovery
+level: select.unit_fan_level
+speeds: [{ entity: sensor.unit_supply_fan_speed, label: In }, { entity: sensor.unit_extract_fan_speed, label: Out }]
+readings: [{ entity: sensor.unit_humidity, icon: mdi:water-percent }]
+modes:
+  - { entity: binary_sensor.unit_defrost, label: Defrosting, max: 15 }
+  - { entity: binary_sensor.unit_bypass, label: Bypass, bypass: true }
+```
+
+```yaml
+type: wall
+fans: [{ name: Bedroom, rpm: sensor.bedroom_fan_rpm }, { name: Living room, rpm: sensor.living_fan_rpm }]
+direction: select.wall_fans_mode
+directions: { supply: in, extract: out, ventilation: through, heat_recovery: { flow: alternate, icon: mdi:heat-wave } }
+efficiency_label: select.wall_fans_mode
+level: select.wall_fans_speed
+level_manual: { option: manual, entity: number.wall_fans_manual_speed }
+```
+
+**`tank`**
+
+| Key             | Meaning                                                            |
+| --------------- | ------------------------------------------------------------------ |
+| `entity`        | The fill level in %; a tap on the tank opens it                    |
+| `label`         | The heading                                                        |
+| `low`           | Below this % the tank is yellow, below half of it red (default 20) |
+| `low_text`      | The heading while the level is below `low` (default `label`)       |
+| `detail`        | An entity shown as a line under the heading                        |
+| `detail_label`  | Words before `detail`                                              |
+| `from` / `to`   | Two entities shown as `from → to`, such as the water in and out    |
+| `from_to_label` | Words before them                                                  |
+
+**`timer`**
+
+| Key               | Meaning                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `state`           | The machine's state: running, paused, or else off                                                                      |
+| `running`         | The states of `state` that mean running, one or a list (default `run`)                                                 |
+| `paused`          | The states that mean paused (default `pause`)                                                                          |
+| `phase`           | Where in the program it is, shown as the heading while it runs                                                         |
+| `phases`          | The program's steps in order, shown as a line with the one it is in lit                                                |
+| `phases[].name`   | A step's name                                                                                                          |
+| `phases[].states` | The states of `phase` that belong to it                                                                                |
+| `end`             | When it is done, a timestamp: the time left in the door, `Ready at`, and `Done` after it. A tap opens it, else `state` |
+| `done_hours`      | How long after `end` it says Done (default 3)                                                                          |
+| `command`         | A select whose options start, pause and stop it: shows Start / Pause / Continue and Stop (with a hold)                 |
+| `commands.start`  | The option that starts it (default `run`)                                                                              |
+| `commands.pause`  | The option that pauses it (default `pause`)                                                                            |
+| `commands.stop`   | The option that stops it (default `stop`)                                                                              |
+| `buttons.start`   | Instead of `command`: the button pressed to start                                                                      |
+| `buttons.pause`   | The button pressed to pause                                                                                            |
+| `buttons.stop`    | The button pressed to stop                                                                                             |
+| `buttons.resume`  | The button pressed to continue a paused program (default `buttons.start`)                                              |
+| `remote`          | A binary sensor: while it is off the buttons are greyed and a hint says why                                            |
+| `remote_off_text` | That hint                                                                                                              |
+| `finishing`       | On while the machine still works after the program (a dryer's wrinkle prevent)                                         |
+| `finishing_label` | The heading meanwhile (default the entity's name)                                                                      |
+| `picture`         | In the door while it stands still: an icon, an image or an entity                                                      |
+
+```yaml
+type: timer
+state: sensor.dryer_machine_state
+end: sensor.dryer_completion_time
+buttons: { start: button.dryer_start, pause: button.dryer_pause, stop: button.dryer_stop }
+finishing: binary_sensor.dryer_wrinkle_prevent
+finishing_label: Wrinkle prevent
+```
+
+**`presence`**
+
+| Key                | Meaning                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `occupancy`        | The room's occupancy, Occupied or Clear and for how long; without it, occupied while any sensor sees someone |
+| `icon`             | The picture by it: an icon, an image or an entity (default the card's `motion`)                              |
+| `sensors`          | The sensors, a row each: whether it sees someone, else when it last did                                      |
+| `sensors[].entity` | The sensor; a tap opens it                                                                                   |
+| `sensors[].label`  | Its name (default the entity's name)                                                                         |
+
+**`thermostat`**
+
+| Key                 | Meaning                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `entity`            | The climate entity: what it is set to is the large number, with − / +                                           |
+| `temperature`       | The air: with `entity`, shown in the dial (default the climate's own temperature); without it, the large number |
+| `floor`             | The floor temperature, in the dial                                                                              |
+| `humidity`          | The humidity, beside the dial on its scale                                                                      |
+| `comfort`           | The humidity counted as comfortable, `[low, high]` (default `[40, 60]`)                                         |
+| `dew_point`         | The dew point, shown with the humidity (default worked out from the temperature and humidity)                   |
+| `co2`               | CO₂, beside the dial on its scale                                                                               |
+| `co2_high`          | CO₂ yellow from (default 1000)                                                                                  |
+| `co2_very_high`     | CO₂ red from (default 1400)                                                                                     |
+| `min` / `max`       | The dial's range (default the climate's own, held within 10-30; without `entity`, 8 under and over the value)   |
+| `state_text`        | The words over the number without `entity`                                                                      |
+| `temp_colors`       | Without `entity`: the colour scale of the ring, `[[°C, colour], ...]`                                           |
+| `alerts`            | Binary sensors shown above the dial while on                                                                    |
+| `alerts[].entity`   | The sensor; a tap opens it                                                                                      |
+| `alerts[].label`    | Its words (default the entity's name)                                                                           |
+| `alerts[].icon`     | Its icon (default the card's `alert`)                                                                           |
+| `alerts[].level`    | `warning` in yellow, else red                                                                                   |
+| `heating`           | When it heats: an entity, or `{ entity, attribute, is }` (default the climate's `hvac_action` is `heating`)     |
+| `heating.entity`    | The entity                                                                                                      |
+| `heating.attribute` | The attribute that says it; its state without one                                                               |
+| `heating.is`        | The value, or a list of them, that means heating (default `on` for a binary sensor, else `heating`)             |
+| `limited`           | When the floor holds the heating back, written as `heating`: the dial says Floor-limited                        |
+| `limited.entity`    | The entity                                                                                                      |
+| `limited.attribute` | The attribute that says it; its state without one                                                               |
+| `limited.is`        | The value, or a list of them, that means held back (default `on` for a binary sensor, else `floor_temp`)        |
+
+**`rooms`**
+
+| Key                 | Meaning                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `entities`          | The climate entities, a tile each                                                    |
+| `entities[].entity` | The climate entity                                                                   |
+| `entities[].label`  | The room's name (default the entity's name)                                          |
+| `mode`              | An entity shown as the heading (default Heating or Cooling); a tap opens it          |
+| `off_if`            | Conditions: while they hold the heading says `off_text` and shows the heating as off |
+| `off_text`          | The heading then (default `Off`)                                                     |
+
+```yaml
+type: rooms
+mode: select.floor_heating_mode
+entities: [climate.kitchen, { entity: climate.room_1, label: Bedroom }]
+off_if: [{ condition: state, entity: select.floor_heating_mode, state: standby }]
+```
+
+**`charger`** has no keys of its own: it draws `ev.charger`.
+
+**`car`**
+
+| Key   | Meaning                                                                    |
+| ----- | -------------------------------------------------------------------------- |
+| `car` | The car of `ev.cars`: its `name`, or its number from 0 (default the first) |
+
 **Blocks** (`type:`); `items:` is a list of entities or `{ entity, label, icon, ... }`. A label left out is HA's name for the entity.
 
 | `type`             | What                                                                                                                                                                                                                                                                                                                                                                                                                                                         |

@@ -25,6 +25,7 @@ import {
   stepValue,
   tempColor,
 } from "../../model/windows.ts";
+import { heatSource, holdsNow } from "../../model/heat.ts";
 import { paint } from "../lit.ts";
 import { levels } from "./blocks.ts";
 import {
@@ -848,14 +849,9 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
       card._ok(b);
       c.redraw();
     });
-  const is = (w: unknown, dflt: boolean): boolean => {
-    if (!w) return dflt;
-    const s = typeof w === "string" ? { entity: w } : yaml(w);
-    const v = st(s.entity)?.state;
-    return (
-      v != null &&
-      strs(s.is ?? (String(s.entity).startsWith("binary_sensor.") ? "on" : "heating")).includes(v)
-    );
+  const holds = (w: unknown, is: string, dflt: boolean): boolean => {
+    const src = heatSource(w, is);
+    return src ? holdsNow(src, st(src.entity)) : dflt;
   };
   // SVG elements have no hidden
   const shown = (e: SVGElement, v: boolean): boolean => {
@@ -888,8 +884,8 @@ function thermostat(c: Ctx, el: HTMLElement, x: Yaml): Draw {
     const cur = air ? num(air) : cl ? Number(a.current_temperature) : num(tid);
     const t = cl ? tgt() : NaN;
     const na = cl ? !s || s.state === "unavailable" : !st(tid) || !finite(cur);
-    const heat = !!cl && is(x.heating, a.hvac_action === "heating");
-    const held = is(x.limited, false);
+    const heat = !!cl && holds(x.heating, "heating", a.hvac_action === "heating");
+    const held = holds(x.limited, "floor_temp", false);
     const off = !!cl && s?.state === "off";
     // alerts: what is wrong with the thermostat (its warning, error, battery), while on
     {

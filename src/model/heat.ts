@@ -12,7 +12,7 @@
  * @packageDocumentation
  */
 
-import type { HassMessage } from "../core/hass.ts";
+import type { HassEntity, HassMessage } from "../core/hass.ts";
 import { isYaml, list, nonEmpty, num, str, yaml, type Yaml } from "../core/values.ts";
 
 /** An hour, in milliseconds. */
@@ -125,7 +125,11 @@ export interface HeatUnit {
   readonly ids: HeatIds;
 }
 
-function source(v: unknown, is: string): HeatSource | null {
+/**
+ * A source of heating or of a limit as the YAML writes it: an entity, or `{ entity, attribute, is }`;
+ * `is` is one value or a list, `on` for a binary sensor and `is` here for anything else.
+ */
+export function heatSource(v: unknown, is: string): HeatSource | null {
   if (v == null) return null;
   if (typeof v === "string") return { entity: v, is: v.startsWith("binary_sensor.") ? "on" : is };
   const o = yaml(v);
@@ -136,6 +140,16 @@ function source(v: unknown, is: string): HeatSource | null {
     attr: nonEmpty(o.attribute),
     is: o.is ?? (entity.startsWith("binary_sensor.") ? "on" : is),
   };
+}
+
+/** Whether a value is one a source counts. */
+export function counts(src: HeatSource, v: unknown): boolean {
+  return list(src.is).map(String).includes(String(v));
+}
+
+/** Whether a source holds now, by its entity's state. */
+export function holdsNow(src: HeatSource, s: HassEntity | undefined): boolean {
+  return !!s && counts(src, src.attr ? s.attributes[src.attr] : s.state);
 }
 
 /**
@@ -161,8 +175,12 @@ export function heatIds(
     air: str(sp.air) ?? null,
     target: str(sp.target) ?? null,
     floor: item.floor[i] ?? str(sp.floor) ?? null,
-    state: source(sp.state, "heating") ?? { entity: climate, attr: "hvac_action", is: "heating" },
-    block: source(sp.limited, "floor_temp"),
+    state: heatSource(sp.state, "heating") ?? {
+      entity: climate,
+      attr: "hvac_action",
+      is: "heating",
+    },
+    block: heatSource(sp.limited, "floor_temp"),
   };
 }
 
@@ -372,7 +390,7 @@ export function heatResult<U extends HeatUnit>(
       const s = x.s ?? x.state;
       attrs = x.a ?? x.attributes ?? attrs;
       const v = sc.attr ? yaml(attrs)[sc.attr] : s;
-      if (s !== "unavailable" && s !== "unknown") spans.push({ a, z, hit: v === sc.is });
+      if (s !== "unavailable" && s !== "unknown") spans.push({ a, z, hit: counts(sc, v) });
     });
     return B.map(([b0, b1]) => {
       let on = 0;

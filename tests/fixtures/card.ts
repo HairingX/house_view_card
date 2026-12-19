@@ -47,6 +47,14 @@ export function serve(files: Readonly<Record<string, unknown>>): void {
   );
 }
 
+/**
+ * Builds the house again from its configuration and pack as they stand, as a new load of them
+ * does, with these options not known.
+ */
+export function rebuild(card: HouseView, issues: readonly string[] = []): void {
+  card.show({ kind: "house", config: card._config, manifest: card._m, base: "/local/", issues });
+}
+
 /** Lets the card's promises and timers of zero settle. */
 export async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));

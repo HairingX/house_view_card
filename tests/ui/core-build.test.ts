@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MANIFEST, mount, settle } from "../fixtures/card.ts";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { MANIFEST, mount, rebuild, settle } from "../fixtures/card.ts";
 import { fakeHass } from "../fixtures/hass.ts";
 import { mountRooms } from "../fixtures/rooms.ts";
 import { HouseView } from "../../src/ui/card.ts";
@@ -13,6 +13,7 @@ import { TapLog } from "../../src/ui/tap-log.ts";
 import type { CardConfig, Item } from "../../src/config/card.ts";
 import type { MarkerEl, Room } from "../../src/ui/types.ts";
 import * as press from "../../src/ui/press.ts";
+import * as cropModel from "../../src/model/crop.ts";
 
 /** One tab with nothing on it: a configuration needs a tab. */
 const ONE = [{ id: "a", name: "A", items: [] }];
@@ -44,6 +45,18 @@ function runFrames(): void {
   }
 }
 
+/** Runs the callbacks asked for the next frame, but not those they ask for. */
+function oneFrame(): void {
+  const now = frames;
+  frames = [];
+  for (const f of now) f(0);
+}
+
+/** The space the picture was last cropped to: the card's width and height left for it. */
+function croppedTo(win: MockInstance<typeof cropModel.cropWindow>): unknown[] | undefined {
+  return win.mock.lastCall?.slice(3, 5);
+}
+
 /** Where the element is on the screen, from now on. */
 function boxAt(el: Element, left: number, top: number, width: number, height: number): void {
   vi.spyOn(el, "getBoundingClientRect").mockReturnValue(new DOMRect(left, top, width, height));
@@ -68,6 +81,11 @@ function pointer(type: string, x = 0, y = 0): PointerEvent {
     clientX: x,
     clientY: y,
   });
+}
+
+/** The tab bar's buttons, in the order of the tabs. */
+function tabButtons(card: HouseView): HTMLButtonElement[] {
+  return [...card._modes.querySelectorAll("button")];
 }
 
 /** The room of the made-up house with its own picture. */
@@ -191,15 +209,14 @@ describe("building the house", () => {
       {},
       { ...MANIFEST, lights: [{ entity: "light.layer", image: "l.png" }] },
     );
-    const glows = card._softGlows.map(({ it, g }) => [
-      it.entity,
+    const glows = [...(card.shadowRoot?.querySelectorAll<HTMLElement>(".glow") ?? [])].map((g) => [
       g.style.left,
       g.style.getPropertyValue("--gs"),
     ]);
     expect(glows).toEqual([
-      ["light.a", "10%", "12%"],
-      ["light.b", "50%", "7%"],
-      ["light.d", "80%", ""],
+      ["10%", "12%"],
+      ["50%", "7%"],
+      ["80%", ""],
     ]);
   });
 
@@ -237,7 +254,7 @@ describe("building the house", () => {
     expect(night?.style.filter).toBe("brightness(.38) saturate(.75)");
     expect(card._card.className).toBe("");
     expect(card.shadowRoot?.querySelector("style")?.textContent).toContain("300px");
-    expect(card._bg).toEqual({ night: [17, 20, 26], day: [70, 76, 84] });
+    expect(card._card.style.backgroundColor).toBe("rgb(70, 76, 84)");
   });
 
   it("places the warnings, on the left when asked, as wide as a number or a length says", async () => {
@@ -258,7 +275,7 @@ describe("building the house", () => {
     const { card } = await mount({ tabs: ONE });
     vi.spyOn(ShadowRoot.prototype, "getElementById").mockReturnValue(null);
     expect(() => {
-      card._build();
+      rebuild(card);
     }).toThrow("house-view-card: #stage is missing");
   });
 
@@ -271,7 +288,7 @@ describe("building the house", () => {
       return sel === "ha-card" || sel === "style" ? null : this.querySelectorAll(sel).item(0);
     });
     expect(() => {
-      card._build();
+      rebuild(card);
     }).toThrow("house-view-card: ha-card is missing");
   });
 
@@ -287,7 +304,7 @@ describe("building the house", () => {
       ],
     });
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
-    card._build();
+    rebuild(card);
     const motion = vi.spyOn(card.markers, "drawMotion");
     vi.advanceTimersByTime(30000);
     expect(motion).toHaveBeenCalledTimes(1);
@@ -315,10 +332,15 @@ describe("building the house", () => {
     const layout = vi.spyOn(card, "_layout");
     watched[0]?.([], new Watcher(() => undefined) as unknown as ResizeObserver);
     expect(layout).toHaveBeenCalled();
-    const lift = card._lift;
-    card._build();
+    const on = vi.spyOn(window, "addEventListener");
+    const off = vi.spyOn(window, "removeEventListener");
+    rebuild(card);
     expect(disconnect).toHaveBeenCalled();
-    expect(card._lift).toBe(lift);
+    const lifts = (spy: typeof on | typeof off): unknown[] =>
+      spy.mock.calls
+        .filter(([type, , capture]) => type === "pointerup" && capture)
+        .map((c) => c[1]);
+    expect(lifts(on)).toEqual(lifts(off));
   });
 
   it("fits its height when the window or the visible part of it changes size", async () => {
@@ -332,13 +354,16 @@ describe("building the house", () => {
       runFrames();
       expect(fit).toHaveBeenCalledTimes(3);
       vi.useFakeTimers({ toFake: ["setTimeout"] });
-      card._build();
+      rebuild(card);
       vi.advanceTimersByTime(400);
       runFrames();
       expect(fit).toHaveBeenCalledTimes(5);
+      const on = vi.spyOn(viewport, "addEventListener");
       const off = vi.spyOn(viewport, "removeEventListener");
       card.remove();
-      expect(off).toHaveBeenCalledWith("resize", card._onVp, false);
+      document.body.append(card);
+      expect(off.mock.calls[0]?.[1]).toBeTypeOf("function");
+      expect(on.mock.calls[0]?.[1]).toBe(off.mock.calls[0]?.[1]);
     } finally {
       Reflect.deleteProperty(window, "visualViewport");
     }
@@ -348,7 +373,7 @@ describe("building the house", () => {
     const { card } = await mount({ tabs: ONE, ui: { debug_taps: true } });
     expect(card._tapLog).toBeInstanceOf(TapLog);
     const log = card._tapLog;
-    card._build();
+    rebuild(card);
     await settle();
     expect(card._tapLog).toBe(log);
   });
@@ -366,13 +391,11 @@ describe("taps on the card", () => {
     b?.dispatchEvent(pointer("pointerdown", 3, 4));
     expect(b?.classList.contains("press")).toBe(true);
     expect(card._pdown).toMatchObject({ x: 3, y: 4 });
-    expect(card._down).toBe(true);
     expect(idle).toHaveBeenCalled();
     b?.dispatchEvent(pointer("pointerleave"));
     expect(b?.classList.contains("press")).toBe(false);
-    expect(card._pressed).toBeNull();
     card._stage.dispatchEvent(pointer("pointerdown"));
-    expect(card._pressed).toBeNull();
+    expect(b?.classList.contains("press")).toBe(false);
     card._stage.dispatchEvent(pointer("pointerup"));
   });
 
@@ -398,17 +421,23 @@ describe("taps on the card", () => {
   });
 
   it("draws nothing after a finger lifts when nothing was held or Home Assistant is gone", async () => {
-    const { card } = await mount({ tabs: ONE });
+    const { card, host } = await mount({ tabs: ONE });
     vi.useFakeTimers({ toFake: ["setTimeout"] });
-    const update = vi.spyOn(card, "_update");
-    card._lift?.();
-    vi.advanceTimersByTime(60);
-    card._held = true;
+    const render = vi.spyOn(card, "_render");
+    const warn = vi.spyOn(card.warnings, "render");
+    const lift = (): void => {
+      window.dispatchEvent(pointer("pointerup"));
+      vi.advanceTimersByTime(60);
+    };
+    card._stage.dispatchEvent(pointer("pointerdown"));
+    lift();
+    card._stage.dispatchEvent(pointer("pointerdown"));
+    host.hass = fakeHass({ "sensor.a": "1" });
     card._hass = undefined;
-    card._lift?.();
-    vi.advanceTimersByTime(60);
-    expect(update).not.toHaveBeenCalled();
-    expect(card._held).toBeNull();
+    lift();
+    lift();
+    expect(render).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 
@@ -575,18 +604,6 @@ describe("places on the card", () => {
     ]);
   });
 
-  it("knows whether a tab has an item of a type", async () => {
-    const { card } = await mount({
-      tabs: [
-        { id: "a", name: "A", items: [{ type: "entity", entity: "sensor.a", at: [0.5, 0.5] }] },
-        { id: "b", name: "B", items: [] },
-      ],
-    });
-    expect(card._tabHas("entity")).toBe(true);
-    expect(card._tabHas("entity", "b")).toBe(false);
-    expect(card._tabHas("entity", "gone")).toBe(false);
-  });
-
   it("places a marker where the phone wants it on a small screen", () => {
     const card = new HouseView();
     const el = document.createElement("div") as HTMLElement & MarkerEl;
@@ -611,7 +628,7 @@ describe("the tab bar", () => {
 
   it("shows the tabs' names without Home Assistant's icons, and marks the home tab", async () => {
     const { card } = await mount({ tabs: TWO, ui: { idle: { tab: "b" } } });
-    const [a, b] = card._modeBtns.map(([, mb]) => mb);
+    const [a, b] = tabButtons(card);
     expect(a?.querySelector("ha-icon")).toBeNull();
     expect(a?.textContent).toBe("Alpha");
     expect(b?.classList.contains("home")).toBe(true);
@@ -629,7 +646,7 @@ describe("the tab bar", () => {
   it("picks a tab on a tap, kept from the click that follows, and on the keyboard", async () => {
     const { card } = await mount({ tabs: TWO });
     const pick = vi.spyOn(card, "_pickMode");
-    const b = card._modeBtns[1]?.[1];
+    const b = tabButtons(card)[1];
     const up = pointer("pointerup", 5, 6);
     b?.dispatchEvent(up);
     expect(up.defaultPrevented).toBe(true);
@@ -645,7 +662,6 @@ describe("the tab bar", () => {
     const { card } = await mount({ tabs: TWO });
     card._pickMode("a");
     expect(card._modes.classList.contains("collapsed")).toBe(true);
-    expect(card._userFold).toBe(true);
     card._pickMode("b");
     expect(card._mode).toBe("b");
     card._modes.classList.remove("collapsed");
@@ -695,7 +711,10 @@ describe("options the card does not know", () => {
   it("are looked for in the house pack's manifest too, named by its address", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { card } = await mount({ tabs: ONE }, {}, { ...MANIFEST, version: 3, lihgts: [] });
-    expect(card._cfgIssues).toEqual([
+    card._ui.querySelector<HTMLButtonElement>(".cfgnote")?.click();
+    expect(
+      [...(card.shadowRoot?.querySelectorAll(".cfgissues li") ?? [])].map((l) => l.textContent),
+    ).toEqual([
       "/local/m.json: version is now called revision",
       "/local/m.json: lihgts is not an option; did you mean lights?",
     ]);
@@ -787,21 +806,22 @@ describe("laying the house out", () => {
     expect(card._modes.classList.contains("collapsed")).toBe(true);
     expect(b?.style.left).toBe("20%");
     vi.spyOn(card._card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1400, 900));
-    card._userFold = true;
+    card._pickMode("a");
+    card._pickMode("a");
     card._layout();
     expect(card._card.classList.contains("compact")).toBe(false);
     expect(card._modes.classList.contains("collapsed")).toBe(true);
     expect(b?.style.left).toBe("10%");
     expect(card._stage.style.getPropertyValue("--k")).toBe("0.550");
-    card._userFold = undefined;
-    withUi(card, { tabs: { ...card._config.ui.tabs, collapse: "closed" } });
-    card._compact = true;
-    card._layout();
-    expect(card._modes.classList.contains("collapsed")).toBe(true);
-    withUi(card, { tabs: { ...card._config.ui.tabs, collapse: "open" } });
-    card._compact = true;
-    card._layout();
-    expect(card._modes.classList.contains("collapsed")).toBe(false);
+    const other = (await mount({ tabs: ONE })).card;
+    withUi(other, { tabs: { ...other._config.ui.tabs, collapse: "closed" } });
+    other._compact = false;
+    other._layout();
+    expect(other._modes.classList.contains("collapsed")).toBe(true);
+    withUi(other, { tabs: { ...other._config.ui.tabs, collapse: "open" } });
+    other._compact = false;
+    other._layout();
+    expect(other._modes.classList.contains("collapsed")).toBe(false);
   });
 
   it("leaves a marker placed on the plan of a room where it is", async () => {
@@ -822,18 +842,17 @@ describe("laying the house out", () => {
   it("moves the house aside for an action panel, and back once it closes", async () => {
     const { card } = await mount({ tabs: ONE });
     boxAt(card._card, 0, 0, 1400, 900);
-    const crop = vi.spyOn(card, "_applyCrop");
+    const crop = vi.spyOn(cropModel, "cropWindow");
     card._uiPad = { left: 100, bottom: 50 };
     card._layout();
     expect(card._card.classList.contains("padded")).toBe(true);
     expect(card._card.style.padding).toBe("0px 0px 50px 100px");
-    expect(crop).toHaveBeenLastCalledWith(1300, 850);
+    expect(croppedTo(crop)).toEqual([1300, 850]);
     card._uiPad = null;
     card._layout();
     expect(card._card.classList.contains("padded")).toBe(false);
     expect(card._card.style.padding).toBe("");
-    expect(card._uiPadOn).toBe(false);
-    expect(crop).toHaveBeenLastCalledWith(1400, 900);
+    expect(croppedTo(crop)).toEqual([1400, 900]);
   });
 
   it("centres an open control panel on the house in the next frame, but not the heating history", async () => {
@@ -853,8 +872,8 @@ describe("laying the house out", () => {
 
   it("gives an open room's panel the side on a wide screen and the bottom on a tall one", async () => {
     const { card } = await mountRooms();
-    const zone = vi.spyOn(card, "_safeZone").mockImplementation(() => undefined);
-    const crop = vi.spyOn(card, "_applyCrop");
+    const flip = vi.spyOn(card, "_labFlip");
+    const crop = vi.spyOn(cropModel, "cropWindow");
     card.rooms.current = kitchenOf(card);
     card.rooms.panel.el = document.createElement("div");
     boxAt(card._card, 0, 0, 1000, 600);
@@ -863,9 +882,9 @@ describe("laying the house out", () => {
     expect(card._card.style.getPropertyValue("--rpw")).toBe("360px");
     expect(card._card.style.getPropertyValue("--rph")).toBe("100%");
     expect(card._card.classList.contains("rbottom")).toBe(false);
-    expect(crop).toHaveBeenLastCalledWith(640, 600);
+    expect(croppedTo(crop)).toEqual([640, 600]);
     runFrames();
-    expect(zone).toHaveBeenCalled();
+    expect(flip).toHaveBeenCalled();
     vi.spyOn(card._card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 800));
     card._safeTop = 0;
     card._layout();
@@ -873,7 +892,7 @@ describe("laying the house out", () => {
     expect(card._card.style.padding).toBe("0px 0px 336px");
     expect(card._card.style.getPropertyValue("--rpw")).toBe("100%");
     expect(card._card.style.getPropertyValue("--rph")).toBe("336px");
-    expect(crop).toHaveBeenLastCalledWith(400, 464);
+    expect(croppedTo(crop)).toEqual([400, 464]);
     card.rooms.panel.el = null;
     card._layout();
     expect(card._card.style.padding).toBe("0px");
@@ -882,41 +901,33 @@ describe("laying the house out", () => {
 
   it("keeps a room's safe distance and marker size while it stays open at one size", async () => {
     const { card } = await mountRooms();
-    vi.spyOn(card, "_safeZone").mockImplementation(() => undefined);
-    const room = kitchenOf(card);
-    card.rooms.current = room;
+    const k = (): number => Number(card._stage.style.getPropertyValue("--k"));
+    card.rooms.current = kitchenOf(card);
     boxAt(card._card, 0, 0, 1000, 600);
     Object.defineProperty(card._stage, "offsetWidth", { value: 1400, configurable: true });
     Object.defineProperty(card._stage, "offsetHeight", { value: 1400, configurable: true });
     card._layout();
     expect(card._safeKey).toBe("1000x600:kitchen");
-    expect(card._kRoom).toEqual({ key: "1000x600:kitchen", k: 1.5 });
+    expect(k()).toBe(1.5);
     card._safeTop = 30;
     Object.defineProperty(card._stage, "offsetWidth", { value: 700, configurable: true });
     card._layout();
     expect(card._safeTop).toBe(30);
-    expect(card._kRoom?.k).toBe(1.5);
+    expect(k()).toBe(1.5);
     expect(card._card.style.padding).toBe("30px 0px 0px");
     vi.spyOn(card._card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1001, 600));
     card._layout();
     expect(card._safeTop).toBe(0);
-    expect(card._kRoom?.k).toBeCloseTo(Math.max(1.15, Math.sqrt(700 * 1400) / 700));
-    card._kRoom = undefined;
-    card._safeTop = 10;
-    card._layout();
-    expect(card._kRoom).toBeDefined();
+    expect(k()).toBeCloseTo(Math.max(1.15, Math.sqrt(700 * 1400) / 700));
     card.rooms.current = null;
   });
 
   it("sizes the markers of a room by an assumed size until one is known", async () => {
     const { card } = await mountRooms();
-    vi.spyOn(card, "_safeZone").mockImplementation(() => undefined);
     card.rooms.current = kitchenOf(card);
     boxAt(card._card, 0, 0, 500, 800);
-    card._safeKey = null;
-    card._kRoom = undefined;
     card._layout();
-    expect(card._kRoom as { k: number } | undefined).toEqual(expect.objectContaining({ k: 0.8 }));
+    expect(card._stage.style.getPropertyValue("--k")).toBe("0.800");
     card.rooms.current = null;
   });
 });
@@ -947,12 +958,14 @@ describe("markers in an open room", () => {
     const flat = marker(310, 300);
     vi.spyOn(flat, "getBoundingClientRect").mockReturnValue(new DOMRect(310, 300, 2, 2));
     a.style.translate = "1px 1px";
-    card._declutter();
+    card._layout();
+    runFrames();
     expect(a.style.translate).not.toBe("");
     expect(b.style.translate).not.toBe("");
     expect(flat.style.translate).toBe("");
-    card._compact = false;
-    card._declutter();
+    boxAt(card._card, 0, 0, 1400, 900);
+    card._layout();
+    runFrames();
     expect(a.style.translate).toBe("");
     card.rooms.current = null;
   });
@@ -963,16 +976,15 @@ describe("markers in an open room", () => {
     marker(0, 0, "flat");
     const flat = card._world.querySelector<HTMLElement>(".flat");
     if (flat) vi.spyOn(flat, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 0, 0));
-    const layout = vi.spyOn(card, "_layout").mockImplementation(() => undefined);
-    const spread = vi.spyOn(card, "_declutter");
-    card._safeZone();
-    expect(card._safeTop).toBe(42);
-    expect(layout).toHaveBeenCalledTimes(1);
-    expect(spread).not.toHaveBeenCalled();
-    for (const e of card._world.querySelectorAll(".it.vis")) e.remove();
+    const layout = vi.spyOn(card, "_layout");
     const flip = vi.spyOn(card, "_labFlip");
-    card._safeZone();
-    expect(spread).toHaveBeenCalled();
+    card._layout();
+    oneFrame();
+    expect(card._safeTop).toBe(42);
+    expect(layout).toHaveBeenCalledTimes(2);
+    expect(flip).not.toHaveBeenCalled();
+    for (const e of card._world.querySelectorAll(".it.vis")) e.remove();
+    oneFrame();
     expect(flip).toHaveBeenCalled();
     card.rooms.current = null;
   });
@@ -982,12 +994,15 @@ describe("markers in an open room", () => {
     card.rooms.panel.opener = document.createElement("button");
     boxAt(card.rooms.panel.opener, 500, 500, 40, 40);
     marker(510, 510);
-    vi.spyOn(card, "_layout").mockImplementation(() => undefined);
-    card._card.classList.add("rbottom");
-    card._safeZone();
+    boxAt(card._card, 0, 0, 400, 800);
+    card._layout();
+    oneFrame();
+    expect(card._card.classList.contains("rbottom")).toBe(true);
     expect(card._safeTop).toBe(0);
-    card._card.classList.remove("rbottom");
-    card._safeZone();
+    vi.spyOn(card._card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1400, 900));
+    card._layout();
+    oneFrame();
+    expect(card._card.classList.contains("rbottom")).toBe(false);
     expect(card._safeTop).toBe(42);
     card.rooms.panel.opener = null;
     card.rooms.current = null;
@@ -996,23 +1011,28 @@ describe("markers in an open room", () => {
   it("measures again once the room has grown into place", async () => {
     const { card } = await room();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const zone = vi.spyOn(card, "_safeZone");
+    const flip = vi.spyOn(card, "_labFlip");
     card._stage.style.transform = "scale(.5)";
-    card._safeZone();
+    card._layout();
+    oneFrame();
+    expect(flip).not.toHaveBeenCalled();
     card._stage.style.transform = "";
     vi.advanceTimersByTime(120);
-    expect(zone).toHaveBeenCalledTimes(2);
+    expect(flip).toHaveBeenCalledTimes(1);
     card.rooms.current = null;
   });
 
   it("stops moving the room down past a limit, and outside a room", async () => {
     const { card } = await room();
-    const spread = vi.spyOn(card, "_declutter");
+    const flip = vi.spyOn(card, "_labFlip");
+    card._layout();
     card._safeTop = 241;
-    card._safeZone();
+    oneFrame();
+    card._safeTop = 0;
+    card._layout();
     card.rooms.current = null;
-    card._safeZone();
-    expect(spread).not.toHaveBeenCalled();
+    oneFrame();
+    expect(flip).not.toHaveBeenCalled();
   });
 
   it("turns a label down that would be cut off at the top, and up again once it fits", async () => {
@@ -1090,17 +1110,19 @@ describe("the part of the picture shown", () => {
     });
     const left = card._world.style.left;
     card._world.style.left = "1%";
-    card._applyCrop(0, 0);
+    card._layout();
     expect(card._world.style.left).toBe("1%");
     card._view = { width: 2000, height: 600 };
     card._cropKey = undefined;
-    card._applyCrop(500, 500);
+    boxAt(card._card, 0, 0, 500, 500);
+    card._layout();
     expect(card._world.style.left).toBe(left);
     expect(card._stage.style.getPropertyValue("--aw")).toBe("2000");
     card._crop = undefined;
-    card._world.style.left = left;
-    card._applyCrop(10, 10);
-    expect(card._world.style.left).toBe(left);
+    card._world.style.left = "2%";
+    vi.spyOn(card._card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 10, 10));
+    card._layout();
+    expect(card._world.style.left).toBe("2%");
   });
 });
 
@@ -1130,9 +1152,7 @@ describe("tabs and idle", () => {
     expect(pin.classList.contains("vis")).toBe(false);
     expect(card._card.dataset.mode).toBe("cams");
     expect(card._stage.dataset.tab).toBe("cams");
-    expect(card._modeBtns.find(([n]) => n === "cams")?.[1].getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect(tabButtons(card)[1]?.getAttribute("aria-pressed")).toBe("true");
     card._setMode("cams");
     expect(start).toHaveBeenCalledTimes(1);
     const motion = vi.spyOn(card.markers, "drawMotion");
@@ -1204,7 +1224,7 @@ describe("a card loaded without Home Assistant", () => {
     const { card } = await mount({ tabs: ONE });
     card._hass = undefined;
     expect(() => {
-      card._build();
+      rebuild(card);
     }).not.toThrow();
     card.hass = fakeHass();
   });

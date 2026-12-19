@@ -7,8 +7,6 @@
 
 import { CARD_TAG, HouseView } from "./ui/card.ts";
 import { HOUSE_TAG, HouseViewCard } from "./ui/host.ts";
-import "./ui/core.ts";
-import "./ui/build.ts";
 
 /** A card the dashboard's card picker offers. */
 interface CustomCard {

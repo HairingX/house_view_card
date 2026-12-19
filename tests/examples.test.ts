@@ -46,9 +46,9 @@ describe("the flat example in the docs", () => {
       { "light.kitchen": "on", "binary_sensor.front_door": "on" },
       JSON.parse(read("manifest.json")),
     );
-    expect(card._built).toBe(true);
+    expect(card.shadowRoot?.querySelector("ha-card")).not.toBeNull();
     expect(card._config.tabs.map((t) => t.id)).toEqual(["home", "lights", "covers"]);
-    expect(card._cfgIssues).toEqual([]);
+    expect(card.shadowRoot?.querySelector(".cfgnote")).toBeNull();
     expect(card.markers.entities.length).toBeGreaterThan(0);
   });
 });

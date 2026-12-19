@@ -129,8 +129,10 @@ describe("a house away from the page", () => {
 
 describe("a house taken off the page", () => {
   it("no longer listens for a finger lifting anywhere in the window", async () => {
-    const { card, host } = await mount({ tabs: MOTION });
-    const lift = card._lift;
+    const on = vi.spyOn(window, "addEventListener");
+    const { host } = await mount({ tabs: MOTION });
+    const lift = on.mock.calls.find(([type, , capture]) => type === "pointerup" && capture)?.[1];
+    expect(lift).toBeTypeOf("function");
     const off = vi.spyOn(window, "removeEventListener");
     host.remove();
     expect(off).toHaveBeenCalledWith("pointerup", lift, true);

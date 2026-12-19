@@ -7,10 +7,27 @@ import { DEFAULT_ICONS } from "../../src/config/icons.ts";
 import { ScreenFit } from "../../src/ui/fit.ts";
 import type { EntityItem, LightItem } from "../../src/config/card.ts";
 import { CONFIG, mountRooms } from "../fixtures/rooms.ts";
-import type { StateIcon } from "../../src/ui/types.ts";
+import type { RoomChip, StateIcon } from "../../src/ui/types.ts";
 
 /** One tab with nothing on it: a configuration needs a tab. */
 const ONE = [{ id: "a", name: "A", items: [] }];
+
+/** A room's chip that shows the last scene run. */
+const CHIP: RoomChip = {
+  type: "cover_room",
+  id: "r",
+  name: "R",
+  tab: "",
+  climate: [],
+  temperature: [],
+  humidity: [],
+  floor: [],
+  co2: [],
+  sensors: [],
+  automation: [],
+  bins: [],
+  scenes: ["scene.a"],
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -34,6 +51,31 @@ async function loaded(
 
 const errorOf = (card: HouseViewCard): string | undefined =>
   card.shadowRoot?.querySelector("ha-card div")?.textContent ?? undefined;
+
+/** Whether the card's house is built. */
+const builtOf = (card: HouseViewCard): boolean =>
+  !!card.house?.shadowRoot?.querySelector("ha-card");
+
+/** A pointer event, composed so that it reaches the card's own listeners. */
+const pointer = (type: string): PointerEvent =>
+  new PointerEvent(type, { bubbles: true, composed: true, cancelable: true });
+
+/** The house of a card put on the page without Home Assistant, and loaded. */
+async function builtAlone(config: Record<string, unknown>): Promise<HouseViewCard> {
+  serve({ "/local/m.json": MANIFEST });
+  const card = new HouseViewCard();
+  card.setConfig({ ...config, background: { manifest: "/local/m.json" } });
+  document.body.append(card);
+  await settle();
+  return card;
+}
+
+/** The picture of the house by day, faded in over the night's. */
+function dayImage(card: HouseView): HTMLElement {
+  const img = card.shadowRoot?.getElementById("dayimg");
+  if (!img) throw new Error("no day picture");
+  return img;
+}
 
 /** The house a card shows. */
 const houseOf = (card: HouseViewCard): HouseView => {
@@ -114,7 +156,7 @@ describe("loading the configuration", () => {
     expect(house._config.ui.fit).toBe(false);
     expect(house._config.ui.height).toBe("300px");
     expect(house._config.tabs.map((t) => t.id)).toEqual(["a"]);
-    expect(house._base).toBe("/local/");
+    expect(house.shadowRoot?.getElementById("night")?.getAttribute("src")).toMatch(/^\/local\//);
   });
 
   it("takes the card's ui options alone when the file has none", async () => {
@@ -163,7 +205,7 @@ describe("loading the configuration", () => {
     document.body.append(card);
     await settle();
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1);
-    expect(houseOf(card)._built).toBe(true);
+    expect(builtOf(card)).toBe(true);
     expect(houseOf(card)._hass).toBeUndefined();
     const h = fakeHass();
     card.hass = h;
@@ -185,7 +227,7 @@ describe("loading the configuration", () => {
     card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
     await settle();
     expect(errorOf(card)).toBeUndefined();
-    expect(houseOf(card)._built).toBe(true);
+    expect(builtOf(card)).toBe(true);
   });
 
   it("loads a configuration given while a load is under way, once that load ends", async () => {
@@ -196,7 +238,7 @@ describe("loading the configuration", () => {
     document.body.append(card);
     await settle();
     expect(errorOf(card)).toBeUndefined();
-    expect(houseOf(card)._built).toBe(true);
+    expect(builtOf(card)).toBe(true);
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(2);
   });
 
@@ -301,49 +343,44 @@ describe("the element", () => {
     expect(icons).not.toBe(HouseViewCard.icons);
   });
 
-  it("keeps Home Assistant's updates while a finger is down, and draws the first once it lifts", async () => {
-    const { card } = await mount({ tabs: ONE });
+  it("keeps Home Assistant's updates while a finger is down, and draws them once it lifts", async () => {
+    const tabs = [
+      { id: "a", name: "A", items: [{ type: "light", entity: "light.a", at: [0, 0] }] },
+    ];
+    const { card, set } = await mount({ tabs }, { "light.a": "off" });
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     try {
-      const update = vi.spyOn(card, "_update");
-      const first = card._hass;
-      card._down = true;
-      card.hass = fakeHass();
-      card.hass = fakeHass();
-      expect(card._held).toBe(first);
-      expect(update).not.toHaveBeenCalled();
-      window.dispatchEvent(new Event("pointerup"));
+      const render = vi.spyOn(card, "_render");
+      card._stage.dispatchEvent(pointer("pointerdown"));
+      set({ "light.a": "on" });
+      set({ "light.a": "on" });
+      expect(render).not.toHaveBeenCalled();
+      window.dispatchEvent(pointer("pointerup"));
       vi.advanceTimersByTime(60);
-      expect(card._down).toBe(false);
-      expect(update).toHaveBeenCalledWith(first, card._hass);
+      expect(render).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }
   });
 
   it("draws everything once a finger lifts when it held the first Home Assistant", async () => {
-    const { card } = await mount({ tabs: ONE });
+    const card = await builtAlone({ tabs: ONE });
+    const house = houseOf(card);
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     try {
-      const update = vi.spyOn(card, "_update");
-      card._held = true;
-      card._lift?.();
+      const render = vi.spyOn(house, "_render");
+      house._stage.dispatchEvent(pointer("pointerdown"));
+      card.hass = fakeHass();
+      expect(render).not.toHaveBeenCalled();
+      window.dispatchEvent(pointer("pointerup"));
       vi.advanceTimersByTime(60);
-      expect(update).toHaveBeenCalledWith(null, card._hass);
-      card._lift?.();
+      expect(render).toHaveBeenCalledTimes(1);
+      window.dispatchEvent(pointer("pointerup"));
       vi.advanceTimersByTime(60);
-      expect(update).toHaveBeenCalledTimes(1);
+      expect(render).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("holds true when the first Home Assistant comes under a finger", () => {
-    const card = new HouseView();
-    card._built = true;
-    card._down = true;
-    card.hass = fakeHass();
-    expect(card._held).toBe(true);
   });
 
   it("fits its height again and reads the address when put back on the page", async () => {
@@ -365,20 +402,20 @@ describe("the element", () => {
   });
 
   it("stops listening to the window's size once taken off the page", async () => {
+    const on = vi.spyOn(window, "addEventListener");
     const { card } = await mount({ tabs: ONE });
+    const resize = on.mock.calls.find(([type]) => type === "resize")?.[1];
+    expect(resize).toBeTypeOf("function");
     const off = vi.spyOn(window, "removeEventListener");
     card.remove();
-    expect(off).toHaveBeenCalledWith("resize", card._onVp, false);
+    expect(off).toHaveBeenCalledWith("resize", resize, false);
   });
 
-  it("draws what Home Assistant gives once built, when none was given before", () => {
-    const card = new HouseView();
-    card._built = true;
-    const update = vi.spyOn(card, "_update").mockImplementation(() => undefined);
-    vi.spyOn(card.icons, "fill").mockImplementation(() => undefined);
-    const h = fakeHass();
-    card.hass = h;
-    expect(update).toHaveBeenCalledWith(null, h);
+  it("draws what Home Assistant gives once built, when none was given before", async () => {
+    const card = await builtAlone({ tabs: ONE });
+    const render = vi.spyOn(houseOf(card), "_render");
+    card.hass = fakeHass();
+    expect(render).toHaveBeenCalledTimes(1);
   });
 
   it("takes nothing down that it never set up", () => {
@@ -422,7 +459,7 @@ describe("what it watches", () => {
     card.rooms.current = { id: "x" } as unknown as NonNullable<HouseView["rooms"]["current"]>;
     const h = card._hass;
     if (!h) throw new Error("no hass");
-    card._update(h, { ...h, states: { ...h.states } });
+    card.hass = { ...h, states: { ...h.states } };
     expect(panel).toHaveBeenCalled();
     expect(sheet).toHaveBeenCalled();
     card.rooms.current = null;
@@ -433,65 +470,61 @@ describe("what it watches", () => {
     const warn = vi.spyOn(card.warnings, "render");
     const h = card._hass;
     if (!h) throw new Error("no hass");
-    card._update(h, h);
+    card.hass = h;
     expect(warn).not.toHaveBeenCalled();
   });
 
   it("watches the music players again when Home Assistant's entities change", async () => {
     const { card } = await mount({ tabs: ONE, music: { rooms: ["media_player.made_up"] } });
     expect(card._ids).toContain("media_player.made_up");
+    const render = vi.spyOn(card, "_render");
     const h = fakeHass({}, { entities: {} });
-    expect(card._changed(h, h)).toBe(true);
-    expect(card._idsE).toBe(h.entities);
-    expect(card._changed(h, h)).toBe(false);
-    expect(card._watched()).toContain("media_player.made_up");
+    card.hass = h;
+    expect(render).toHaveBeenCalledTimes(1);
+    card.hass = { ...h, states: { ...h.states } };
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(card._ids).toContain("media_player.made_up");
   });
 
-  it("watches no players found in Home Assistant without Home Assistant", async () => {
-    const { card } = await mount({ tabs: ONE, music: {} });
-    card._hass = undefined;
-    expect(card._watched()).toEqual(card._watched(undefined));
+  it("watches no players found in Home Assistant until Home Assistant is there", async () => {
+    const card = await builtAlone({ tabs: ONE, music: { rooms: ["media_player.made_up"] } });
+    const house = houseOf(card);
+    expect(house._ids).not.toContain("media_player.made_up");
+    card.hass = fakeHass({}, { entities: {} });
+    card.hass = fakeHass({}, { entities: {} });
+    expect(house._ids).toContain("media_player.made_up");
   });
 
   it("draws again when the last scene a room chip shows changes", async () => {
     const { card } = await mount({ tabs: ONE });
-    card.covers.chips = [
-      {
-        type: "cover_room",
-        id: "r",
-        name: "R",
-        tab: "",
-        climate: [],
-        temperature: [],
-        humidity: [],
-        floor: [],
-        co2: [],
-        sensors: [],
-        automation: [],
-        bins: [],
-        scenes: ["scene.a"],
-      },
-    ];
-    card._sceneIds = undefined;
+    card.covers.chips = [CHIP];
+    const render = vi.spyOn(card, "_render");
     const a = fakeHass({ "scene.a": "2026-01-01T00:00:00Z" });
-    expect(card._changed(a, a)).toBe(false);
-    expect(card._sceneIds).toEqual(["scene.a"]);
-    expect(card._changed(a, fakeHass({ "scene.a": "2026-01-02T00:00:00Z" }))).toBe(true);
+    card.hass = a;
+    render.mockClear();
+    card.hass = { ...a, states: { ...a.states } };
+    expect(render).not.toHaveBeenCalled();
+    card.hass = fakeHass({ "scene.a": "2026-01-02T00:00:00Z" });
+    expect(render).toHaveBeenCalled();
   });
 
   it("looks for the scenes a room chip shows once a minute", async () => {
     const { card } = await mount({ tabs: ONE });
+    card.covers.chips = [CHIP];
+    const scenes = vi.spyOn(card.covers, "scenes");
     const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
     const h = fakeHass();
-    card._sceneIds = undefined;
-    card._changed(h, h);
-    expect(card._sceneT).toBe(1_000_000);
+    const again = (): void => {
+      card.hass = { ...h, states: { ...h.states } };
+    };
+    again();
+    expect(scenes).toHaveBeenCalledTimes(1);
     now.mockReturnValue(1_030_000);
-    card._changed(h, h);
-    expect(card._sceneT).toBe(1_000_000);
+    again();
+    expect(scenes).toHaveBeenCalledTimes(1);
     now.mockReturnValue(1_070_000);
-    card._changed(h, h);
-    expect(card._sceneT).toBe(1_070_000);
+    again();
+    expect(scenes).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -570,21 +603,9 @@ describe("its helpers", () => {
     expect(m.hass.calls).toHaveLength(1);
   });
 
-  it("is day without Home Assistant", () => {
-    expect(new HouseView()._dayFactor()).toBe(1);
-  });
-
-  it("colours nothing before the house is built", () => {
-    const card = new HouseView();
-    expect(() => {
-      card._applyBg();
-    }).not.toThrow();
-  });
-
   it("draws nothing before the house is built", () => {
     const card = new HouseView();
     card.hass = fakeHass();
-    card._built = false;
     expect(() => {
       card._render();
     }).not.toThrow();
@@ -629,7 +650,7 @@ describe("drawing the house", () => {
       { "input_boolean.night": "on", "light.warm": "on" },
       LAYERS,
     );
-    expect(card._dayimg.style.opacity).toBe("0");
+    expect(dayImage(card).style.opacity).toBe("0");
     expect(card._card.style.backgroundColor).toBe("rgb(16, 16, 16)");
     expect(card._glows?.[1]?.parts[0]?.img.style.filter).toBe("");
   });
@@ -650,13 +671,13 @@ describe("drawing the house", () => {
       },
       { "light.a": ["on", { rgb_color: [1, 2, 3], brightness: 255 }], "light.b": "off" },
     );
-    const [a, b] = card._softGlows;
-    expect(a?.g.style.getPropertyValue("--gc")).toBe("1,2,3");
-    expect(a?.g.style.opacity).toBe("0.5");
-    expect(b?.g.style.getPropertyValue("--gc")).toBe("255,196,128");
-    expect(b?.g.style.opacity).toBe("0");
+    const [a, b] = card.shadowRoot?.querySelectorAll<HTMLElement>(".glow") ?? [];
+    expect(a?.style.getPropertyValue("--gc")).toBe("1,2,3");
+    expect(a?.style.opacity).toBe("0.5");
+    expect(b?.style.getPropertyValue("--gc")).toBe("255,196,128");
+    expect(b?.style.opacity).toBe("0");
     set({ "light.b": "on" });
-    expect(b?.g.style.opacity).toBe("0.9");
+    expect(b?.style.opacity).toBe("0.9");
   });
 
   it("marks a light by its state, its colour, and only when wrong if asked", async () => {
@@ -836,22 +857,11 @@ describe("drawing the house", () => {
     card.rooms.current = null;
   });
 
-  it("colours the background as night before the day is read", async () => {
-    const { card } = await mount(
-      { tabs: ONE },
-      {},
-      { ...MANIFEST, background: { night: "#000000", day: "#ffffff" } },
-    );
-    card._day = undefined;
-    card._applyBg();
-    expect(card._card.style.backgroundColor).toBe("rgb(0, 0, 0)");
-  });
-
   it("leaves the pictures alone while the day stays the same", async () => {
     const { card } = await mount({ tabs: ONE });
-    card._dayimg.style.opacity = "0.3";
+    dayImage(card).style.opacity = "0.3";
     card._render();
-    expect(card._dayimg.style.opacity).toBe("0.3");
+    expect(dayImage(card).style.opacity).toBe("0.3");
   });
 
   it("dims each room's own picture with the house, and goes on without rooms", async () => {
@@ -874,7 +884,7 @@ describe("drawing the house", () => {
     card.rooms.list = undefined;
     card._day = 0.5;
     card._render();
-    expect(card._dayimg.style.opacity).toBe("1");
+    expect(dayImage(card).style.opacity).toBe("1");
   });
 
   it("tints a neutral layer with what a colour of too few parts gives", async () => {
@@ -887,12 +897,13 @@ describe("drawing the house", () => {
   });
 
   it("names a marker without an entity by nothing, and reads it as gone", async () => {
-    const { card } = await mount({ tabs: ONE });
+    const { card } = await mount({
+      tabs: [{ id: "a", name: "A", items: [{ type: "light", at: [0, 0] }] }],
+    });
     const light = { type: "light", at: [0, 0] } as unknown as LightItem;
     const b = document.createElement("button");
-    const g = document.createElement("div");
+    const g = card.shadowRoot?.querySelector<HTMLElement>(".glow");
     const e = document.createElement("button");
-    card._softGlows = [{ it: light, g }];
     card.markers.lights = [{ it: light, b, si: null, layer: undefined }];
     card.markers.entities = [
       {
@@ -903,7 +914,7 @@ describe("drawing the house", () => {
       },
     ];
     card._render();
-    expect(g.style.opacity).toBe("0");
+    expect(g?.style.opacity).toBe("0");
     expect(b.title).toBe("");
     expect(b.classList.contains("unavailable")).toBe(true);
     expect(e.getAttribute("aria-label")).toBe("");

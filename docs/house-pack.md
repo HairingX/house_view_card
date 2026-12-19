@@ -43,6 +43,10 @@ field means, or a new field a card must read to draw the pack right, raises the 
 Positions in the pack, as in the configuration, are fractions of the picture: `[0, 0]` is the top left, `[1, 1]` the bottom
 right.
 
+A key starting with `x-`, at any level, belongs to the tool that made the pack, such as `"x-rotation": 270` for the turn of the
+camera a room was rendered with; the card does not read it. Any other key the card does not know is named on the card, as an
+option of the configuration is.
+
 ### A light layer
 
 Each light layer is the house lit by one light alone, laid over the picture as bright as the light is.

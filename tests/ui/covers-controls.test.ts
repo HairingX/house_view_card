@@ -433,7 +433,7 @@ describe("the house beside a panel", () => {
     c._padFor(null);
     vi.restoreAllMocks();
     vi.spyOn(c._stage, "getBoundingClientRect").mockReturnValue(rect(0, 0, 800, 600));
-    c._roomOpen = { id: "x", items: [], outline: [], pack: {} };
+    c.rooms.current = { id: "x", items: [], outline: [], pack: {} };
     c._padFor(el);
     expect(anim).not.toHaveBeenCalled();
   });
@@ -472,7 +472,7 @@ describe("the house beside a panel", () => {
     expect(c._stage.style.transition).toBe("");
     fab(c, 0).click();
     fab(c, 0).click();
-    c._roomOpen = { id: "x", items: [], outline: [], pack: {} };
+    c.rooms.current = { id: "x", items: [], outline: [], pack: {} };
     c._panFor();
     expect(c._stage.style.translate).toBe("");
     const bare = Object.create(c) as HouseView;

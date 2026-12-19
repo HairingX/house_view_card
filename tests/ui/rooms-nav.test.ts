@@ -5,7 +5,7 @@ import { settle } from "../fixtures/card.ts";
 import { CONFIG, mountRooms } from "../fixtures/rooms.ts";
 
 const room = (card: HouseView, id: string): Room => {
-  const r = card._rooms?.find((x) => x.id === id);
+  const r = card.rooms.list?.find((x) => x.id === id);
   if (!r) throw new Error(`no room ${id}`);
   return r;
 };
@@ -36,7 +36,7 @@ describe("the address", () => {
   it("names the open room and the open window, one step back each", async () => {
     const { card } = await mountRooms();
     const push = vi.spyOn(history, "pushState");
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(await hash()).toBe("#hv-room=kitchen");
     expect(history.state).toEqual({ hv: 1, hvN: 1 });
     card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
@@ -49,7 +49,7 @@ describe("the address", () => {
   it("makes one step of the steps of one tap", async () => {
     const { card } = await mountRooms();
     const push = vi.spyOn(history, "pushState");
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
     card._warnSheet();
     expect(await hash()).toBe("#hv-room=kitchen&hv-window=warnings");
@@ -58,10 +58,10 @@ describe("the address", () => {
 
   it("takes back the steps the card added on the way out, and keeps the address it is going to", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     await hash();
     const go = vi.spyOn(history, "go").mockImplementation(() => undefined);
-    card._closeRoom();
+    card.rooms.close();
     await settle();
     expect(go).toHaveBeenCalledWith(-1);
     expect(card._navGoing).toBe(true);
@@ -91,7 +91,7 @@ describe("the address", () => {
     const { card } = await mountRooms();
     history.replaceState({ hv: 1 }, "", "#");
     const push = vi.spyOn(history, "pushState");
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(await hash()).toBe("#hv-room=kitchen");
     expect(push).toHaveBeenCalledWith(
       { hv: 1, hvN: 1 },
@@ -102,11 +102,11 @@ describe("the address", () => {
 
   it("swaps one room for another at the same depth", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     await hash();
     const push = vi.spyOn(history, "pushState");
-    card._closeRoom();
-    card._openRoom(room(card, "hall"), true);
+    card.rooms.close();
+    card.rooms.open(room(card, "hall"), true);
     expect(await hash()).toBe("#hv-room=hall");
     expect(push).not.toHaveBeenCalled();
     expect(history.state).toEqual({ hv: 1, hvN: 1 });
@@ -123,9 +123,9 @@ describe("the address", () => {
   it("keeps what else the address holds, and reads only its own part of it", async () => {
     const { card } = await mountRooms();
     history.replaceState(null, "", "#edit=1&room=other");
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     expect(await hash()).toBe("#edit=1&room=other&hv-room=kitchen");
-    card._leaveRoom(true);
+    card.rooms.leave();
     expect(await hash()).toBe("#edit=1&room=other");
     expect(card._navParse()).toEqual({ room: null, sheet: null });
   });
@@ -133,7 +133,7 @@ describe("the address", () => {
   it("is left alone where it says what is open already", async () => {
     const { card } = await mountRooms();
     history.replaceState({ hv: 1, hvN: 1 }, "", "#hv-room=kitchen");
-    card._roomOpen = room(card, "kitchen");
+    card.rooms.current = room(card, "kitchen");
     const replace = vi.spyOn(history, "replaceState");
     card._syncNav();
     expect(replace).not.toHaveBeenCalled();
@@ -143,7 +143,7 @@ describe("the address", () => {
     const replace = vi.spyOn(history, "replaceState");
     const fresh = new HouseView();
     fresh._syncNav();
-    fresh._rooms = [];
+    fresh.rooms.list = [];
     fresh._fromUrl(false);
     const { card } = await mountRooms();
     card.remove();
@@ -164,27 +164,27 @@ describe("the address", () => {
 describe("coming back by the address", () => {
   it("opens the room it names, in place of the one open", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     history.replaceState(null, "", "#hv-room=hall");
     window.dispatchEvent(new PopStateEvent("popstate"));
-    expect(card._roomOpen?.id).toBe("hall");
+    expect(card.rooms.current?.id).toBe("hall");
   });
 
   it("opens the room it names on the plan", async () => {
     const { card } = await mountRooms();
     history.replaceState(null, "", "#hv-room=kitchen");
     card._onPop();
-    expect(card._roomOpen?.id).toBe("kitchen");
+    expect(card.rooms.current?.id).toBe("kitchen");
   });
 
   it("leaves the room and closes the window it no longer names", async () => {
     const { card } = await mountRooms();
-    card._openRoom(room(card, "kitchen"), true);
+    card.rooms.open(room(card, "kitchen"), true);
     card._warnList = [{ rank: 0, crit: false, icon: "mdi:alert", text: "Door open" }];
     card._warnSheet();
     history.replaceState(null, "", "#");
     card._onPop();
-    expect(card._roomOpen).toBeNull();
+    expect(card.rooms.current).toBeNull();
     expect(card._sheetEl).toBeNull();
   });
 
@@ -194,7 +194,7 @@ describe("coming back by the address", () => {
     card._warnSheet();
     history.replaceState(null, "", "#hv-room=attic");
     card._onPop();
-    expect(card._roomOpen).toBeNull();
+    expect(card.rooms.current).toBeNull();
     expect(card._sheetEl).toBeNull();
   });
 
@@ -226,7 +226,7 @@ describe("coming back by the address", () => {
   it("does nothing on a card without rooms", async () => {
     const { card } = await mountRooms({ ...CONFIG, rooms: [] });
     history.replaceState(null, "", "#hv-window=warnings");
-    card._rooms = undefined;
+    card.rooms.list = undefined;
     card._fromUrl(false);
     expect(card._sheetEl).toBeNull();
   });
@@ -349,7 +349,7 @@ describe("a window opened again by its key", () => {
       ],
     });
     const scenes = vi.spyOn(card, "_sceneSheet").mockImplementation(() => undefined);
-    const lamps = vi.spyOn(card, "_openLights").mockResolvedValue(undefined);
+    const lamps = vi.spyOn(card.rooms, "openLights").mockResolvedValue(undefined);
     card._openKey("scenes:living");
     card._openKey("scenes:attic");
     card._openKey("lights:kitchen");

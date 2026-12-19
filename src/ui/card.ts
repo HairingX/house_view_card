@@ -14,6 +14,7 @@ import { ReactiveElement, type ReactiveController } from "lit";
 import type { Hass, HassEntity } from "../core/hass.ts";
 import { Listener } from "./controllers.ts";
 import { Cameras } from "./cameras.ts";
+import { Rooms } from "./rooms.ts";
 import type { Point, Yaml } from "../core/values.ts";
 import type {
   ApplianceItem,
@@ -47,7 +48,6 @@ import type {
   OpenPanel,
   Own,
   PointerDown,
-  Room,
   RoomChip,
   SoftGlow,
   StateIcon,
@@ -63,7 +63,6 @@ import type { TapLog } from "./tap-log.ts";
 import type { ScreenFit } from "./fit.ts";
 import type * as Ev from "./ev/types.ts";
 import type * as Wastes from "../model/waste.ts";
-import type * as Rooms from "../model/rooms.ts";
 import type { CarOps } from "../model/car.ts";
 import type { CropBounds } from "../model/crop.ts";
 
@@ -150,7 +149,7 @@ export class HouseView extends ReactiveElement {
         this._fitHeight();
       });
     this._page = location.pathname;
-    if (this._rooms) this._fromUrl(true);
+    if (this.rooms.list) this._fromUrl(true);
   }
 
   override disconnectedCallback(): void {
@@ -197,7 +196,6 @@ export class HouseView extends ReactiveElement {
   declare _build: () => void;
   declare _posTool: () => void;
   declare _cfgNote: () => void;
-  declare _roomToPlan: (r: Room, uv: Point, z: number) => [number, number];
   declare _fitHeight: () => void;
   declare _place: (el: HTMLElement, pos: string) => void;
   declare _tabHas: (type: Item["type"], tab?: string) => boolean;
@@ -320,69 +318,8 @@ export class HouseView extends ReactiveElement {
   declare _openKey: (k: string) => void;
 
   // ---------- rooms (rooms.ts) ----------
-  _rooms: Room[] | undefined;
-  _roomOpen: Room | null = null;
-  _roomAll = false;
-  _roomShown: Set<string> | null = null;
-  _roomHasExtra = false;
-  _opening = false;
-  _morphT: ReturnType<typeof setTimeout> | undefined;
-  declare _buildRooms: (nightFilter: string) => void;
-  declare _polyBox: (pts: readonly Point[]) => [number, number, number, number];
-  declare _inRoom: (pt: Point, poly: readonly Point[], tol?: number) => boolean;
-  declare _planToWorld: (r: Room, at: Point, z: number) => [number, number, number];
-  declare _worldToRoom: (r: Room, w: readonly number[]) => [number, number];
-  declare _onWall: (r: Room, w: readonly number[], max?: number) => Rooms.Wall | null;
-  declare _placeInRoom: (r: Room) => void;
-  declare _spreadRoom: () => void;
-  declare _areaOf: (id: string) => string | null | undefined;
-  declare _itemKey: (it: Item) => string;
-  declare _itemIds: (it: Item) => string[];
-  declare _roomLoad: (r: Room) => void;
-  declare _roomPrep: (r: Room) => Promise<unknown>;
-  declare _preloadRooms: () => void;
-  declare _roomTap: (r: Room) => void;
-  declare _gone: (it: Item) => boolean;
-  declare _seasonal: (id: string) => boolean;
-  declare _labels: (id: string) => string[];
-  declare _roomName: (r: Room | RoomChip | Yaml) => string;
-  declare _roomLamps: (r: Room) => LightItem[];
-  declare _openLights: (r: Room) => Promise<void>;
-  declare _openRoomSoon: (r: Room) => void;
-  declare _openRoom: (r: Room, quiet?: boolean) => void;
-  declare _animOk: (r: Room) => boolean;
-  declare _roomPts: (r: Room) => Point[];
-  declare _planPts: (r: Room, wr: DOMRect) => Point[];
-  declare _clipPolys: (el: Element, pts: readonly Point[]) => [string, string];
-  declare _fit: (a: readonly Point[], b: readonly Point[]) => Rooms.Affine;
-  declare _xf: (f: Rooms.Affine, s: { x: number; y: number }) => string;
-  declare _stageXf: (f: Rooms.Affine) => string;
-  declare _morph: (
-    from: Rooms.Affine | null,
-    to: Rooms.Affine | null,
-    done: (() => void) | null,
-    clip?: [string, string],
-  ) => void;
-  declare _leaveRoom: (fromUrl?: boolean) => void;
-  declare _closeRoom: (fromUrl?: boolean) => void;
-  declare _applyVis: () => void;
-  declare _applyVis0: () => void;
-  declare _roomExtra: (it: Item | undefined) => boolean;
-
-  // ---------- a room's panel (room-panel.ts) ----------
-  _rpanel: HTMLElement | null = null;
-  _rshow: HTMLElement | null = null;
-  _rpKey: string | null = null;
-  _rwKey: string | null = null;
-  _rpRows: { x: Rooms.RoomThing; ib: HTMLElement; si: StateIcon | null; st: Element }[] = [];
-  declare _rpHidden: () => boolean;
-  declare _roomPanel: (show: boolean) => void;
-  declare _buildRoomPanel: (r: Room) => void;
-  declare _roomThings: (r: Room) => Rooms.RoomThings;
-  declare _recentScenes: (ids: readonly string[]) => string[];
-  declare _allScenes: (ids: readonly string[], room: string) => void;
-  declare _renderRoomPanel: () => void;
-  declare _renderRoomPanel0: () => void;
+  /** The house's rooms, and the open one's panel. */
+  readonly rooms = new Rooms(this);
 
   // ---------- curtains and scenes (covers.ts) ----------
   _coverEls: CoverMarker[] = [];

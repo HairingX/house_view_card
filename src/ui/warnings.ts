@@ -84,7 +84,7 @@ const methods: Pick<
       referenced: () => this._referenced(),
       icon: (name) => this._ic(name),
       wasteState: (it) => this._wasteState(it),
-      seasonal: (id) => this._seasonal(id),
+      seasonal: (id) => this.rooms.seasonal(id),
       devUses: (dev) => this._devUses(dev),
       itemName: (it) => this._itemName(it),
       since: this._since,
@@ -161,27 +161,27 @@ const methods: Pick<
     const levels = warnLevels(this._hass, list);
     for (const { el } of this._els) {
       const it = el._hv;
-      const v = it ? levelOf(this._hass, levels, this._itemIds(it)) : 0;
+      const v = it ? levelOf(this._hass, levels, this.rooms.itemIds(it)) : 0;
       el.classList.toggle("wr", v === 2);
       el.classList.toggle("wy", v === 1);
     }
   },
 
   _renderRoomWarn(all) {
-    const k = keepPlace(() => this._rpanel?.querySelector(".rwarn"));
+    const k = keepPlace(() => this.rooms.panel.el?.querySelector(".rwarn"));
     this._renderRoomWarn0(all);
     k();
   },
 
   _renderRoomWarn0(given) {
     const all = given ?? this._warnList;
-    const r = this._roomOpen;
-    const box = this._rpanel?.querySelector(".rwarn");
+    const r = this.rooms.current;
+    const box = this.rooms.panel.el?.querySelector(".rwarn");
     if (!r || !box) return;
-    const list = roomWarnings(this._hass, all, strings(r.area), this._roomShown);
+    const list = roomWarnings(this._hass, all, strings(r.area), this.rooms.shown);
     const key = JSON.stringify(list.map((w) => [w.text, w.crit, w.off]));
-    if (key === this._rwKey) return;
-    this._rwKey = key;
+    if (key === this.rooms.panel.warnKey) return;
+    this.rooms.panel.warnKey = key;
     box.textContent = "";
     if (!list.length) return;
     add(box, html`<h4>${list.length === 1 ? "Warning" : `Warnings (${String(list.length)})`}</h4>`);

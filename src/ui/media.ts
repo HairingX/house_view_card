@@ -146,7 +146,7 @@ const methods: Methods & ThisType<HouseView> = {
       const off = r?.state === "off";
       title.textContent =
         nonEmpty(m.name) ??
-        nonEmpty(this._roomOpen ? this._roomThings(this._roomOpen).name : "") ??
+        nonEmpty(this.rooms.current ? this.rooms.name(this.rooms.current) : "") ??
         nonEmpty(a.friendly_name) ??
         "Media";
       offLine.textContent = down

@@ -412,9 +412,9 @@ describe("a room's warnings", () => {
       { ...ROOMS_CONFIG, warnings: [{ entity: "switch.fridge", name: "Fridge on" }] },
       ROOM_STATES,
     );
-    const kitchen = card._rooms?.find((r) => r.id === "kitchen");
+    const kitchen = card.rooms.list?.find((r) => r.id === "kitchen");
     if (!kitchen) throw new Error("no kitchen");
-    card._openRoom(kitchen, true);
+    card.rooms.open(kitchen, true);
     card._renderRoomWarn();
     expect(find(card, ".rpanel .rwarn h4").textContent).toBe("Warning");
     const first = find(card, ".rpanel .rwarn .warnall button");
@@ -436,7 +436,7 @@ describe("a room's warnings", () => {
   it("are not listed while no room is open", async () => {
     const { card } = await mountRooms();
     card._renderRoomWarn0([]);
-    expect(card._rwKey).toBeNull();
+    expect(card.rooms.panel.warnKey).toBeNull();
   });
 });
 

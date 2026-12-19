@@ -136,9 +136,9 @@ describe("the media window", () => {
     const named = await open({ receiver: "media_player.receiver" });
     expect(named.card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Receiver");
     named.card._closeSheet();
-    const kitchen = named.card._rooms?.find((r) => r.id === "kitchen");
+    const kitchen = named.card.rooms.list?.find((r) => r.id === "kitchen");
     if (!kitchen) throw new Error("no kitchen");
-    named.card._openRoom(kitchen, true);
+    named.card.rooms.open(kitchen, true);
     named.card._mediaSheet({ receiver: "media_player.receiver" });
     expect(named.card._sheetEl?.querySelector("h3 span")?.textContent).toBe("Kitchen");
     document.body.textContent = "";

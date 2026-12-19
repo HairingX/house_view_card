@@ -464,9 +464,9 @@ describe("the lamps block", () => {
     expect(si?.hass).toBe(card._hass);
     const go = root?.querySelector<HTMLElement>(".lmpgo");
     expect(go?.textContent).toBe("Open Kitchen");
-    const soon = vi.spyOn(card, "_openRoomSoon").mockImplementation(() => undefined);
+    const soon = vi.spyOn(card.rooms, "openSoon").mockImplementation(() => undefined);
     go?.click();
-    expect(soon).toHaveBeenCalledWith(card._rooms?.find((r) => r.id === "kitchen"));
+    expect(soon).toHaveBeenCalledWith(card.rooms.list?.find((r) => r.id === "kitchen"));
     expect(root?.querySelector(".sheet")).toBeNull();
   });
 });

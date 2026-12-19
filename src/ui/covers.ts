@@ -146,7 +146,7 @@ const methods: Pick<
   },
 
   _syncDoors() {
-    const r = this._roomOpen;
+    const r = this.rooms.current;
     for (const { c, b, door } of this._coverEls) {
       if (!door) continue;
       // the door is drawn as it is on every tab; a tap on it works only where its button is

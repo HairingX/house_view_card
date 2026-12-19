@@ -67,7 +67,7 @@ function pointer(type: string, x = 0, y = 0): PointerEvent {
 
 /** The room of the made-up house with its own picture. */
 function kitchenOf(card: HouseView): Room {
-  const r = card._rooms?.find((x) => x.id === "kitchen");
+  const r = card.rooms.list?.find((x) => x.id === "kitchen");
   if (!r) throw new Error("no kitchen");
   return r;
 }
@@ -483,7 +483,7 @@ describe("the position tool", () => {
     card._posTool();
     boxAt(card._card, 0, 0, 1000, 600);
     boxAt(card._world, 0, 0, 1000, 500);
-    card._roomOpen = kitchenOf(card);
+    card.rooms.current = kitchenOf(card);
     const pick = card._ui.querySelector<HTMLButtonElement>(".ppick");
     pick?.click();
     card._stage.dispatchEvent(pointer("pointerup", 500, 250));
@@ -497,8 +497,8 @@ describe("the position tool", () => {
     card._posTool();
     boxAt(card._card, 0, 0, 1000, 600);
     boxAt(card._world, 0, 0, 1000, 500);
-    const hall = card._rooms?.find((r) => r.id === "hall");
-    card._roomOpen = hall ?? null;
+    const hall = card.rooms.list?.find((r) => r.id === "hall");
+    card.rooms.current = hall ?? null;
     card._ui.querySelector<HTMLButtonElement>(".ppick")?.click();
     card._stage.dispatchEvent(pointer("pointerup", 500, 250));
     expect(card._ui.querySelector<HTMLInputElement>(".pv")?.value).toBe("at: [0.5, 0.5]");
@@ -652,11 +652,11 @@ describe("the tab bar", () => {
 
   it("leads back to the plan from a room by its own tab, or to another tab", async () => {
     const { card } = await mountRooms();
-    const leave = vi.spyOn(card, "_leaveRoom").mockImplementation(() => undefined);
-    const close = vi.spyOn(card, "_closeRoom").mockImplementation(() => {
-      card._roomOpen = null;
+    const leave = vi.spyOn(card.rooms, "leave").mockImplementation(() => undefined);
+    const close = vi.spyOn(card.rooms, "close").mockImplementation(() => {
+      card.rooms.current = null;
     });
-    card._roomOpen = kitchenOf(card);
+    card.rooms.current = kitchenOf(card);
     card._pickMode("lights");
     expect(leave).toHaveBeenCalled();
     card._pickMode("other");
@@ -847,8 +847,8 @@ describe("laying the house out", () => {
     const { card } = await mountRooms();
     const zone = vi.spyOn(card, "_safeZone").mockImplementation(() => undefined);
     const crop = vi.spyOn(card, "_applyCrop");
-    card._roomOpen = kitchenOf(card);
-    card._rpanel = document.createElement("div");
+    card.rooms.current = kitchenOf(card);
+    card.rooms.panel.el = document.createElement("div");
     boxAt(card._card, 0, 0, 1000, 600);
     card._layout();
     expect(card._card.style.padding).toBe("0px 360px 0px 0px");
@@ -866,17 +866,17 @@ describe("laying the house out", () => {
     expect(card._card.style.getPropertyValue("--rpw")).toBe("100%");
     expect(card._card.style.getPropertyValue("--rph")).toBe("336px");
     expect(crop).toHaveBeenLastCalledWith(400, 464);
-    card._rpanel = null;
+    card.rooms.panel.el = null;
     card._layout();
     expect(card._card.style.padding).toBe("0px");
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 
   it("keeps a room's safe distance and marker size while it stays open at one size", async () => {
     const { card } = await mountRooms();
     vi.spyOn(card, "_safeZone").mockImplementation(() => undefined);
     const room = kitchenOf(card);
-    card._roomOpen = room;
+    card.rooms.current = room;
     boxAt(card._card, 0, 0, 1000, 600);
     Object.defineProperty(card._stage, "offsetWidth", { value: 1400, configurable: true });
     Object.defineProperty(card._stage, "offsetHeight", { value: 1400, configurable: true });
@@ -897,19 +897,19 @@ describe("laying the house out", () => {
     card._safeTop = 10;
     card._layout();
     expect(card._kRoom).toBeDefined();
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 
   it("sizes the markers of a room by an assumed size until one is known", async () => {
     const { card } = await mountRooms();
     vi.spyOn(card, "_safeZone").mockImplementation(() => undefined);
-    card._roomOpen = kitchenOf(card);
+    card.rooms.current = kitchenOf(card);
     boxAt(card._card, 0, 0, 500, 800);
     card._safeKey = null;
     card._kRoom = undefined;
     card._layout();
     expect(card._kRoom as { k: number } | undefined).toEqual(expect.objectContaining({ k: 0.8 }));
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 });
 
@@ -917,7 +917,7 @@ describe("markers in an open room", () => {
   /** The made-up house with the kitchen open, two markers in it and the bars measured. */
   async function room() {
     const { card } = await mountRooms();
-    card._roomOpen = kitchenOf(card);
+    card.rooms.current = kitchenOf(card);
     card._compact = true;
     const marker = (left: number, top: number, cls = ""): HTMLElement => {
       const e = document.createElement("i");
@@ -946,7 +946,7 @@ describe("markers in an open room", () => {
     card._compact = false;
     card._declutter();
     expect(a.style.translate).toBe("");
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 
   it("moves the room down until no marker is under the bar, then spreads them", async () => {
@@ -966,13 +966,13 @@ describe("markers in an open room", () => {
     card._safeZone();
     expect(spread).toHaveBeenCalled();
     expect(flip).toHaveBeenCalled();
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 
   it("keeps clear of the room's button only while the panel is at the side", async () => {
     const { card, marker } = await room();
-    card._rshow = document.createElement("button");
-    boxAt(card._rshow, 500, 500, 40, 40);
+    card.rooms.panel.opener = document.createElement("button");
+    boxAt(card.rooms.panel.opener, 500, 500, 40, 40);
     marker(510, 510);
     vi.spyOn(card, "_layout").mockImplementation(() => undefined);
     card._card.classList.add("rbottom");
@@ -981,8 +981,8 @@ describe("markers in an open room", () => {
     card._card.classList.remove("rbottom");
     card._safeZone();
     expect(card._safeTop).toBe(42);
-    card._rshow = null;
-    card._roomOpen = null;
+    card.rooms.panel.opener = null;
+    card.rooms.current = null;
   });
 
   it("measures again once the room has grown into place", async () => {
@@ -994,7 +994,7 @@ describe("markers in an open room", () => {
     card._stage.style.transform = "";
     vi.advanceTimersByTime(120);
     expect(zone).toHaveBeenCalledTimes(2);
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 
   it("stops moving the room down past a limit, and outside a room", async () => {
@@ -1002,7 +1002,7 @@ describe("markers in an open room", () => {
     const spread = vi.spyOn(card, "_declutter");
     card._safeTop = 241;
     card._safeZone();
-    card._roomOpen = null;
+    card.rooms.current = null;
     card._safeZone();
     expect(spread).not.toHaveBeenCalled();
   });
@@ -1029,7 +1029,7 @@ describe("markers in an open room", () => {
     vi.spyOn(lab, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 50, 10, 10));
     card._labFlip();
     expect(lab.className).toBe("evlab up");
-    card._roomOpen = null;
+    card.rooms.current = null;
     card._stage.style.transform = "";
     card._labFlip();
     expect(lab.className).toBe("evlab up");
@@ -1138,13 +1138,13 @@ describe("tabs and idle", () => {
 
   it("closes an open room when a tab is picked", async () => {
     const { card } = await mountRooms();
-    const close = vi.spyOn(card, "_closeRoom").mockImplementation(() => undefined);
-    const vis = vi.spyOn(card, "_applyVis");
-    card._roomOpen = kitchenOf(card);
+    const close = vi.spyOn(card.rooms, "close").mockImplementation(() => undefined);
+    const vis = vi.spyOn(card.rooms, "showMarkers");
+    card.rooms.current = kitchenOf(card);
     card._setMode("other");
     expect(close).toHaveBeenCalled();
     expect(vis).not.toHaveBeenCalled();
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 
   it("goes back to the home tab once idle, later while a camera is full screen", async () => {
@@ -1183,11 +1183,11 @@ describe("tabs and idle", () => {
     const { card } = await mountRooms();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const mode = vi.spyOn(card, "_setMode").mockImplementation(() => undefined);
-    card._roomOpen = kitchenOf(card);
+    card.rooms.current = kitchenOf(card);
     card._armIdle();
     vi.advanceTimersByTime(300000);
     expect(mode).toHaveBeenCalledWith("lights");
-    card._roomOpen = null;
+    card.rooms.current = null;
   });
 });
 

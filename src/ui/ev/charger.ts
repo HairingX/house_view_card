@@ -284,7 +284,7 @@ const methods: Pick<
           } else old?.remove();
           lab.classList.toggle("spark", !!sp);
           t.classList.toggle("nolab", L.k === "idle" && !sp);
-          if (this._roomOpen)
+          if (this.rooms.current)
             requestAnimationFrame(() => {
               this._labFlip();
             });

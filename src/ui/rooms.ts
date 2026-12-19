@@ -6,13 +6,14 @@
  */
 
 import { nonEmpty, point, type Point } from "../core/values.ts";
-import type { LightItem } from "../config/card.ts";
+import type { Item, LightItem } from "../config/card.ts";
 import { readWindow } from "../config/windows.ts";
 import type { RoomPack } from "../config/manifest.ts";
 import * as model from "../model/rooms.ts";
-import { HouseView } from "./card.ts";
+import type { HouseView } from "./card.ts";
 import { SVGNS } from "./glyphs.ts";
 import { layerAt } from "./layers.ts";
+import { RoomPanel } from "./room-panel.ts";
 import type { Room } from "./types.ts";
 import { warn } from "../core/log.ts";
 
@@ -39,51 +40,42 @@ function reflow(el: HTMLElement): number {
   return el.offsetWidth;
 }
 
-type Methods = Pick<
-  HouseView,
-  | "_buildRooms"
-  | "_polyBox"
-  | "_inRoom"
-  | "_planToWorld"
-  | "_worldToRoom"
-  | "_onWall"
-  | "_roomToPlan"
-  | "_placeInRoom"
-  | "_spreadRoom"
-  | "_areaOf"
-  | "_itemKey"
-  | "_itemIds"
-  | "_roomLoad"
-  | "_roomPrep"
-  | "_preloadRooms"
-  | "_roomTap"
-  | "_gone"
-  | "_seasonal"
-  | "_labels"
-  | "_roomName"
-  | "_roomLamps"
-  | "_openLights"
-  | "_openRoomSoon"
-  | "_openRoom"
-  | "_animOk"
-  | "_roomPts"
-  | "_planPts"
-  | "_clipPolys"
-  | "_fit"
-  | "_xf"
-  | "_stageXf"
-  | "_morph"
-  | "_leaveRoom"
-  | "_closeRoom"
-  | "_applyVis"
-  | "_applyVis0"
-  | "_roomExtra"
->;
+/** The house's rooms: their pictures and tap zones on the plan, and the one open, if any. */
+export class Rooms {
+  readonly #house: HouseView;
+  /** Every room with an outline, once the house is built. */
+  list: Room[] | undefined;
+  /** The room open. */
+  current: Room | null = null;
+  /** Whether the open room shows everything on its floor, not only what it shows simply. */
+  showAll = false;
+  /** The open room's panel. */
+  readonly panel: RoomPanel;
+  #shown: ReadonlySet<string> = new Set();
+  #hasExtra = false;
+  #opening = false;
+  #morphT: ReturnType<typeof setTimeout> | undefined;
 
-const methods: Methods & ThisType<HouseView> = {
-  _buildRooms(nightFilter) {
-    const packs = new Map((this._m.rooms ?? []).map((r) => [r.id, r]));
-    this._rooms = this._config.rooms
+  constructor(house: HouseView) {
+    this.#house = house;
+    this.panel = new RoomPanel(house, this);
+  }
+
+  /** The entities the open room shows; none while no room is open. */
+  get shown(): ReadonlySet<string> {
+    return this.#shown;
+  }
+
+  /** Whether the open room has anything it shows only with All. */
+  get hasExtra(): boolean {
+    return this.#hasExtra;
+  }
+
+  /** Builds every room's pictures and the tap zones on its floor. */
+  build(nightFilter: string): void {
+    const h = this.#house;
+    const packs = new Map((h._m.rooms ?? []).map((r) => [r.id, r]));
+    const rooms = h._config.rooms
       .map((r): Room | null => {
         const pk: RoomPack = packs.get(r.id) ?? {};
         const outline = outlineOf([r.outline, pk.outline].find(Boolean));
@@ -94,11 +86,12 @@ const methods: Methods & ThisType<HouseView> = {
         return { ...r, outline, crop: cropOf(r.crop) ?? pk.crop, pack: pk };
       })
       .filter((r): r is Room => r !== null);
-    if (!this._rooms.length) return;
-    for (const r of this._rooms) {
+    this.list = rooms;
+    if (!rooms.length) return;
+    for (const r of rooms) {
       const pk = r.pack;
       if (!pk.day && !pk.night) continue;
-      const c = pk.room ? [0, 0, 1, 1] : (r.crop ?? this._polyBox(r.outline));
+      const c = pk.room ? [0, 0, 1, 1] : (r.crop ?? model.polyBox(r.outline));
       const [c0 = NaN, c1 = NaN, c2 = NaN, c3 = NaN] = c;
       const box = document.createElement("div");
       box.className = "rimg" + (pk.room ? " top" : "");
@@ -113,7 +106,7 @@ const methods: Methods & ThisType<HouseView> = {
       ni.alt = di.alt = "";
       ni.style.filter = pk.night ? nightFilter : "brightness(.38) saturate(.75)";
       di.className = "day";
-      di.style.opacity = String(this._day ?? 0);
+      di.style.opacity = String(h._day ?? 0);
       box.append(ni, di);
       const day = pk.day ?? "";
       const srcs: [HTMLImageElement, string][] = [
@@ -123,7 +116,7 @@ const methods: Methods & ThisType<HouseView> = {
       r.imgs = { box, di, srcs };
       // the room's own light layers join the plan's: the same light, brightness and colour
       for (const rl of pk.lights ?? []) {
-        const g = this._glows?.find((x) => x.l.entity === rl.entity);
+        const g = h._glows?.find((x) => x.l.entity === rl.entity);
         if (!g) continue;
         for (const image of typeof rl.image === "string" ? [rl.image] : rl.image) {
           const img = document.createElement("img");
@@ -134,60 +127,58 @@ const methods: Methods & ThisType<HouseView> = {
           g.parts.push({ img, fid: g.parts[0]?.fid ?? null, cm: null });
         }
       }
-      this._world.appendChild(box);
+      h._world.appendChild(box);
     }
     const svg = document.createElementNS(SVGNS, "svg");
     svg.setAttribute("class", "rhit");
     svg.setAttribute("viewBox", "0 0 1 1");
     svg.setAttribute("preserveAspectRatio", "none");
-    for (const r of this._rooms) {
+    for (const r of rooms) {
       const p = document.createElementNS(SVGNS, "polygon");
       p.setAttribute("points", r.outline.map((q) => q.join(",")).join(" "));
-      p.addEventListener("pointerdown", () => void this._roomPrep(r));
+      p.addEventListener("pointerdown", () => void this.prep(r));
       p.addEventListener("click", () => {
-        this._roomTap(r);
+        this.tap(r);
       });
       svg.appendChild(p);
     }
-    this._world.appendChild(svg);
+    h._world.appendChild(svg);
     // so that a room opens, and grows out of the plan, with its picture ready
     setTimeout(() => {
-      for (const r of this._rooms ?? []) {
+      for (const r of this.list ?? []) {
         if (r.imgs && !r.imgs.loaded) {
-          for (const [img, src] of r.imgs.srcs) img.src = this._img(src);
+          for (const [img, src] of r.imgs.srcs) img.src = h._img(src);
           r.imgs.loaded = true;
         }
       }
     }, 4000);
-  },
+  }
 
-  _polyBox(pts) {
-    return model.polyBox(pts);
-  },
-
-  _inRoom(pt, poly, tol) {
+  /** Whether a point on the plan is inside an outline, give or take a tolerance. */
+  inside(pt: Point, poly: readonly Point[], tol?: number): boolean {
     return model.inRoom(pt, poly, tol);
-  },
+  }
 
-  _planToWorld(r, at, z) {
+  /** Where a point on the plan, at a height, is in the room's world. */
+  toWorld(r: Room, at: Point, z: number): [number, number, number] {
     return model.planToWorld(r.pack, at, z);
-  },
+  }
 
-  _worldToRoom(r, w) {
+  /** Where a point of the room's world is in its own picture. */
+  toRoom(r: Room, w: readonly number[]): [number, number] {
     return model.worldToRoom(r.pack, w);
-  },
+  }
 
-  _onWall(r, w, max) {
-    return model.onWall(r.pack, w, max);
-  },
-
-  _roomToPlan(r, uv, z) {
+  /** Where a point of the room's own picture, at a height, is on the plan. */
+  toPlan(r: Room, uv: Point, z: number): [number, number] {
     return model.roomToPlan(r.pack, uv, z);
-  },
+  }
 
-  _placeInRoom(r) {
+  /** Moves every marker shown in a room with its own picture to where it is in that picture. */
+  place(r: Room): void {
+    const h = this.#house;
     const lit = new Map((r.pack.lights ?? []).map((l) => [l.entity, l]));
-    for (const { el } of this._els) {
+    for (const { el } of h._els) {
       if (!el.classList.contains("vis") || el._roomItem) continue;
       const it = el._hv;
       const l = it?.type === "light" && it.entity !== undefined ? lit.get(it.entity) : undefined;
@@ -197,7 +188,7 @@ const methods: Methods & ThisType<HouseView> = {
       }
       if (el._ra) {
         // already placed, on Simple or All again
-        this._at(el, el._ra);
+        h._at(el, el._ra);
         continue;
       }
       // its point on the plan, not where a phone shows it
@@ -208,11 +199,11 @@ const methods: Methods & ThisType<HouseView> = {
       let ra = it?.room_at ?? l?.at;
       if (!ra) {
         const z = it?.z == null ? 1 : Number(it.z);
-        const w = this._planToWorld(r, plan, z);
-        const wall = it?.type === "cover" && it.z == null ? this._onWall(r, w) : null;
+        const w = this.toWorld(r, plan, z);
+        const wall = it?.type === "cover" && it.z == null ? model.onWall(r.pack, w) : null;
         // a curtain stands on the floor just inside its wall, so that it reads as hanging in front
         // of the window, not in the wall
-        ra = this._worldToRoom(
+        ra = this.toRoom(
           r,
           wall
             ? [wall.p[0] + wall.n[0] * 0.2, wall.p[1] + wall.n[1] * 0.2, r.pack.floor_z ?? 0]
@@ -221,16 +212,17 @@ const methods: Methods & ThisType<HouseView> = {
       }
       el._plan = [el.style.left, el.style.top];
       el._ra = ra;
-      this._at(el, ra);
+      h._at(el, ra);
     }
-  },
+  }
 
-  _spreadRoom() {
-    const r = this._roomOpen;
-    if (!r) return;
-    const wr = this._world.getBoundingClientRect();
+  /** Moves the open room's markers apart where they overlap; what was placed by hand stays put. */
+  spread(): void {
+    const h = this.#house;
+    if (!this.current) return;
+    const wr = h._world.getBoundingClientRect();
     if (!wr.width) return;
-    const ms = this._els
+    const ms = h._els
       .map(({ el }) => el)
       .filter((el) => el.classList.contains("vis") && el.style.left)
       .map((el) => {
@@ -273,150 +265,160 @@ const methods: Methods & ThisType<HouseView> = {
       }
       if (!moved) break;
     }
-    for (const m of ms) this._at(m.el, [m.x / wr.width, m.y / wr.height]);
-  },
+    for (const m of ms) h._at(m.el, [m.x / wr.width, m.y / wr.height]);
+  }
 
-  _areaOf(id) {
-    return model.areaOf(this._hass, id);
-  },
+  /** The entities an item shows. */
+  itemIds(it: Item): string[] {
+    const h = this.#house;
+    return model.itemIds(it, h._config.ev, h._hass?.states);
+  }
 
-  _itemKey(it) {
-    return model.itemKey(it);
-  },
-
-  _itemIds(it) {
-    return model.itemIds(it, this._config.ev, this._hass?.states);
-  },
-
-  _roomLoad(r) {
+  #load(r: Room): void {
     if (r.imgs && !r.imgs.loaded) {
       for (const [img, src] of r.imgs.srcs) {
         img.decoding = "async";
-        img.src = this._img(src);
+        img.src = this.#house._img(src);
       }
       r.imgs.loaded = true;
     }
-  },
+  }
 
-  _roomPrep(r) {
-    this._roomLoad(r);
+  /** Loads a room's pictures, settled once those it opens with are decoded or have failed. */
+  prep(r: Room): Promise<unknown> {
+    this.#load(r);
     if (!r.imgs) return Promise.resolve();
     const want = r.imgs.srcs
       .map(([img]) => img)
       .filter((img) => !img.classList.contains("layer") || img.classList.contains("lit"));
     return Promise.all(want.map((img) => img.decode().catch(() => undefined)));
-  },
+  }
 
-  _preloadRooms() {
-    const list = (this._rooms ?? []).filter((r) => r.imgs && !r.imgs.loaded);
+  /** Loads the rooms' pictures one after another, from a few seconds on. */
+  preload(): void {
+    const list = (this.list ?? []).filter((r) => r.imgs && !r.imgs.loaded);
     let i = 0;
     const next = (): void => {
       const r = list[i++];
-      if (!r || !this.isConnected) return;
-      this._roomLoad(r);
+      if (!r || !this.#house.isConnected) return;
+      this.#load(r);
       setTimeout(next, 700);
     };
     setTimeout(next, 4000);
-  },
+  }
 
-  // on a phone, in a tab with lamps in the room, a tap opens the room's lamps as big tiles: the
-  // lamps on the plan are too small to hit, and the room took the tap
-  _roomTap(r) {
-    const l = this._compact ? this._roomLamps(r) : [];
-    if (l.length) void this._openLights(r);
-    else this._openRoomSoon(r);
-  },
+  /**
+   * Answers a tap on a room's floor: opens the room, or on a phone, in a tab with lamps in the room,
+   * the room's lamps as big tiles.
+   */
+  tap(r: Room): void {
+    // the lamps on the plan are too small to hit on a phone, and the room took the tap
+    const l = this.#house._compact ? this.lamps(r) : [];
+    if (l.length) void this.openLights(r);
+    else this.openSoon(r);
+  }
 
-  // what may leave the house while it is unavailable, such as a plug taken out of the wall: the
-  // item says so, or its entity has the label; anything else unavailable stays in sight as a fault
-  _gone(it) {
-    const id = nonEmpty(it.entity) ?? this._itemIds(it)[0];
+  /**
+   * Whether an item is out of the house: unavailable, and allowed to leave while it is, such as a
+   * plug taken out of the wall. Anything else unavailable stays in sight as a fault.
+   */
+  gone(it: Item): boolean {
+    const id = nonEmpty(it.entity) ?? this.itemIds(it)[0];
     if (!id) return false;
-    const s = this._hass?.states[id];
+    const s = this.#house._hass?.states[id];
     if (s && s.state !== "unavailable") return false;
-    return it.hide_unavailable === true || this._seasonal(id);
-  },
+    return it.hide_unavailable === true || this.seasonal(id);
+  }
 
-  _seasonal(id) {
-    const lb = this._config.ui.hide_unavailable_label;
-    return !!lb && this._labels(id).includes(lb);
-  },
+  /** Whether an entity has the label `ui.hide_unavailable_label` names. */
+  seasonal(id: string): boolean {
+    const h = this.#house;
+    const lb = h._config.ui.hide_unavailable_label;
+    return !!lb && model.labels(h._hass, id).includes(lb);
+  }
 
-  _labels(id) {
-    return model.labels(this._hass, id);
-  },
+  /** A room's name: the configuration's, else its Home Assistant area's, else its id. */
+  name(r: Room): string {
+    return model.roomName(this.#house._hass, r);
+  }
 
-  _roomName(r) {
-    return model.roomName(this._hass, r);
-  },
-
-  _roomLamps(r) {
-    const t = this._config.tabs.find((x) => x.id === this._mode);
+  /** The open tab's lamps in a room that are there to switch. */
+  lamps(r: Room): LightItem[] {
+    const h = this.#house;
+    const t = h._config.tabs.find((x) => x.id === h._mode);
     return (t?.items ?? []).filter(
       (it): it is LightItem =>
         it.type === "light" &&
         !!it.entity &&
-        !this._gone(it) &&
-        this._inRoom((this._compact ? it.compact_at : undefined) ?? it.at, r.outline),
+        !this.gone(it) &&
+        this.inside((h._compact ? it.compact_at : undefined) ?? it.at, r.outline),
     );
-  },
+  }
 
-  async _openLights(r) {
-    const l = this._roomLamps(r);
+  /** Opens a window with a room's lamps as big tiles. */
+  async openLights(r: Room): Promise<void> {
+    const h = this.#house;
+    const l = this.lamps(r);
     const first = l[0];
     if (!first) return;
-    (await this._win()).openWindow(
-      this,
+    (await h._win()).openWindow(
+      h,
       r.id,
       readWindow({
-        title: this._roomName(r),
+        title: this.name(r),
         blocks: [
           {
             type: "lamps",
             room: r.id,
-            items: l.map((it) => ({ entity: it.entity, name: this._itemName(it), icon: it.icon })),
+            items: l.map((it) => ({ entity: it.entity, name: h._itemName(it), icon: it.icon })),
           },
         ],
       }),
       nonEmpty(first.entity),
       { key: () => `lights:${r.id}` },
     );
-  },
+  }
 
-  // waits for the pictures, at most a third of a second, then opens
-  _openRoomSoon(r) {
-    if (this._opening) return;
-    this._opening = true;
-    void Promise.race([this._roomPrep(r), new Promise((ok) => setTimeout(ok, 350))]).then(() => {
-      this._opening = false;
-      this._openRoom(r);
+  /** Opens a room once its pictures are ready, at most a third of a second later. */
+  openSoon(r: Room): void {
+    if (this.#opening) return;
+    this.#opening = true;
+    void Promise.race([this.prep(r), new Promise((ok) => setTimeout(ok, 350))]).then(() => {
+      this.#opening = false;
+      this.open(r);
     });
-  },
+  }
 
-  _openRoom(r, quiet) {
-    if (this._cpanel) {
-      this._closeCPanel(); // a tap beside an open panel only closes it
+  /**
+   * Opens a room: its own picture, or the plan zoomed into it, with what is on its floor and its
+   * panel. Unless quiet, it grows out of its floor on the plan. A tap beside an open panel only
+   * closes the panel, and an open window keeps the room shut.
+   */
+  open(r: Room, quiet?: boolean): void {
+    const h = this.#house;
+    if (h._cpanel) {
+      h._closeCPanel();
       return;
     }
-    if (this._sheetEl) return;
-    const anim = !quiet && this._animOk(r);
-    const planPts = anim ? this._planPts(r, this._world.getBoundingClientRect()) : null;
-    this._roomAll = false; // every room opens simple
-    this._roomOpen = r;
-    this._card.classList.add("roomview");
-    this._modes.classList.add("inroom");
-    this._card.classList.toggle("roomtop", !!r.pack.room);
+    if (h._sheetEl) return;
+    const anim = !quiet && this.#animates(r);
+    const planPts = anim ? model.planPts(r.pack, h._world.getBoundingClientRect()) : null;
+    this.showAll = false; // every room opens simple
+    this.current = r;
+    h._card.classList.add("roomview");
+    h._modes.classList.add("inroom");
+    h._card.classList.toggle("roomtop", !!r.pack.room);
     if (r.imgs) {
-      this._roomLoad(r);
+      this.#load(r);
       r.imgs.box.classList.add("on");
     }
     if (r.pack.room) {
       // its own camera straight above the room: the whole picture, every marker where it is in it
-      this._view = { width: r.pack.size?.[0] ?? NaN, height: r.pack.size?.[1] ?? NaN };
-      this._crop = { min: [0, 0, 1, 1], max: [0, 0, 1, 1] };
+      h._view = { width: r.pack.size?.[0] ?? NaN, height: r.pack.size?.[1] ?? NaN };
+      h._crop = { min: [0, 0, 1, 1], max: [0, 0, 1, 1] };
     } else {
       // no picture of its own: the plan, zoomed into the room
-      const [b0, b1, b2, b3] = this._polyBox(r.outline);
+      const [b0, b1, b2, b3] = model.polyBox(r.outline);
       const mg = 0.01;
       const max = r.crop ?? [
         Math.max(0, b0 - 0.04),
@@ -425,7 +427,7 @@ const methods: Methods & ThisType<HouseView> = {
         Math.min(1, b3 + 0.04),
       ];
       const [m0 = NaN, m1 = NaN, m2 = NaN, m3 = NaN] = max;
-      this._crop = {
+      h._crop = {
         min: [
           Math.max(b0 - mg, m0),
           Math.max(b1 - mg, m1),
@@ -435,100 +437,76 @@ const methods: Methods & ThisType<HouseView> = {
         max: [m0, m1, m2, m3],
       };
     }
-    this._applyVis();
-    if (r.pack.room) this._placeInRoom(r);
-    this._buildRoomPanel(r);
-    this._layout();
-    this._render();
-    this._armIdle();
-    this._spreadRoom();
+    this.showMarkers();
+    if (r.pack.room) this.place(r);
+    this.panel.build(r);
+    h._layout();
+    h._render();
+    h._armIdle();
+    this.spread();
     if (planPts) {
-      // it grows out of its floor on the plan
-      r._planPts = planPts;
-      const rp = this._roomPts(r);
-      this._morph(this._fit(rp, planPts), null, null, this._clipPolys(this._stage, rp));
+      const rp = model.roomPts(r.pack, h._world.getBoundingClientRect());
+      this.#morph(model.fit(rp, planPts), this.#clip(h._stage, rp));
       for (const ms of [560, 1200]) {
         setTimeout(() => {
-          this._labFlip();
+          h._labFlip();
         }, ms);
       }
     }
-    this._navSoon();
-  },
+    h._navSoon();
+  }
 
-  _animOk(r) {
+  #animates(r: Room): boolean {
     return !!r.pack.room && !!r.pack.floor && !!r.pack.plan && !reducedMotion();
-  },
-
-  _roomPts(r) {
-    return model.roomPts(r.pack, this._world.getBoundingClientRect());
-  },
-
-  _planPts(r, wr) {
-    return model.planPts(r.pack, wr);
-  },
+  }
 
   // the picture is clipped to the room itself, then to its outline grown far past the edges: CSS
   // animates between polygons of the same points
-  _clipPolys(el, pts) {
+  #clip(el: Element, pts: readonly Point[]): [string, string] {
     const b = el.getBoundingClientRect();
     const loc = pts.map(([x, y]): Point => [x - b.x, y - b.y]);
     return [model.polygon(loc), model.polygon(model.grow(loc))];
-  },
-
-  _fit(a, b) {
-    return model.fit(a, b);
-  },
-
-  _xf(f, s) {
-    return model.xf(f, s);
-  },
-
-  _stageXf(f) {
-    return this._xf(f, this._stage.getBoundingClientRect());
-  },
+  }
 
   // one CSS transform on the stage: the browser moves a finished layer, so it costs next to nothing
   // on a tablet
-  _morph(from, to, done, clip) {
-    const st = this._stage.style;
-    clearTimeout(this._morphT);
+  #morph(from: model.Affine, clip: [string, string]): void {
+    const stage = this.#house._stage;
+    const st = stage.style;
+    clearTimeout(this.#morphT);
     st.transformOrigin = "0 0";
     st.willChange = "transform, clip-path";
     st.transition = "none";
-    st.transform = from ? this._stageXf(from) : "";
-    st.clipPath = clip ? clip[0] : "";
-    reflow(this._stage);
+    st.transform = model.xf(from, stage.getBoundingClientRect());
+    st.clipPath = clip[0];
+    reflow(stage);
     st.transition =
       "transform .5s cubic-bezier(.2, .7, .2, 1), clip-path .5s cubic-bezier(.5, 0, .5, 1)";
-    st.transform = to ? this._stageXf(to) : "";
-    if (clip) st.clipPath = clip[1];
-    this._morphT = setTimeout(() => {
+    st.transform = "";
+    st.clipPath = clip[1];
+    this.#morphT = setTimeout(() => {
       st.transition = "";
       st.clipPath = "";
       st.willChange = "";
-      if (!done) st.transform = "";
-      done?.();
-      if (done) {
-        st.transition = "none";
-        st.transform = "";
-      }
+      st.transform = "";
     }, 520);
-  },
+  }
 
-  // the plan is put back at once under a copy of the room's picture, and the copy shrinks into the
-  // room's floor on the plan and fades as it lands: no wait, and no flash at the end
-  _leaveRoom(fromUrl) {
-    const r = this._roomOpen;
+  /** Leaves the open room: where it grew out of the plan, it shrinks back into its floor. */
+  leave(): void {
+    const h = this.#house;
+    const r = this.current;
     if (!r) return;
-    if (!this._animOk(r)) {
-      this._closeRoom(fromUrl);
+    if (!this.#animates(r)) {
+      this.close();
       return;
     }
-    const from = this._roomPts(r);
-    const sr = this._stage.getBoundingClientRect();
-    const cr = this._card.getBoundingClientRect();
-    const ghost = this._stage.cloneNode(true) as HTMLElement;
+    // the plan is put back at once under a copy of the room's picture, and the copy shrinks into
+    // the room's floor on the plan and fades as it lands: no wait, and no flash at the end
+    const from = model.roomPts(r.pack, h._world.getBoundingClientRect());
+    const sr = h._stage.getBoundingClientRect();
+    const cr = h._card.getBoundingClientRect();
+    const ghost = h._stage.cloneNode(true) as HTMLElement;
     Object.assign(ghost.style, {
       position: "absolute",
       left: String(sr.left - cr.left) + "px",
@@ -543,77 +521,72 @@ const methods: Methods & ThisType<HouseView> = {
       pointerEvents: "none",
       willChange: "transform, opacity",
     });
-    this._card.appendChild(ghost);
-    this._closeRoom(fromUrl);
-    const to = this._planPts(r, this._world.getBoundingClientRect());
-    const f = this._fit(from, to);
+    h._card.appendChild(ghost);
+    this.close();
+    const to = model.planPts(r.pack, h._world.getBoundingClientRect());
+    const f = model.fit(from, to);
     const loc = from.map(([x, y]): Point => [x - sr.x, y - sr.y]);
     ghost.style.clipPath = model.polygon(model.grow(loc));
     reflow(ghost);
     ghost.style.clipPath = model.polygon(loc); // it ends as exactly the room, on its tap zone
     ghost.style.transition =
       "transform .5s cubic-bezier(.3, .1, .2, 1), clip-path .5s cubic-bezier(.5, 0, .5, 1), opacity .2s ease-in .32s";
-    ghost.style.transform = this._xf(f, sr);
+    ghost.style.transform = model.xf(f, sr);
     ghost.style.opacity = "0";
     setTimeout(() => {
       ghost.remove();
     }, 560);
-  },
+  }
 
-  _closeRoom() {
-    const r = this._roomOpen;
+  /** Closes the open room at once, every marker back on the plan. */
+  close(): void {
+    const h = this.#house;
+    const r = this.current;
     if (!r) return;
-    this._roomOpen = null;
-    this._card.classList.remove("roomview", "roomtop");
-    this._modes.classList.remove("inroom");
+    this.current = null;
+    h._card.classList.remove("roomview", "roomtop");
+    h._modes.classList.remove("inroom");
     r.imgs?.box.classList.remove("on");
-    this._view = null;
-    for (const { el } of this._els) {
+    h._view = null;
+    for (const { el } of h._els) {
       if (el._plan) {
         el.style.left = el._plan[0];
         el.style.top = el._plan[1];
         el._plan = null;
         el._ra = null;
-        if (el._hvAt) this._at(el, el._hvAt[0], el._hvAt[1]);
+        if (el._hvAt) h._at(el, el._hvAt[0], el._hvAt[1]);
       }
     }
-    const pn = this._rpanel;
-    this._rpanel = null;
-    this._roomShown = null;
-    this._card.style.padding = "";
-    this._rshow?.remove();
-    this._rshow = null;
-    if (pn && this._animOk(r)) {
-      pn.classList.add("out"); // it slides out as the room shrinks back
-      setTimeout(() => {
-        pn.remove();
-      }, 460);
-    } else pn?.remove();
-    this._setupCrop();
-    this._applyVis();
-    this._layout();
-    this._navSoon();
-  },
+    this.#shown = new Set();
+    h._card.style.padding = "";
+    // it slides out as the room shrinks back
+    this.panel.remove(this.#animates(r));
+    h._setupCrop();
+    this.showMarkers();
+    h._layout();
+    h._navSoon();
+  }
 
-  _applyVis() {
-    this._applyVis0();
-    this._syncDoors();
-  },
+  /** Shows the open tab's markers, or the open room's, and the doors that go with them. */
+  showMarkers(): void {
+    this.#showMarkers();
+    this.#house._syncDoors();
+  }
 
-  // the tab's markers; in a room, everything placed on its floor, each thing once (the first tab
-  // that has it)
-  _applyVis0() {
-    const r = this._roomOpen;
+  // in a room, everything placed on its floor, each thing once (the first tab that has it)
+  #showMarkers(): void {
+    const h = this.#house;
+    const r = this.current;
     if (!r) {
-      for (const { tab, el } of this._els) el.classList.toggle("vis", tab === this._mode);
+      for (const { tab, el } of h._els) el.classList.toggle("vis", tab === h._mode);
       return;
     }
     const seen = new Map<string, unknown>();
     const shown = new Set<string>();
-    this._roomShown = shown;
+    this.#shown = shown;
     const areas = model.roomAreas(r);
     let extra = false;
-    for (const { el } of this._els) {
+    for (const { el } of h._els) {
       const it = el._hv;
       // its place on the plan: in a room it is drawn elsewhere
       const pl = el._hvAt
@@ -624,22 +597,22 @@ const methods: Methods & ThisType<HouseView> = {
       if (el._roomItem) {
         const mine = el._roomItem === r.id;
         if (mine && it) {
-          for (const id of this._itemIds(it)) shown.add(id);
-          if (this._roomExtra(it)) extra = true;
+          for (const id of this.itemIds(it)) shown.add(id);
+          if (this.#extra(it)) extra = true;
         }
-        el.classList.toggle("vis", mine && (this._roomAll || !this._roomExtra(it)));
+        el.classList.toggle("vis", mine && (this.showAll || !this.#extra(it)));
         continue;
       }
       // in the room's HA area (also a curtain drawn just outside the wall on the plan), or on its
       // floor on the plan unless HA puts it in another area, such as a sensor right behind a wall
       const ar = it
-        ? this._itemIds(it)
-            .map((id) => this._areaOf(id))
+        ? this.itemIds(it)
+            .map((id) => model.areaOf(h._hass, id))
             .filter(Boolean)
         : [];
       // room_view puts it in that room only: a sensor above a door, on the plan inside the next room
       const rv = it?.room_view;
-      const own = rv && this._rooms?.some((q) => q.id === rv) ? rv === r.id : null;
+      const own = rv && this.list?.some((q) => q.id === rv) ? rv === r.id : null;
       let on =
         !!it &&
         !["camera", "waste", "ev"].includes(it.type) &&
@@ -647,24 +620,22 @@ const methods: Methods & ThisType<HouseView> = {
         Number.isFinite(y) &&
         (own ??
           (ar.some((a) => areas.includes(a)) ||
-            (this._inRoom([x / 100, y / 100], r.outline) && (!ar.length || !areas.length))));
-      const k = on && it ? this._itemKey(it) : "";
+            (this.inside([x / 100, y / 100], r.outline) && (!ar.length || !areas.length))));
+      const k = on && it ? model.itemKey(it) : "";
       if (k) {
         if (seen.has(k) && seen.get(k) !== it) on = false;
         else seen.set(k, it);
       }
       if (on && it) {
-        for (const id of this._itemIds(it)) shown.add(id);
-        if (this._roomExtra(it)) extra = true;
+        for (const id of this.itemIds(it)) shown.add(id);
+        if (this.#extra(it)) extra = true;
       }
-      el.classList.toggle("vis", on && (this._roomAll || !this._roomExtra(it)));
+      el.classList.toggle("vis", on && (this.showAll || !this.#extra(it)));
     }
-    this._roomHasExtra = extra;
-  },
+    this.#hasExtra = extra;
+  }
 
-  _roomExtra(it) {
-    return model.roomExtra(it, this._config.ui);
-  },
-};
-
-Object.assign(HouseView.prototype, methods);
+  #extra(it: Item | undefined): boolean {
+    return model.roomExtra(it, this.#house._config.ui);
+  }
+}

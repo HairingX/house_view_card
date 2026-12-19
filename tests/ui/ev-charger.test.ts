@@ -148,7 +148,7 @@ describe("the charger's marker", () => {
       f(0);
       return 0;
     });
-    card._roomOpen = { id: "r", items: [], outline: [], pack: {} };
+    card.rooms.current = { id: "r", items: [], outline: [], pack: {} };
     card._drawEvs();
     expect(raf).toHaveBeenCalled();
     expect(flip).toHaveBeenCalled();

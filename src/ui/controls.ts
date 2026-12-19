@@ -172,7 +172,7 @@ const methods: Pick<
     const a = st.getBoundingClientRect();
     this._layout();
     const b = st.getBoundingClientRect();
-    if (a.width && b.width && !this._roomOpen && !reducedMotion())
+    if (a.width && b.width && !this.rooms.current && !reducedMotion())
       st.animate(
         [
           {
@@ -193,7 +193,7 @@ const methods: Pick<
     const st = this._stage;
     const pn = this._cpanel && !this._cpanel.heat ? this._cpanel.el : null;
     let to: [number, number] = [0, 0];
-    if (pn?.isConnected && !this._roomOpen) {
+    if (pn?.isConnected && !this.rooms.current) {
       // Measured with the house in its own place (a slide may be on its way) and the panel as laid
       // out (it pops in scaled).
       const now = getComputedStyle(st).translate.split(" ").map(parseFloat);

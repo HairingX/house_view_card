@@ -238,7 +238,7 @@ function controlRow(c: Ctx, host: HTMLElement, x: ControlRow, dflt?: string): Dr
   });
   return () => {
     set(o.querySelector("em"), c.label(x));
-    set(o.querySelector(".sn"), card._sinceText(st(id)));
+    set(o.querySelector(".sn"), card.markers.since(st(id)));
     o.classList.toggle("on", on(id));
     o.setAttribute("aria-checked", String(on(id)));
     o.classList.toggle("dis", lock() || !ok(id));
@@ -570,7 +570,7 @@ const BLOCKS: Builders = {
           !finite(parseFloat(s0.state)) &&
           s0.attributes.device_class !== "timestamp" &&
           !finite(Date.parse(s0.state));
-        set(r.querySelector(".sn"), word ? card._sinceText(s0) : "");
+        set(r.querySelector(".sn"), word ? card.markers.since(s0) : "");
         if (isNum) {
           const a = s0?.attributes ?? {};
           const v = parseFloat(String(s0?.state));

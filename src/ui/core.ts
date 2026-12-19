@@ -198,7 +198,7 @@ const methods: Pick<
       g.style.setProperty("--gc", rgb.join(","));
       g.style.opacity = on ? String(lit(s) * toNumOr(it.gain, 0.9)) : "0";
     }
-    for (const { it, b, si, layer } of this._lights) {
+    for (const { it, b, si, layer } of this.markers.lights) {
       const s = h.states[it.entity ?? ""];
       const on = s?.state === "on";
       const rgb = !layer || layer.neutral ? rgbOf(s?.attributes.rgb_color) : null;
@@ -217,7 +217,7 @@ const methods: Pick<
       b.setAttribute("aria-pressed", String(on));
       b.style.setProperty("--tint", rgb ? `rgb(${rgb.join(",")})` : "#f2b45c");
     }
-    for (const { it, b, si, lb } of this._ents) {
+    for (const { it, b, si, lb } of this.markers.entities) {
       const s = h.states[it.entity ?? ""];
       const on = entityOn(s);
       if (si) {
@@ -245,9 +245,9 @@ const methods: Pick<
     this.waste.render();
     this.cameras.render();
     for (const v of this.cameras.views) if (v.hass !== undefined) v.hass = h;
-    this._drawApps();
+    this.markers.drawAppliances();
     this.ev.draw();
-    for (const { it, t, v, tg, hu, fo, co } of this._climates) {
+    for (const { it, t, v, tg, hu, fo, co } of this.markers.climates) {
       const r = climateReading(h, it);
       v.textContent = r.temperature;
       if (tg) tg.textContent = r.target;
@@ -260,7 +260,7 @@ const methods: Pick<
       }
       t.classList.toggle("heating", r.heating);
       t.classList.toggle("unavailable", r.unavailable);
-      t.title = `${this._itemName(it)}${r.heating ? " · heating" : ""}`;
+      t.title = `${this.markers.name(it)}${r.heating ? " · heating" : ""}`;
     }
   },
 };

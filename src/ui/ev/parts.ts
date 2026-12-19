@@ -122,7 +122,9 @@ export class ChargerParts {
             }
             // a state: since when
             const sn =
-              STATE_KINDS.includes(String(kind)) || sid.startsWith("lock.") ? h._sinceText(s) : "";
+              STATE_KINDS.includes(String(kind)) || sid.startsWith("lock.")
+                ? h.markers.since(s)
+                : "";
             const name = shown(label) || shown(attr(s, "friendly_name")) || sid;
             body.push(
               html`<div class="r${warn(kind, sid) ? " w" : ""}" data-id="${sid}"><span>${name}${sn ? html`<small class="sn">${sn}</small>` : nothing}</span><b>${String(v)}</b></div>`,

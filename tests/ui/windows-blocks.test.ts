@@ -366,7 +366,7 @@ describe("the switches and group blocks", () => {
         "input_boolean.lock": "on",
       },
     );
-    vi.spyOn(w.card, "_sinceText").mockReturnValue("since 1 h");
+    vi.spyOn(w.card.markers, "since").mockReturnValue("since 1 h");
     w.set({ "switch.a": ["on", { friendly_name: "A" }] });
     const rows = w.all(".c7sw");
     expect(rows.map((r) => r.querySelector("em")?.textContent)).toEqual([
@@ -569,7 +569,7 @@ describe("the settings block", () => {
 
   it("shows each row as its entity suits, with since when for a word", async () => {
     const w = await win([{ type: "settings", entities: ids }], states);
-    vi.spyOn(w.card, "_sinceText").mockReturnValue("since now");
+    vi.spyOn(w.card.markers, "since").mockReturnValue("since now");
     vi.spyOn(w.card, "_fmt").mockImplementation((id) => `F ${String(id)}`);
     w.set({ "sensor.v": "13" });
     const rows = w.all(".pnset .c3list > .cr");

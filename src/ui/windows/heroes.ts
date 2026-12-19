@@ -1011,7 +1011,9 @@ function rooms(c: Ctx, el: HTMLElement, x: RoomsHero): Draw {
     e.addEventListener("click", () => {
       const id = r.entity;
       const m =
-        typeof id === "string" ? card._climates.find((k) => k.it.climate.includes(id)) : undefined;
+        typeof id === "string"
+          ? card.markers.climates.find((k) => k.it.climate.includes(id))
+          : undefined;
       if (m && typeof id === "string" && !m.it.window && m.it.tap_action?.action !== "more-info") {
         card._drill();
         void card._openClimate(m.it, String(m.it.climate.indexOf(id)));

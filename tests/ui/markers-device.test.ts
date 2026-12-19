@@ -259,7 +259,7 @@ describe("the windows a thing opens", () => {
       ]),
     );
     const open = fakeWin(m.card);
-    const [both, bare, named] = m.card._climates.map((c) => c.it);
+    const [both, bare, named] = m.card.markers.climates.map((c) => c.it);
     if (!both || !bare || !named) throw new Error("no climates");
     await m.card._openClimate(both, "week");
     await m.card._openClimate(bare);
@@ -288,7 +288,7 @@ describe("the windows a thing opens", () => {
       ]),
     );
     const open = fakeWin(m.card);
-    const [own, named] = m.card._motEls.map((x) => x.mo);
+    const [own, named] = m.card.markers.motions.map((x) => x.mo);
     if (!own || !named) throw new Error("no motion");
     await m.card._openMotion(own);
     await m.card._openMotion(named);

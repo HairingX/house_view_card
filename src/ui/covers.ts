@@ -388,7 +388,7 @@ export class Covers {
         const isMoving = moving(s);
         stop.hidden = !isMoving;
         st.textContent = skyStatus(s);
-        const since = isMoving ? "" : this.#house._sinceText(s);
+        const since = isMoving ? "" : this.#house.markers.since(s);
         if (sn.textContent !== since) sn.textContent = since;
       };
     });
@@ -595,7 +595,7 @@ export class Covers {
         return () => {
           const op = states()?.states[c.entity ?? ""]?.state === "open";
           pane.classList.toggle("open", op);
-          const t = this.#house._sinceText(c.entity);
+          const t = this.#house.markers.since(c.entity);
           if (wsn.textContent !== t) wsn.textContent = t;
         };
       }
@@ -670,7 +670,7 @@ export class Covers {
           }
           const now = this.fabricNow(c);
           const away = Math.abs(now[0] - cur[0]) > 0.03 || Math.abs(now[1] - cur[1]) > 0.03;
-          const sn = this.#house._sinceOf(ids);
+          const sn = this.#house.markers.sinceOf(ids);
           if (fsn.textContent !== sn) fsn.textContent = sn;
           nowF = now;
           draw();
@@ -808,7 +808,7 @@ export class Covers {
         b.dataset.g = key;
         paint(b, glyph);
       }
-      b.title = this.#house._itemName(c);
+      b.title = this.#house.markers.name(c);
     }
     this.#house._sheetRender?.();
   }

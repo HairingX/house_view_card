@@ -682,7 +682,7 @@ describe("drawing the house", () => {
       },
       LAYERS,
     );
-    const [a, neutral, warm, gone] = card._lights;
+    const [a, neutral, warm, gone] = card.markers.lights;
     expect(a?.b.classList.contains("quietok")).toBe(true);
     expect(a?.b.title).toBe("Lamp");
     expect(a?.b.getAttribute("aria-pressed")).toBe("true");
@@ -701,7 +701,7 @@ describe("drawing the house", () => {
     const { card } = await mount({ tabs: ONE }, { "light.a": "on", "switch.b": "on" });
     const si: StateIcon = document.createElement("span");
     const b = document.createElement("button");
-    card._lights = [
+    card.markers.lights = [
       {
         it: { type: "light", entity: "light.a", at: [0, 0] } as unknown as LightItem,
         b,
@@ -709,7 +709,7 @@ describe("drawing the house", () => {
         layer: undefined,
       },
     ];
-    card._ents = [
+    card.markers.entities = [
       {
         it: { type: "entity", entity: "switch.b", at: [0, 0] } as unknown as EntityItem,
         b: document.createElement("button"),
@@ -744,7 +744,7 @@ describe("drawing the house", () => {
       },
       { "sensor.t": ["4.25", { unit_of_measurement: "°C" }] },
     );
-    const [t, gone] = card._ents;
+    const [t, gone] = card.markers.entities;
     expect(t?.lb.textContent).toBe("4.3 °C");
     expect(t?.b.classList.contains("quietok")).toBe(true);
     expect(t?.b.classList.contains("on")).toBe(false);
@@ -792,7 +792,7 @@ describe("drawing the house", () => {
         "sensor.c": "1500",
       },
     );
-    const [a, gone] = card._climates;
+    const [a, gone] = card.markers.climates;
     expect(a?.v.textContent).toBe("21.0°");
     expect(a?.tg?.textContent).toBe("22.0°");
     expect(a?.hu?.textContent).toBe("40%");
@@ -893,8 +893,8 @@ describe("drawing the house", () => {
     const g = document.createElement("div");
     const e = document.createElement("button");
     card._softGlows = [{ it: light, g }];
-    card._lights = [{ it: light, b, si: null, layer: undefined }];
-    card._ents = [
+    card.markers.lights = [{ it: light, b, si: null, layer: undefined }];
+    card.markers.entities = [
       {
         it: { type: "entity", at: [0, 0] } as unknown as EntityItem,
         b: e,

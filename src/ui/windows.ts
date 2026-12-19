@@ -143,7 +143,7 @@ function statusLine(c: Ctx, host: HTMLElement, rules: readonly Yaml[]): Draw {
   const run = (): void => {
     const action = readAction(cur?.tap_action);
     if (!action) return;
-    card._runAction(btn, undefined, {}, action, "tap");
+    card.markers.run(btn, undefined, {}, action, "tap");
     card._ok(btn);
   };
   const tap = (): void => {

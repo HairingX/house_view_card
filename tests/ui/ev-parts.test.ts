@@ -1229,7 +1229,7 @@ describe("more about the charger", () => {
       ["r w", "Lid", card.ev.value("binary_sensor.wb_lid", "open")],
     ]);
     expect(rows[4]?.querySelector(".sn")?.textContent).toBe(
-      card._sinceText(card._st("lock.wb_cable")),
+      card.markers.since(card._st("lock.wb_cable")),
     );
     expect(rows[3]?.querySelector(".sn")).toBeNull();
     const table = q(el, "table.evph");

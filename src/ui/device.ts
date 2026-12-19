@@ -48,7 +48,7 @@ export class Device {
   open(entityId: string, { readOnly = false }: { readOnly?: boolean } = {}): void {
     const house = this.#house;
     // What must stay on stays read-only however its values are opened: a warning, a reload.
-    const ro = house._itemOf(entityId)?.tap_action?.action === "turn-on" ? true : readOnly;
+    const ro = house.markers.itemOf(entityId)?.tap_action?.action === "turn-on" ? true : readOnly;
     const h = house._hass;
     const dev = h?.entities?.[entityId]?.device_id;
     const d = h && dev ? h.devices?.[dev] : undefined;
@@ -158,7 +158,7 @@ export class Device {
         }
         const nt = rowName(st, id, dn);
         if (label.nodeValue !== nt) label.nodeValue = nt;
-        const since = showsSince(id, st) ? house._sinceText(st) : "";
+        const since = showsSince(id, st) ? house.markers.since(st) : "";
         if (sn.textContent !== since) sn.textContent = since;
         b.classList.toggle("na", st?.state === "unavailable");
         // A command shows what a tap does, not when it last ran.

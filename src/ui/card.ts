@@ -17,6 +17,7 @@ import { Cameras } from "./cameras.ts";
 import { Controls } from "./controls.ts";
 import { Covers } from "./covers.ts";
 import { Device } from "./device.ts";
+import { Markers } from "./markers.ts";
 import { Media } from "./media.ts";
 import { Rooms } from "./rooms.ts";
 import { Waste } from "./waste.ts";
@@ -24,28 +25,13 @@ import { Ev } from "./ev/charger.ts";
 import { Icons } from "./icons.ts";
 import { MusicLink } from "./music/link.ts";
 import type { Point, Yaml } from "../core/values.ts";
-import type {
-  ApplianceItem,
-  CardConfig,
-  ClimateItem,
-  EntityItem,
-  Item,
-  LightItem,
-  MotionItem,
-} from "../config/card.ts";
+import type { CardConfig, ClimateItem, Item, MotionItem } from "../config/card.ts";
 import type { WindowConfig } from "../config/windows.ts";
-import type { ActionConfig } from "../config/actions.ts";
 import type { LoadedHouse } from "./load.ts";
 import type {
-  AppMarker,
-  ClimateMarker,
-  EntityMarker,
   Glow,
-  LightMarker,
   Manifest,
   MarkerEl,
-  MotionMarker,
-  Own,
   PointerDown,
   SoftGlow,
   TabElement,
@@ -206,40 +192,8 @@ export class HouseView extends ReactiveElement {
   readonly icons = new Icons(this);
 
   // ---------- markers on the house (markers.ts) ----------
-  _lights: LightMarker[] = [];
-  _ents: EntityMarker[] = [];
-  _climates: ClimateMarker[] = [];
-  _apps: AppMarker[] = [];
-  _motEls: MotionMarker[] = [];
-  _devUseFor: unknown;
-  _devUse = new Map<string, number>();
-  declare _buildLight: (it: LightItem, own: Own) => void;
-  declare _buildEntity: (it: EntityItem, own: Own) => void;
-  declare _buildClimate: (it: ClimateItem, own: Own) => void;
-  declare _buildApp: (it: ApplianceItem, own: Own) => void;
-  declare _appIds: (it: ApplianceItem) => {
-    state: string;
-    job: string | null;
-    done: string | null;
-  };
-  declare _drawApps: () => void;
-  declare _buildMot: (mo: MotionItem, own: Own) => void;
-  declare _renderMotion: () => void;
-  declare _bindTap: (el: HTMLElement, entityId: string, it?: Partial<Item>) => void;
-  /** Carries out a tap's or a hold's action: the card's own here, Home Assistant's by Home Assistant. */
-  declare _runAction: (
-    el: HTMLElement,
-    entityId: string | undefined,
-    it: Partial<Item>,
-    action: ActionConfig,
-    kind: "tap" | "hold",
-  ) => void;
-  declare _toggle: (id: string) => void;
-  declare _itemName: (it: Item) => string;
-  declare _devUses: (dev: string) => number;
-  declare _sinceText: (s: HassEntity | string | null | undefined) => string;
-  declare _sinceOf: (ids: readonly string[]) => string;
-  declare _itemOf: (entityId: string) => Item | undefined;
+  /** The house's markers of lights, entities, climates, washers and motion sensors. */
+  readonly markers = new Markers(this);
 
   // ---------- windows of the card's own (sheets.ts) ----------
   _sheetEl: HTMLElement | null = null;
@@ -311,6 +265,7 @@ export class HouseView extends ReactiveElement {
   declare _renderRoomWarn0: (all?: readonly Warning[]) => void;
   declare _renderWarnings: () => void;
   declare _warnSheet: () => void;
+  declare _renderMotion: () => void;
 
   // ---------- cameras (cameras.ts) ----------
   /** The house's cameras. */

@@ -80,9 +80,40 @@ elements finds them at once. lit escapes every value, so no text is put together
 | Cameras                                                                   | `src/model/cameras.ts`                                                | `src/ui/cameras.ts`                                                                        |
 | The charger, the cars and the prices                                      | `src/model/ev.ts`, `src/model/car.ts`, `src/model/prices.ts`          | `src/ui/ev/`                                                                               |
 | Windows put together in the YAML: heroes, blocks, history                 | `src/model/windows.ts`                                                | `src/ui/windows.ts`, `src/ui/windows/`                                                     |
-| The Music page and the Music link                                         | `src/config/music.ts`, `src/model/music.ts`                           | `src/ui/music/`                                                                            |
+| The Music page and the Music link                                         | `src/config/music.ts`, `src/model/music*.ts`                          | `src/ui/music/`                                                                            |
 | The heating history                                                       | `src/model/heat.ts`                                                   | `src/ui/heat.ts`                                                                           |
 | The tap log                                                               |                                                                       | `src/ui/tap-log.ts`                                                                        |
+
+## The Music page
+
+`MusicPage` in `src/ui/music/page.ts` holds the page's state (the chosen room, what Play music is set
+to, the commands on their way, ...), follows Home Assistant and the screen, and draws its parts. The
+browser cases reach `md`, `busy`, `mem`, `render`, `pause`, `resume`, `_fit`, `_h`, `fresh` and `el`.
+Each part is a module of plain functions that take the page as their first argument, and each part
+lists what a tap on its controls does; `actions.ts` looks a control's `data-act` up in those lists.
+
+| Module                  | What it is                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `rooms.ts`              | Rooms: every room, the stereo and the speakers, and the room the page works with       |
+| `now.ts`                | Now playing: the bar, the sheet with its transport and position, the sleep timer       |
+| `speakers.ts`           | Now playing's volumes, and rooms taken into and out of a group                         |
+| `queue.ts`              | A Sonos room's queue                                                                   |
+| `commands.ts`           | Play/pause, skip, shuffle, repeat, stop, Stop all music, Clear, the stereo off         |
+| `play.ts`               | Play music: where, whose, the Sonos favorites                                          |
+| `spotify.ts`            | A person's Spotify library, its tiles and the menu of an item                          |
+| `start.ts`              | Starting music: rooms grouped, Music Assistant or Sonos, the stereo, adding to a queue |
+| `through.ts`            | Whether Spotify plays through Music Assistant or Sonos                                 |
+| `parts.ts`              | What the lists, bar and sheets share: whose it is, where and what plays, tiles         |
+| `busy.ts`               | Commands on their way, until what they asked for has happened                          |
+| `calls.ts`              | Service calls and websocket messages, with the snackbar when they are refused          |
+| `dialogs.ts`            | The snackbar, questions and action sheets                                              |
+| `store.ts`              | What this tablet keeps in localStorage                                                 |
+| `icons.ts`, `styles.ts` | Its icons and its style sheet                                                          |
+| `link.ts`               | The Music link beside the house's tab bar                                              |
+
+What these show and decide without the DOM is in the model: what plays where in `src/model/music.ts`,
+the bar's and Now playing's values in `music-now.ts`, what was started from here and whether it has
+started in `music-play.ts`, and what a Spotify item plays and adds to in `music-spotify.ts`.
 
 ## Entities come from the YAML
 

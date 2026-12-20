@@ -16,6 +16,7 @@ import type { HouseView } from "./card.ts";
 import { keepPlace } from "./fit.ts";
 import { paint } from "./lit.ts";
 import * as drawing from "./windows.ts";
+import { t } from "../core/i18n.ts";
 
 const BACK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>`;
 
@@ -103,10 +104,10 @@ export class Windows {
       html`<div class="box"><h3>${
         last === undefined
           ? nothing
-          : html`<button class="bk" type="button" aria-label="Back" @click=${() => {
+          : html`<button class="bk" type="button" aria-label="${t("back")}" @click=${() => {
               back(last);
             }}>${BACK}</button>`
-      }${name}<button class="x" type="button" aria-label="Close" @click=${() => {
+      }${name}<button class="x" type="button" aria-label="${t("close")}" @click=${() => {
         this.close();
       }}>×</button></h3>${body}</div>`,
     );
@@ -207,12 +208,12 @@ export class Windows {
     const o: Yaml = isYaml(hist) ? hist : { entities: hist };
     // What must stay on shows when it was off, in red, listed.
     const shade = readOnly
-      ? { entity: entityId, is: "off", label: "Off", color: "#ff8a7a59", list: true }
-      : { entity: entityId, is: "on", label: "On" };
+      ? { entity: entityId, is: "off", label: t("off"), color: "#ff8a7a59", list: true }
+      : { entity: entityId, is: "on", label: t("on") };
     const w = readWindow({
       title: name,
       blocks: [
-        ...(readOnly ? [] : [{ type: "switches", items: [{ entity: entityId, label: "On" }] }]),
+        ...(readOnly ? [] : [{ type: "switches", items: [{ entity: entityId, label: t("on") }] }]),
         {
           type: "history",
           entities: listOf(o.entities),

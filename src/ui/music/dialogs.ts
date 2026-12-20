@@ -9,6 +9,7 @@ import { html, render } from "lit";
 import { or } from "../../core/values.ts";
 import { icon as ic, type MusicIcon } from "./icons.ts";
 import type { MusicPage } from "./page.ts";
+import { t } from "../../core/i18n.ts";
 
 /** An option of an action sheet: its key, its name and its icon. */
 export interface MenuOption {
@@ -62,7 +63,7 @@ export function dialog(
     title,
     text: body,
     ok,
-    cancel = "Cancel",
+    cancel = t("cancel"),
     sub,
   }: {
     title: string;
@@ -106,7 +107,7 @@ export function menu(
   return new Promise((res) => {
     sc.replaceChildren(
       ...drawn(html`<div class="dlg msheet" role="dialog" aria-modal="true" aria-labelledby="dlt"><h2 id="dlt">${title}</h2>${sub ? html`<span class="dsub">${sub}</span>` : ""}
-      ${opts.map((o) => html`<button type="button" class="mopt" data-r="${o.k}">${ic(o.i, 24)}<span>${o.n}</span></button>`)}<div class="acts"><button type="button" class="dbtn" data-r="">Cancel</button></div></div>`)
+      ${opts.map((o) => html`<button type="button" class="mopt" data-r="${o.k}">${ic(o.i, 24)}<span>${o.n}</span></button>`)}<div class="acts"><button type="button" class="dbtn" data-r="">${t("cancel")}</button></div></div>`)
         .childNodes,
     );
     sc.hidden = false;

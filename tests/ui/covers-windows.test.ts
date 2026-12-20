@@ -3,6 +3,8 @@ import { ITEMS, STATES, house, pointer } from "../fixtures/covers.ts";
 import type { StateSpec } from "../fixtures/hass.ts";
 import type { CoverItem } from "../../src/config/card.ts";
 import type { HouseView } from "../../src/ui/card.ts";
+import { mount, settle } from "../fixtures/card.ts";
+import { fakeHass } from "../fixtures/hass.ts";
 import type { RoomChip } from "../../src/ui/types.ts";
 
 const ROOM = {
@@ -451,6 +453,22 @@ describe("the curtains in a window", () => {
     expect(h.calls().at(-1)).toMatchObject({ data: { entity_id: "cover.roller", position: 0 } });
     byText(w, "Open").click();
     expect(h.calls().at(-1)).toMatchObject({ data: { entity_id: "cover.roller", position: 100 } });
+  });
+
+  it("say Åbn and Luk on their buttons when Home Assistant speaks Danish", async () => {
+    const m = await mount({ tabs: [{ id: "covers", name: "Covers", items: ITEMS }] }, STATES);
+    const hass = fakeHass(STATES, { language: "da" });
+    m.host.hass = hass;
+    await settle();
+    const card = m.host.house;
+    if (!card) throw new Error("no house");
+    card.covers.sceneSheet(chip(card));
+    const w = frames(sheet(card))[0]?.parentElement;
+    if (!w) throw new Error("no curtain");
+    byText(w, "Luk").click();
+    expect(hass.calls.at(-1)).toMatchObject({ data: { entity_id: "cover.roller", position: 0 } });
+    byText(w, "Åbn").click();
+    expect(hass.calls.at(-1)).toMatchObject({ data: { entity_id: "cover.roller", position: 100 } });
   });
 
   it("are picked together, then follow the one moved", async () => {

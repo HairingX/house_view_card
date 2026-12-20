@@ -7,6 +7,7 @@
 import { attrStr, domainOf, type Hass, type HassEntity } from "../core/hass.ts";
 import { or, str } from "../core/values.ts";
 import type { WasteItem } from "../config/card.ts";
+import { t } from "../core/i18n.ts";
 
 /** One bin as it is now. */
 export interface BinState {
@@ -157,17 +158,17 @@ export function markBinCall(b: BinState, out: boolean): ServiceCall {
 /** When a bin is collected, as its row says it. */
 export function binWhen(days: number | null): string {
   return days == null
-    ? "unknown"
+    ? t("unknown")
     : days === 0
-      ? "today"
+      ? t("today")
       : days === 1
-        ? "tomorrow"
-        : `in ${String(days)} days`;
+        ? t("tomorrow")
+        : t("inDays", { n: days });
 }
 
 /** The days to the next collection, as the chip says it. */
 export function chipDays(min: number | null): string {
-  return min == null ? "–" : min === 1 ? "tomorrow" : `${String(min)} days`;
+  return min == null ? "–" : min === 1 ? t("tomorrow") : t("days", { n: min });
 }
 
 /** The bins in the order the window lists them: soonest first, those collected today last. */

@@ -14,6 +14,7 @@ import { pend, unpend } from "./busy.ts";
 import { call, ws } from "./calls.ts";
 import { icon as ic } from "./icons.ts";
 import type { MusicPage } from "./page.ts";
+import { t } from "../../core/i18n.ts";
 
 /** The queue read for a room: its songs, how many show, and whether it is loading or failed. */
 export interface Queue {
@@ -31,27 +32,27 @@ export function queueHtml(page: MusicPage, md: MusicModel, compact: boolean): Te
   if (!g || !q) return "";
   const cur = or(g.qpos, 1) - 1;
   const items = q.items;
-  const head = html`<div class="ph"><button type="button" class="ib${compact ? " flat" : ""}" data-act="qback" aria-label="Back to Now playing">${ic("back")}</button>
-    <div class="sub"><h2 class="ptitle">Queue</h2><small>${plus(g.names)}${g.qsize ? ` · ${String(g.qsize)} songs` : ""}</small></div></div>`;
+  const head = html`<div class="ph"><button type="button" class="ib${compact ? " flat" : ""}" data-act="qback" aria-label="${t("backToNowPlaying")}">${ic("back")}</button>
+    <div class="sub"><h2 class="ptitle">${t("queue")}</h2><small>${plus(g.names)}${g.qsize ? ` · ${t("nSongs", { n: g.qsize })}` : ""}</small></div></div>`;
   if (q.loading && !items.length)
-    return html`${head}<div class="pb"><p class="hint">Getting the queue…</p></div>`;
+    return html`${head}<div class="pb"><p class="hint">${t("gettingQueue")}</p></div>`;
   if (q.error)
-    return html`${head}<div class="pb"><p class="hint">Couldn't get the queue.</p><button type="button" class="crumb" data-act="qreload">Try again</button></div>`;
+    return html`${head}<div class="pb"><p class="hint">${t("noQueue")}</p><button type="button" class="crumb" data-act="qreload">${t("tryAgain")}</button></div>`;
   const from = Math.max(0, cur);
   const to = Math.min(items.length, from + (q.n || 60));
   const rows: TemplateResult[] = [];
   for (const [n, it] of items.slice(from, to).entries()) {
     const i = from + n;
     const now = i === cur;
-    const t = nonEmpty(it.media_title) ?? "Song";
+    const title = nonEmpty(it.media_title) ?? t("song");
     const a = nonEmpty(it.media_artist) ?? "";
-    rows.push(html`<div role="listitem" class="qrow${now ? " cur" : ""}" aria-current=${now ? "true" : nothing}><button type="button" class="qmain" data-act="qplay" data-i="${i}" aria-label="${now ? "Now playing" : "Play"}: ${t}">
-      <span class="qn">${page.busy?.get(`q:${String(i)}`) ? html`<span class="spin" aria-hidden="true"></span>` : now ? ic("eq", 22) : i + 1}</span><span class="qt"><b>${t}</b><small>${a}${now ? " · now playing" : ""}</small></span></button>
-      ${now ? "" : html`<button type="button" class="rm" data-act="qdel" data-i="${i}" aria-label="Take ${t} out of the queue">${ic("close", 22)}</button>`}</div>`);
+    rows.push(html`<div role="listitem" class="qrow${now ? " cur" : ""}" aria-current=${now ? "true" : nothing}><button type="button" class="qmain" data-act="qplay" data-i="${i}" aria-label="${now ? t("nowPlaying") : t("play")}: ${title}">
+      <span class="qn">${page.busy?.get(`q:${String(i)}`) ? html`<span class="spin" aria-hidden="true"></span>` : now ? ic("eq", 22) : i + 1}</span><span class="qt"><b>${title}</b><small>${a}${now ? ` · ${t("nowPlayingLower")}` : ""}</small></span></button>
+      ${now ? "" : html`<button type="button" class="rm" data-act="qdel" data-i="${i}" aria-label="${t("takeOutOfQueue", { title })}">${ic("close", 22)}</button>`}</div>`);
   }
   const more =
     to < items.length
-      ? html`<button type="button" class="crumb" data-act="qmore" style="align-self:center">Show more</button>`
+      ? html`<button type="button" class="crumb" data-act="qmore" style="align-self:center">${t("showMore")}</button>`
       : "";
   return html`${head}<div class="pb scroll" role="list" style="gap:6px">${rows}${more}</div>`;
 }

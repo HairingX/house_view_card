@@ -14,6 +14,7 @@ import { call } from "./calls.ts";
 import { snack } from "./dialogs.ts";
 import type { MusicPage } from "./page.ts";
 import { store } from "./store.ts";
+import { t } from "../../core/i18n.ts";
 
 /** Stop all music: pauses the rooms, stops the speakers and the stereo, as `stop_all` says, with a way to resume the rooms. */
 export function stopAll(page: MusicPage): void {
@@ -43,14 +44,14 @@ export function stopAll(page: MusicPage): void {
     });
   const n = gs.reduce((a, g) => a + g.members.length, 0);
   const parts: string[] = [];
-  if (n) parts.push(`Paused ${String(n)} room${n > 1 ? "s" : ""}`);
-  if (sp.length) parts.push(`Stopped ${and(sp.map((x) => x.name))}`);
-  if (st) parts.push(`Paused ${st.name}`);
+  if (n) parts.push(t("pausedRooms", { n }));
+  if (sp.length) parts.push(t("stoppedNames", { names: and(sp.map((x) => x.name)) }));
+  if (st) parts.push(t("pausedName", { name: st.name }));
   if (parts.length)
     snack(
       page,
       parts.join(" · "),
-      n ? `Resume ${String(n)} room${n > 1 ? "s" : ""}` : "",
+      n ? t("resumeRooms", { n }) : "",
       () => {
         gs.forEach((g) => {
           void call(page, "media_player", "media_play", { entity_id: g.ctl }, and(g.names));
@@ -72,13 +73,14 @@ export async function clear(page: MusicPage, g: Unit | null): Promise<void> {
   const c = g.coord;
   const first = [...g.members, c].slice(0, 1).join("");
   const tail = g.connect
-    ? ` Sonos still holds the Spotify session: end it in ${g.who.p ? `${poss(g.who.p.name)} Spotify app` : "the Spotify app that started it"}.`
+    ? " " +
+      (g.who.p ? t("sonosHoldsSpotifyOf", { who: poss(g.who.p.name) }) : t("sonosHoldsSpotify"))
     : g.radio
-      ? " Sonos still holds the radio station."
+      ? " " + t("sonosHoldsRadio")
       : "";
   pend(page, k, (m) => !m.groupOf[first]?.listed, {
     ms: 15000,
-    fail: `${n} still has ${g.title || "music"} ready.${tail}`,
+    fail: t("stillReady", { name: n, what: g.title || t("musicLower") }) + tail,
   });
   page.render(true);
   if (g.ma) {
@@ -161,7 +163,7 @@ export const COMMAND_ACTIONS: Actions = {
       const k = "pp:stereo";
       pend(page, k, (m) => m.stereo?.playing === want, {
         want,
-        fail: `${st.name} didn't ${want ? "start" : "pause"}. Try again.`,
+        fail: t(want ? "didNotStart" : "didNotPause", { name: st.name }),
       });
       page.render(true);
       void (
@@ -182,7 +184,7 @@ export const COMMAND_ACTIONS: Actions = {
     const k = `pp:${x.id}`;
     pend(page, k, (m) => m.groupOf[first]?.playing === want, {
       want,
-      fail: `${and(x.names)} didn't ${want ? "start" : "pause"}. Try again.`,
+      fail: t(want ? "didNotStart" : "didNotPause", { name: and(x.names) }),
     });
     page.render(true);
     void call(page, "media_player", "media_play_pause", { entity_id: x.ctl }, and(x.names)).then(
@@ -225,13 +227,13 @@ export const COMMAND_ACTIONS: Actions = {
     const sp = st.sp && h.states[st.sp]?.state === "playing" ? st.sp : null;
     pend(page, "stoff", (m) => !m.stereo?.on, {
       ms: 25000,
-      fail: `${st.name} didn't turn off. Try again.`,
+      fail: t("didNotTurnOff", { name: st.name }),
     });
     page.render(true);
     void (sp ? call(page, "media_player", "media_pause", { entity_id: sp }) : Promise.resolve(true))
       .then(() => call(page, "media_player", "turn_off", { entity_id: st.c.entity }, st.name))
       .then((y) => {
-        if (y) snack(page, `Turning off ${st.name}…`, "", null, 5000);
+        if (y) snack(page, t("turningOff", { name: st.name }), "", null, 5000);
         else unpend(page, "stoff");
       });
   },

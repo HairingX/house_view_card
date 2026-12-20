@@ -17,10 +17,11 @@ import { call } from "./calls.ts";
 import { dialog, snack } from "./dialogs.ts";
 import { icon as ic } from "./icons.ts";
 import type { MusicPage } from "./page.ts";
+import { t } from "../../core/i18n.ts";
 
 /** A volume slider: a room's, or a group's. */
 export function volInput(kind: "g" | "r", key: string, v: number, name: string): TemplateResult {
-  return html`<input type="range" min="0" max="100" step="1" .value=${live(String(v))} style=${live(`--v:${String(v)}%`)} data-gvol=${kind === "g" ? key : nothing} data-vol=${kind === "g" ? nothing : key} aria-label="Volume, ${name}">`;
+  return html`<input type="range" min="0" max="100" step="1" .value=${live(String(v))} style=${live(`--v:${String(v)}%`)} data-gvol=${kind === "g" ? key : nothing} data-vol=${kind === "g" ? nothing : key} aria-label="${t("volumeOf", { name })}">`;
 }
 
 /** A volume's row: mute, down, the slider, up, and for a room in a group, taking it out. */
@@ -38,23 +39,23 @@ export function volRow(
   const v = Math.round(or(vol, 0) * 100);
   const act = kind === "g" ? "g" : "";
   const key = kind === "g" ? gid : id;
-  const lbl = kind === "g" ? "the group" : name;
-  const mute = html`<button type="button" class="ib${muted ? " on" : ""}" data-act="${act}mute" data-e="${key}" aria-label="Mute ${lbl}" aria-pressed="${String(muted)}">${ic(muted ? "volOff" : "volHigh", 22)}</button>`;
-  const dn = html`<button type="button" class="ib" data-act="${act}vdn" data-e="${key}" aria-label="${kind === "g" ? "Group" : name} volume down">${ic("minus", 22)}</button>`;
-  const up = html`<button type="button" class="ib" data-act="${act}vup" data-e="${key}" aria-label="${kind === "g" ? "Group" : name} volume up">${ic("plus", 22)}</button>`;
+  const lbl = kind === "g" ? t("theGroup") : name;
+  const mute = html`<button type="button" class="ib${muted ? " on" : ""}" data-act="${act}mute" data-e="${key}" aria-label="${t("muteName", { name: lbl })}" aria-pressed="${String(muted)}">${ic(muted ? "volOff" : "volHigh", 22)}</button>`;
+  const dn = html`<button type="button" class="ib" data-act="${act}vdn" data-e="${key}" aria-label="${kind === "g" ? t("groupVolumeDown") : t("nameVolumeDown", { name })}">${ic("minus", 22)}</button>`;
+  const up = html`<button type="button" class="ib" data-act="${act}vup" data-e="${key}" aria-label="${kind === "g" ? t("groupVolumeUp") : t("nameVolumeUp", { name })}">${ic("plus", 22)}</button>`;
   const rng = volInput(kind, key, v, lbl);
-  const pct = html`<span class="vp" data-pct="${key}" .textContent=${live(`${muted && compact ? "Muted · " : ""}${String(v)}%`)}></span>`;
-  const nm = kind === "g" ? "Group volume" : name;
+  const pct = html`<span class="vp" data-pct="${key}" .textContent=${live(`${muted && compact ? `${t("muted")} · ` : ""}${String(v)}%`)}></span>`;
+  const nm = kind === "g" ? t("groupVolume") : name;
   if (compact) {
     const kr = mark(page, `rm:${id}`);
     const more = canRemove
-      ? html`<button type="button" class="ib flat${kr.c}" aria-busy=${kr.busy} data-bk=${kr.bk} data-act="roommenu" data-e="${id}" data-g="${gid}" aria-label="More for ${name}" aria-haspopup="dialog">${ic("dots", 22)}</button>`
+      ? html`<button type="button" class="ib flat${kr.c}" aria-busy=${kr.busy} data-bk=${kr.bk} data-act="roommenu" data-e="${id}" data-g="${gid}" aria-label="${t("moreFor", { name })}" aria-haspopup="dialog">${ic("dots", 22)}</button>`
       : "";
     return html`<div class="vcard${kind === "g" ? " grp" : ""}"><div class="vl1"><span class="vn">${nm}</span>${pct}${more}</div><div class="vl2">${mute}${dn}${rng}${up}</div></div>`;
   }
   const kx = mark(page, `rm:${id}`);
   const rm = canRemove
-    ? html`<button type="button" class="rm${kx.c}" aria-busy=${kx.busy} data-bk=${kx.bk} data-act="remove" data-e="${id}" data-g="${gid}" aria-label="Take ${name} out of the group">${ic("close", 22)}</button>`
+    ? html`<button type="button" class="rm${kx.c}" aria-busy=${kx.busy} data-bk=${kx.bk} data-act="remove" data-e="${id}" data-g="${gid}" aria-label="${t("takeOutOfGroup", { name })}">${ic("close", 22)}</button>`
     : html`<span class="vx"></span>`;
   return html`<div class="vrow${kind === "g" ? " grp" : ""}"><span class="vn">${nm}</span>${mute}${dn}${rng}${up}${pct}${rm}</div>`;
 }
@@ -71,7 +72,7 @@ export function roomsHtml(
   const gv = groupVolume(page._h?.states, g.members);
   const rows: TemplateResult[] = [];
   if (multi)
-    rows.push(volRow(page, "g", g.id, "Group volume", gv.v, gv.muted, compact, g.id, false));
+    rows.push(volRow(page, "g", g.id, t("groupVolume"), gv.v, gv.muted, compact, g.id, false));
   for (const id of g.members)
     rows.push(
       volRow(
@@ -88,11 +89,15 @@ export function roomsHtml(
     );
   const others = md.rooms.filter((r) => !g.members.includes(r.id));
   const chips = others.map((r) => {
-    const busy = r.busy ? (r.busy.who.p ? `${r.busy.who.p.name} is playing` : "playing") : "";
+    const busy = r.busy
+      ? r.busy.who.p
+        ? t("whoIsPlaying", { who: r.busy.who.p.name })
+        : t("playingLower")
+      : "";
     const ka = mark(page, `add:${r.id}`);
-    return html`<button type="button" class="chip${ka.c}" aria-busy=${ka.busy} data-bk=${ka.bk} data-act="add" data-e="${r.id}" data-g="${g.id}" ?disabled=${!r.ok} aria-label="Add ${r.name} to the group${busy ? `. ${busy} there` : ""}${r.ok ? "" : ", unavailable"}">${ic("plus", 20)}${r.name}${busy ? html`<span class="c3"> · ${busy}</span>` : ""}${r.ok ? "" : html`<span class="c3"> · unavailable</span>`}</button>`;
+    return html`<button type="button" class="chip${ka.c}" aria-busy=${ka.busy} data-bk=${ka.bk} data-act="add" data-e="${r.id}" data-g="${g.id}" ?disabled=${!r.ok} aria-label="${t("addToGroup", { name: r.name })}${busy ? `. ${t("busyThere", { busy })}` : ""}${r.ok ? "" : `, ${t("unavailableState")}`}">${ic("plus", 20)}${r.name}${busy ? html`<span class="c3"> · ${busy}</span>` : ""}${r.ok ? "" : html`<span class="c3"> · ${t("unavailableState")}</span>`}</button>`;
   });
-  return html`<div class="vrows">${rows}</div>${others.length ? html`<div class="chips">${compact ? "" : html`<span class="lbl">Add a speaker:</span>`}${chips}</div>` : ""}`;
+  return html`<div class="vrows">${rows}</div>${others.length ? html`<div class="chips">${compact ? "" : html`<span class="lbl">${t("addSpeaker")}</span>`}${chips}</div>` : ""}`;
 }
 
 /** A slider moved: a song's position, or a volume; `done` when the finger lifts. */
@@ -104,8 +109,8 @@ export function range(page: MusicPage, r: EventTarget | null, done: boolean): vo
   r.style.setProperty("--v", `${String((v / max) * 100)}%`);
   if (d.seek) {
     page.seeking = done ? null : d.seek;
-    const t = page.el.querySelector(`[data-cur="${CSS.escape(d.seek)}"]`);
-    if (t) t.textContent = mmss(v);
+    const cur = page.el.querySelector(`[data-cur="${CSS.escape(d.seek)}"]`);
+    if (cur) cur.textContent = mmss(v);
     if (done)
       void call(page, "media_player", "media_seek", {
         entity_id: page.md?.unit(d.seek)?.ctl ?? d.seek,
@@ -157,12 +162,12 @@ async function addRoom(page: MusicPage, id: string, gid: string): Promise<void> 
   const g = md?.groups.find((x) => x.id === gid);
   if (!r || !g) return;
   if (r.busy && r.busy.id !== g.id) {
-    const t = busyText([r]);
+    const q = busyText([r]);
     if (
       !(await dialog(page, {
-        title: t.title,
-        text: `${t.text} ${r.name} joins ${and(g.names)}.`,
-        ok: `Take ${r.name}`,
+        title: q.title,
+        text: `${q.text} ${t("joins", { name: r.name, group: and(g.names) })}`,
+        ok: t("takeName", { name: r.name }),
       }))
     )
       return;
@@ -170,7 +175,7 @@ async function addRoom(page: MusicPage, id: string, gid: string): Promise<void> 
   const k = `add:${id}`;
   pend(page, k, (m) => m.groupOf[id]?.coord === g.coord, {
     ms: 15000,
-    fail: `${r.name} didn't join. Try again.`,
+    fail: t("didNotJoin", { name: r.name }),
   });
   page.render(true);
   void call(page, "media_player", "join", { entity_id: g.coord, group_members: [id] }, r.name).then(
@@ -196,8 +201,8 @@ function removeRoom(page: MusicPage, id: string, gid: string): void {
     }
     snack(
       page,
-      `${r.name} stopped and left the group`,
-      "Undo",
+      t("leftGroup", { name: r.name }),
+      t("undo"),
       () => {
         const back = rest.map((x) => page.md?.groupOf[x]).find(Boolean);
         if (back)
@@ -256,9 +261,9 @@ export const SPEAKER_ACTIONS: Actions = {
   roommenu: (page, d, md) => {
     void dialog(page, {
       title: md.rooms.find((r) => r.id === d.e)?.name ?? "",
-      ok: "Take out of the group",
-      cancel: "Cancel",
-      text: "Its music stops. You can undo it right after.",
+      ok: t("takeOut"),
+      cancel: t("cancel"),
+      text: t("takeOutText"),
     }).then((y) => {
       if (y) removeRoom(page, d.e ?? "", d.g ?? "");
     });

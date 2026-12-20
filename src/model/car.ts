@@ -8,6 +8,7 @@
 import { attr, attrStr, isLive, type HassEntity } from "../core/hass.ts";
 import { list, nonEmpty, or, str, yaml, type Yaml } from "../core/values.ts";
 import type { IconName } from "../config/icons.ts";
+import { t, type TextKey } from "../core/i18n.ts";
 
 /** A language for numbers and times, as `toLocaleString` takes it. */
 export type Locale = string | string[];
@@ -25,12 +26,12 @@ export function clock(t: number | string, L: Locale): string {
 }
 
 /** How long ago a moment was, as a person says it. */
-export function ago(t: number, now: number, L: Locale): string {
-  const m = (now - t) / 60000;
-  if (m < 1.5) return "just now";
-  if (m < 60) return `${String(Math.round(m))} min ago`;
-  if (m < 24 * 60) return `${String(Math.round(m / 60))} h ago`;
-  return new Date(t).toLocaleDateString(L, { day: "numeric", month: "short" });
+export function ago(at: number, now: number, L: Locale): string {
+  const m = (now - at) / 60000;
+  if (m < 1.5) return t("justNow");
+  if (m < 60) return t("minutesAgo", { n: Math.round(m) });
+  if (m < 24 * 60) return t("hoursAgo", { n: Math.round(m / 60) });
+  return new Date(at).toLocaleDateString(L, { day: "numeric", month: "short" });
 }
 
 /** A span of milliseconds as minutes and seconds. */
@@ -42,12 +43,12 @@ export function mmss(ms: number): string {
 /** The tabs of a car's pane. */
 export type CarTab = "charging" | "climate" | "doors" | "car";
 
-/** Every tab, by its key, with its name: the order they come in when the YAML names none. */
-export const CAR_TAB_NAMES: Readonly<Record<CarTab, string>> = {
-  charging: "Charging",
-  climate: "Climate",
-  doors: "Doors",
-  car: "Car",
+/** Every tab, by its key, with its name's text: the order they come in when the YAML names none. */
+export const CAR_TAB_NAMES: Readonly<Record<CarTab, TextKey>> = {
+  charging: "carCharging",
+  climate: "carClimate",
+  doors: "carDoors",
+  car: "carCar",
 };
 
 const TAB_KEYS: readonly CarTab[] = ["charging", "climate", "doors", "car"];
@@ -72,18 +73,18 @@ function items(v: unknown): readonly unknown[] {
 
 /** The tabs in their order: those `tabs:` names first, then the rest. */
 export function carTabs(tabs: unknown): [CarTab, string][] {
-  const first = list(tabs).map((t) => String(t));
+  const first = list(tabs).map((x) => String(x));
   const keys = [...new Set([...first.filter(isTab), ...TAB_KEYS])];
-  return keys.map((t) => [t, CAR_TAB_NAMES[t]]);
+  return keys.map((k) => [k, t(CAR_TAB_NAMES[k])]);
 }
 
-/** What a control's kind looks like: its icon on, its icon off, its word and its tab. */
+/** What a control's kind looks like: its icon on, its icon off, its word's text and its tab. */
 export const CONTROL_LOOKS: Readonly<
-  Record<string, readonly [IconName, IconName, string, CarTab] | undefined>
+  Record<string, readonly [IconName, IconName, TextKey, CarTab] | undefined>
 > = {
-  climate: ["car_climate", "car_climate_off", "Climate", "climate"],
-  defrost: ["car_defrost", "car_defrost_off", "Defrost", "climate"],
-  charging: ["car_charge_stop", "car_charge_start", "Charging", "charging"],
+  climate: ["car_climate", "car_climate_off", "carClimate", "climate"],
+  defrost: ["car_defrost", "car_defrost_off", "carDefrost", "climate"],
+  charging: ["car_charge_stop", "car_charge_start", "carCharging", "charging"],
 };
 
 /** A big switch on the car that acts at once. */
@@ -476,25 +477,25 @@ export function carStats(
   c: Yaml,
   pid: (id: unknown) => string | null,
 ): Record<"charging" | "climate" | "car", CarStat[]> {
-  const rows = (defs: readonly (readonly [unknown, string, IconName, StatKind])[]): CarStat[] =>
+  const rows = (defs: readonly (readonly [unknown, TextKey, IconName, StatKind])[]): CarStat[] =>
     defs.flatMap(([k, label, ic, kind]) => {
       const id = k === "svc" ? (c.inspection ? "svc" : null) : pid(k);
-      return id ? [{ id, label, ic, kind }] : [];
+      return id ? [{ id, label: t(label), ic, kind }] : [];
     });
   return {
     charging: rows([
-      [c.charging_power, "Power", "car_power", "live"],
-      [c.remaining, "To the limit", "car_time_to_limit", "min"],
-      [c.battery_kwh, "In the battery", "car_battery_energy", undefined],
-      [c.charging_rate, "Speed", "car_charge_speed", "live"],
+      [c.charging_power, "carPower", "car_power", "live"],
+      [c.remaining, "carToLimit", "car_time_to_limit", "min"],
+      [c.battery_kwh, "carInBattery", "car_battery_energy", undefined],
+      [c.charging_rate, "carSpeed", "car_charge_speed", "live"],
     ]),
-    climate: rows([[c.climate_ready, "Ready in", "car_climate_ready", "min"]]),
+    climate: rows([[c.climate_ready, "carReadyIn", "car_climate_ready", "min"]]),
     car: rows([
-      [or(c.location, null), "Where", "car_location", "where"],
-      [c.mileage, "Odometer", "car_odometer", undefined],
-      [c.mileage_yearly, "Per year", "car_per_year", undefined],
-      ["svc", "Service", "car_service", "svc"],
-      [c.inspection_km, "Service in", "car_service_in", undefined],
+      [or(c.location, null), "carWhere", "car_location", "where"],
+      [c.mileage, "carOdometer", "car_odometer", undefined],
+      [c.mileage_yearly, "carPerYear", "car_per_year", undefined],
+      ["svc", "carService", "car_service", "svc"],
+      [c.inspection_km, "carServiceIn", "car_service_in", undefined],
     ]),
   };
 }
@@ -508,7 +509,7 @@ export function inspectionStat(
   const sd = ins?.state;
   const du = scalar(attr(ins, "unit_of_measurement")).toLowerCase();
   const nd = parseFloat(String(sd));
-  if (Number.isFinite(nd) && /^(d|days?)$/.test(du)) return [nf(nd, L), nd === 1 ? "day" : "days"];
+  if (Number.isFinite(nd) && /^(d|days?)$/.test(du)) return [nf(nd, L), t("unitDays", { n: nd })];
   const dd =
     sd && /^\d{4}-\d{2}-\d{2}/.test(sd) ? new Date(sd.length === 10 ? sd + "T12:00:00" : sd) : null;
   return dd && !isNaN(dd.getTime())
@@ -518,11 +519,13 @@ export function inspectionStat(
 
 /** Minutes as [value, unit]: hours and minutes, or minutes; a dash when there are none. */
 export function minutesStat(min: number): [string, string] {
-  const t = Math.round(min);
-  if (!(t > 0)) return ["–", ""];
-  const hh = Math.floor(t / 60);
-  const mm = t % 60;
-  return hh ? [`${String(hh)}:${String(mm).padStart(2, "0")}`, "h"] : [String(mm), "min"];
+  const total = Math.round(min);
+  if (!(total > 0)) return ["–", ""];
+  const hh = Math.floor(total / 60);
+  const mm = total % 60;
+  return hh
+    ? [`${String(hh)}:${String(mm).padStart(2, "0")}`, t("unitHours")]
+    : [String(mm), t("unitMinutes")];
 }
 
 /** A number as [value, unit]: a plain number in the user's language, else as Home Assistant says it. */
@@ -541,8 +544,8 @@ export function zoneName(
   fmt: string,
 ): string {
   if (!isLive(ws)) return "–";
-  if (ws.state === "home") return nonEmpty(attr(states["zone.home"], "friendly_name")) ?? "Home";
-  if (ws.state === "not_home") return "Away";
+  if (ws.state === "home") return nonEmpty(attr(states["zone.home"], "friendly_name")) ?? t("home");
+  if (ws.state === "not_home") return t("away");
   return nonEmpty(attr(states["zone." + ws.state], "friendly_name")) ?? fmt;
 }
 
@@ -561,18 +564,26 @@ export const CAR_SIDES: readonly CarSide[] = [
   "rear_right",
 ];
 
-/** What each part that can be open is called, in the order they are said. */
-export const PART_WORDS: Readonly<Record<string, string | undefined>> = {
-  bonnet: "Bonnet",
-  trunk: "Boot",
-  sunroof: "Sunroof",
-  ...Object.fromEntries(
-    CAR_SIDES.flatMap((x) => [
-      [`door_${x}`, `${x.replace("_", " ")} door`],
-      [`window_${x}`, `${x.replace("_", " ")} window`],
-    ]),
-  ),
+/** The text of what each part that can be open is called, in the order they are said. */
+export const PART_WORDS: Readonly<Record<string, TextKey | undefined>> = {
+  bonnet: "carBonnet",
+  trunk: "carBoot",
+  sunroof: "carSunroof",
+  door_front_left: "carDoorFrontLeft",
+  window_front_left: "carWindowFrontLeft",
+  door_front_right: "carDoorFrontRight",
+  window_front_right: "carWindowFrontRight",
+  door_rear_left: "carDoorRearLeft",
+  window_rear_left: "carWindowRearLeft",
+  door_rear_right: "carDoorRearRight",
+  window_rear_right: "carWindowRearRight",
 };
+
+/** What a part that can be open is called; its key when it has no word. */
+export function partWord(k: string): string {
+  const key = PART_WORDS[k];
+  return key ? t(key) : k;
+}
 
 /** Which sensor is which part of the drawing (`doors:`); null for a part with none. */
 export function carParts(
@@ -597,10 +608,13 @@ export function carParts(
 /** What the Doors tab says: locked or not, and what is open. */
 export function doorsSay(un: boolean | null, open: readonly string[]): string {
   const say = [
-    un === null ? "" : un ? "Unlocked" : "Locked",
+    un === null ? "" : un ? t("unlocked") : t("locked"),
     open.length
-      ? `${open.join(", ").replace(/^./, (ch) => (un === null ? ch.toUpperCase() : ch))} open`
-      : "all closed",
+      ? t("carPartsOpen", {
+          n: open.length,
+          parts: open.join(", ").replace(/^./, (ch) => (un === null ? ch.toUpperCase() : ch)),
+        })
+      : t("carAllClosed"),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -637,10 +651,13 @@ export function sayLine(
   L: Locale,
 ): string {
   const end = n.charging && n.left > 0 ? clock(now + n.left * 60000, L) : "";
-  const to = lim != null ? `${String(Math.round(lim))} %` : "full";
-  if (n.charging) return `Charging at ${nf(n.pw, L, 1)} kW${end ? `, ${to} at ${end}` : ""}`;
-  if (n.plug) return `Plugged in, not charging${cableUnlocked ? " - the cable is not locked" : ""}`;
-  return "Not plugged in";
+  const to = lim != null ? `${String(Math.round(lim))} %` : t("carFull");
+  if (n.charging)
+    return end
+      ? t("carChargingUntil", { kw: nf(n.pw, L, 1), to, end })
+      : t("carChargingAt", { kw: nf(n.pw, L, 1) });
+  if (n.plug) return cableUnlocked ? t("carPluggedCableUnlocked") : t("carPluggedNotCharging");
+  return t("carNotPluggedIn");
 }
 
 /** What a tab says of its part: its icon, a word, and its class. */
@@ -669,32 +686,36 @@ export function climateOn(cl: HassEntity | undefined): boolean {
 }
 
 /** How each tab says how its part of the car is. */
-export function tabLook(t: CarTab, x: TabLookInput, L: Locale): TabLook {
+export function tabLook(tab: CarTab, x: TabLookInput, L: Locale): TabLook {
   const { n } = x;
-  if (t === "charging")
+  if (tab === "charging")
     return {
       icon: n.charging ? "car_charging" : n.plug ? "car_plugged_in" : "car_unplugged",
-      sub: n.charging ? `${nf(n.pw, L, 1)} kW` : n.plug ? "Plugged in" : "Unplugged",
+      sub: n.charging ? `${nf(n.pw, L, 1)} kW` : n.plug ? t("pluggedIn") : t("unplugged"),
       cls: n.charging ? "c7go" : x.cableUnlocked ? "c3alert" : "",
     };
-  if (t === "climate") {
+  if (tab === "climate") {
     const on = climateOn(x.climate);
     return {
       icon: on ? "car_climate" : "car_climate_off",
-      sub: !x.climate ? "–" : on ? `${nf(Number(attr(x.climate, "temperature")), L, 1)}°` : "Off",
+      sub: !x.climate
+        ? "–"
+        : on
+          ? `${nf(Number(attr(x.climate, "temperature")), L, 1)}°`
+          : t("off"),
       cls: on ? "c3on" : "",
     };
   }
-  if (t === "doors")
+  if (tab === "doors")
     return {
       icon: x.unlocked ? "car_unlocked" : "car_locked",
       sub: x.unlocked
-        ? "Unlocked"
+        ? t("unlocked")
         : x.openCount
-          ? "Open"
+          ? t("open")
           : x.unlocked === null
-            ? "Closed"
-            : "Locked",
+            ? t("closed")
+            : t("locked"),
       cls: x.unlocked || x.openCount ? "c3alert" : "",
     };
   return { icon: x.home ? "car_home" : "car_away", sub: x.carSub, cls: "" };

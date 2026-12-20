@@ -73,6 +73,12 @@ draws the parts: a part drawn whole is made from a `html` (or `svg`) template wi
 `src/ui/lit.ts`, which replaces the part's children with new ones, so the code that holds on to its
 elements finds them at once. lit escapes every value, so no text is put together by hand.
 
+The card's own words are texts in `src/core/i18n.ts`, each in English and Danish; the code asks for a text
+by its key and gets it in the language Home Assistant shows. The card follows Home Assistant's language
+as each state arrives, and draws what it shows anew when the language changes. Names from the YAML,
+Home Assistant's words for entities and states, the console's messages and the notes about the YAML are not
+texts of the card.
+
 ## Where the code is
 
 | Area                                                                      | Model (what it decides)                                               | UI (what it draws)                                                                                |
@@ -93,6 +99,7 @@ elements finds them at once. lit escapes every value, so no text is put together
 | Windows put together in the YAML: heroes, blocks, history                 | `src/config/windows.ts`, `src/model/windows.ts`                       | `src/ui/windows.ts`, `src/ui/windows/`                                                            |
 | The Music page and the Music link                                         | `src/config/music.ts`, `src/model/music*.ts`                          | `src/ui/music/`                                                                                   |
 | The heating history                                                       | `src/model/heat.ts`                                                   | `src/ui/heat.ts`                                                                                  |
+| The card's own texts, in English and Danish                               |                                                                       | `src/core/i18n.ts`                                                                                |
 | The tap log                                                               |                                                                       | `src/ui/tap-log.ts`                                                                               |
 
 ## The Music page

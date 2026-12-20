@@ -27,6 +27,7 @@ import {
   sideVector,
   slideAway,
   sunVector,
+  sideName,
   targetText,
   type Box,
 } from "../model/controls.ts";
@@ -36,6 +37,7 @@ import { HeatHistory } from "./heat.ts";
 import { paint } from "./lit.ts";
 import type { ControlFab, OpenPanel } from "./types.ts";
 import { warn } from "../core/log.ts";
+import { t } from "../core/i18n.ts";
 
 const EASE = "cubic-bezier(.2, .7, .2, 1)";
 /** The sun's rays, every 45 degrees. */
@@ -81,7 +83,7 @@ export class Controls {
       const fab = document.createElement("button");
       fab.type = "button";
       fab.className = "cfab";
-      fab.setAttribute("aria-label", name || "Actions");
+      fab.setAttribute("aria-label", name || t("actions"));
       fab.title = name;
       this.#house.icons.draw(fab, nonEmpty(ctl.icon) ?? this.#house.icons.of("button"));
       const c: ControlFab = { ctl, fab };
@@ -336,7 +338,7 @@ export class Controls {
       const mh = document.createElement("button");
       mh.type = "button";
       mh.className = "mh";
-      mh.setAttribute("aria-label", "All");
+      mh.setAttribute("aria-label", t("all"));
       mh.style.aspectRatio = `${String(m.width * vw)} / ${String(m.height * vh)}`;
       paint(
         mh,
@@ -387,7 +389,7 @@ export class Controls {
         b.type = "button";
         b.className = "dir";
         b.textContent = d.charAt(0).toUpperCase();
-        b.setAttribute("aria-label", `${d} side`);
+        b.setAttribute("aria-label", sideName(d));
         b.style.left = `${String(x)}%`;
         b.style.top = `${String(y)}%`;
         b.addEventListener("click", () => {

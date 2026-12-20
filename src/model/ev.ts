@@ -12,6 +12,7 @@ import { isYaml, list, nonEmpty, or, str, yaml } from "../core/values.ts";
 import type { Ev } from "../config/card.ts";
 import { readWindow, type WindowConfig } from "../config/windows.ts";
 import { warn } from "../core/log.ts";
+import { t } from "../core/i18n.ts";
 
 /** Home Assistant's states, by entity id. */
 export type States = Readonly<Record<string, HassEntity>>;
@@ -222,11 +223,11 @@ export function kwhWrite(id: string, kwh: number, s: HassEntity | undefined): Ca
 
 /** A duration as people say it: "1 h 5 min", "40 min"; empty for none. */
 export function duration(min: number): string {
-  const t = Math.round(min);
-  if (!(t > 0)) return "";
-  const h = Math.floor(t / 60);
-  const m = t % 60;
-  return h ? `${String(h)} h ${String(m)} min` : `${String(m)} min`;
+  const total = Math.round(min);
+  if (!(total > 0)) return "";
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return h ? t("hoursMinutes", { h, m }) : t("minutes", { m });
 }
 
 /** What a car is doing now. */
@@ -408,19 +409,20 @@ export function chargerLight(
   const err = stateOf(states, n.g.error)?.state;
   const hasErr = !!err && !none(err) && err !== "unavailable" && err !== "unknown";
   if (!n.st || st === "unavailable" || st === "unknown")
-    return { n, k: "off", text: "Unavailable", sub: "" };
+    return { n, k: "off", text: t("unavailable"), sub: "" };
   if (k === "error" || hasErr)
-    return { n, k: "err", text: "Error", sub: hasErr ? fmt(nonEmpty(n.g.error)) : "" };
+    return { n, k: "err", text: t("chargerError"), sub: hasErr ? fmt(nonEmpty(n.g.error)) : "" };
   if (n.charging)
     return {
       n,
       k: "chg",
-      text: "Charging",
+      text: t("chargerCharging"),
       sub: Number.isFinite(n.w) ? (n.w / 1000).toFixed(1) + " kW" : "",
     };
-  if (k === "wait") return { n, k: "wait", text: "Waiting for car", sub: "" };
-  if (k === "done") return { n, k: "done", text: "Done", sub: fmt(nonEmpty(n.g.session_energy)) };
-  return { n, k: "idle", text: k === "idle" ? "Idle" : n.st.replace(/_/g, " "), sub: "" };
+  if (k === "wait") return { n, k: "wait", text: t("chargerWaiting"), sub: "" };
+  if (k === "done")
+    return { n, k: "done", text: t("chargerDone"), sub: fmt(nonEmpty(n.g.session_energy)) };
+  return { n, k: "idle", text: k === "idle" ? t("chargerIdle") : n.st.replace(/_/g, " "), sub: "" };
 }
 
 /** Whether a lock is open: a lock entity, or a binary sensor of class lock; null when not known. */
@@ -450,26 +452,26 @@ export function valueText(id: string, kind: unknown, x: ValueContext): string | 
   if (!s) return null;
   const v = s.state;
   if (/^(unknown|unavailable)\b/.test(v) || v === "" || v === "null")
-    return v === "unavailable" ? "Unavailable" : "–";
-  if (none(v)) return "None";
+    return v === "unavailable" ? t("unavailable") : "–";
+  if (none(v)) return t("none");
   const on = v === "on";
   const lang = x.lang;
   const n = parseFloat(v);
   switch (kind) {
     case "lock":
-      return unlocked(x.states, id) ? "Unlocked" : "Locked";
+      return unlocked(x.states, id) ? t("unlocked") : t("locked");
     case "cable":
-      return unlocked(x.states, id) ? "Unlocked, can be unplugged" : "Locked in the car";
+      return unlocked(x.states, id) ? t("cableUnlocked") : t("cableLocked");
     case "open":
-      return on ? "Open" : "Closed";
+      return on ? t("open") : t("closed");
     case "onoff":
-      return on ? "On" : "Off";
+      return on ? t("on") : t("off");
     case "yes":
-      return on ? "Yes" : "No";
+      return on ? t("yes") : t("no");
     case "plug":
-      return on ? "Connected" : "Not connected";
+      return on ? t("connected") : t("notConnected");
     case "online":
-      return on ? "Online" : "Offline";
+      return on ? t("online") : t("offline");
     case "time": {
       const d = new Date(v);
       return isNaN(d.getTime())
@@ -483,7 +485,7 @@ export function valueText(id: string, kind: unknown, x: ValueContext): string | 
     }
     case "min": {
       const m = minutesLeft(s, x.now);
-      return Number.isFinite(m) ? duration(m) || "0 min" : v;
+      return Number.isFinite(m) ? duration(m) || t("minutes", { m: 0 }) : v;
     }
     case "clock":
       return Number.isFinite(n)
@@ -492,12 +494,12 @@ export function valueText(id: string, kind: unknown, x: ValueContext): string | 
     case "kwh":
       return Number.isFinite(n) ? (n / 1000).toFixed(1) + " kWh" : v;
     case "days":
-      return Number.isFinite(n) ? `in ${String(Math.round(n))} days` : v;
+      return Number.isFinite(n) ? t("inDays", { n: Math.round(n) }) : v;
     case "uptime":
       return Number.isFinite(n)
         ? n >= 48
-          ? `${String(Math.floor(n / 24))} days ${String(Math.round(n % 24))} h`
-          : `${String(Math.round(n))} h`
+          ? t("daysHours", { d: Math.floor(n / 24), h: Math.round(n % 24) })
+          : t("hours", { h: Math.round(n) })
         : v;
     case "kw":
       return Number.isFinite(n) ? (n / 1000).toFixed(2) + " kW" : v;
@@ -509,12 +511,14 @@ export function valueText(id: string, kind: unknown, x: ValueContext): string | 
         return mapped === undefined || mapped === null ? v : scalar(mapped);
       }
       if (id.startsWith("device_tracker."))
-        return v === "home" ? "Home" : v === "not_home" ? "Away" : v;
+        return v === "home" ? t("home") : v === "not_home" ? t("away") : v;
       if (id.startsWith("climate.")) {
-        const t = s.attributes.temperature;
+        const temp = s.attributes.temperature;
         return (
-          (v === "off" ? "Off" : upper(v)) +
-          (typeof t === "number" && Number.isFinite(t) && v !== "off" ? ` · ${String(t)} °` : "")
+          (v === "off" ? t("off") : upper(v)) +
+          (typeof temp === "number" && Number.isFinite(temp) && v !== "off"
+            ? ` · ${String(temp)} °`
+            : "")
         );
       }
       const u = s.attributes.unit_of_measurement;
@@ -579,14 +583,14 @@ export function chargingWindow(
   if (named) return named;
   const g = ev.charger;
   return readWindow({
-    title: ev.title ?? "Charging",
+    title: ev.title ?? t("evTitle"),
     picture: ev.picture,
     tabs: [
       ...(g
         ? [
             {
               key: "charger",
-              title: shown(g.name, "Charger"),
+              title: shown(g.name, t("evCharger")),
               badge: "charger",
               hero: { type: "charger" },
               blocks: [
@@ -603,7 +607,7 @@ export function chargingWindow(
       ...cars.map((c, i) => ({
         key: String(i),
         car: i,
-        title: shown(c.name, "Car"),
+        title: shown(c.name, t("carCar")),
         badge: "car",
         blocks: [{ type: "car", car: i }],
       })),

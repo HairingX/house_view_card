@@ -9,6 +9,7 @@ import { attr, attrNum, attrStr, type Hass, type HassEntity } from "../core/hass
 import { isYaml, list, nonEmpty, str, strings, type Yaml } from "../core/values.ts";
 import type { CoverItem, CoverRoomItem } from "../config/card.ts";
 import { warn } from "../core/log.ts";
+import { t } from "../core/i18n.ts";
 
 /** Home Assistant's states, by entity id. */
 export type States = Hass["states"];
@@ -168,7 +169,7 @@ export function roomState(r: CoverRoomItem, states: States, covers: readonly Cov
       .filter((id): id is string => !!id)
       .map((id) => Date.parse(String(states[id]?.last_updated)) || 0),
   );
-  return ct > bt + CUSTOM_AFTER_MS ? "Custom" : sceneName(best, states, r);
+  return ct > bt + CUSTOM_AFTER_MS ? t("sceneCustom") : sceneName(best, states, r);
 }
 
 /** A room's favorites: a scene's id, `{ scene, name, icon }` or `{ items, name, icon }`. */
@@ -241,12 +242,12 @@ export function curtainName(states: States, stateId: string | undefined, fallbac
 
 /** What a roof window's, a roof shade's or a garage door's tile says about it. */
 export function skyStatus(s: HassEntity | undefined): string {
-  if (!s) return "Unavailable";
+  if (!s) return t("unavailable");
   const p = attrNum(s, "current_position");
-  if (s.state === "opening") return "Opening…";
-  if (s.state === "closing") return "Closing…";
-  if (s.state === "closed") return "Closed";
-  return Number.isFinite(p) && p < 100 ? `Open ${String(Math.round(p))}%` : "Open";
+  if (s.state === "opening") return t("opening");
+  if (s.state === "closing") return t("closing");
+  if (s.state === "closed") return t("closed");
+  return Number.isFinite(p) && p < 100 ? t("openPercent", { p: Math.round(p) }) : t("open");
 }
 
 /** Whether the cover is moving. */

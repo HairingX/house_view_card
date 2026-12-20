@@ -25,7 +25,8 @@ failing before the fix.
 
 ## Conventions
 
-- Labels in the card are in English.
+- Labels in the card are in English, with a Danish translation the card picks by Home Assistant's
+  language: every text the card itself writes is a text in `src/core/i18n.ts`, in both languages.
 - A change to what the configuration means is said in its pull request's title, so the release notes say it.
 - No private data in tracked files: no real IP addresses, hostnames, serial numbers, email addresses or people's names.
   Examples use made-up names and ids.

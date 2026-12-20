@@ -9,6 +9,7 @@
 import type { HassEntity } from "../core/hass.ts";
 import { or, isYaml, list, type Yaml } from "../core/values.ts";
 import { TEMP_COLORS } from "../config/windows.ts";
+import { t } from "../core/i18n.ts";
 
 /** What a condition is checked against. */
 export interface ConditionEnv {
@@ -279,37 +280,39 @@ export function splitValue(
 
 /** A time as how long ago it was ("29 h ago"), or the time or date itself. */
 export function agoText(iso: unknown, now: number, lang: Intl.LocalesArgument): string {
-  const t = Date.parse(String(iso));
-  if (!Number.isFinite(t)) return "–";
-  const m = (now - t) / 60000;
-  if (m < 0) return new Date(t).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
-  if (m < 60) return `${String(Math.max(1, Math.round(m)))} min ago`;
-  if (m < 36 * 60) return `${String(Math.round(m / 60))} h ago`;
-  return new Date(t).toLocaleDateString(lang, { day: "numeric", month: "short" });
+  const at = Date.parse(String(iso));
+  if (!Number.isFinite(at)) return "–";
+  const m = (now - at) / 60000;
+  if (m < 0) return new Date(at).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+  if (m < 60) return t("minutesAgo", { n: Math.max(1, Math.round(m)) });
+  if (m < 36 * 60) return t("hoursAgo", { n: Math.round(m / 60) });
+  return new Date(at).toLocaleDateString(lang, { day: "numeric", month: "short" });
 }
 
 /** How long someone has been seen, or not ("less than a minute", "2 h 5 min", "3 days"). */
 export function presenceDuration(ms: number): string {
   const m = Math.floor(ms / 60000);
-  if (m < 1) return "less than a minute";
-  if (m < 60) return `${String(m)} min`;
+  if (m < 1) return t("lessThanMinute");
+  if (m < 60) return t("minutes", { m });
   if (m < 48 * 60)
-    return `${String(Math.floor(m / 60))} h ${m % 60 ? `${String(m % 60)} min` : ""}`.trim();
-  return `${String(Math.floor(m / 1440))} days`;
+    return m % 60
+      ? t("hoursMinutes", { h: Math.floor(m / 60), m: m % 60 })
+      : t("hours", { h: Math.floor(m / 60) });
+  return t("days", { n: Math.floor(m / 1440) });
 }
 
 /** A machine's time left as on its door: "1:05" over an hour, else minutes. */
 export function machineTimeLeft(left: number): string {
   return left >= 60
     ? `${String(Math.floor(left / 60))}:${String(left % 60).padStart(2, "0")}`
-    : `${String(Math.max(0, left))} min`;
+    : t("minutes", { m: Math.max(0, left) });
 }
 
 /** How long a state held, short: seconds, minutes or hours. */
 export function spanText(ms: number, nf: (v: number, dg: number) => string): string {
-  if (ms < 60e3) return `${String(Math.max(1, Math.round(ms / 1e3)))} s`;
-  if (ms < 3600e3) return `${String(Math.round(ms / 60e3))} min`;
-  return `${nf(ms / 3600e3, 1)} h`;
+  if (ms < 60e3) return t("seconds", { s: Math.max(1, Math.round(ms / 1e3)) });
+  if (ms < 3600e3) return t("minutes", { m: Math.round(ms / 60e3) });
+  return t("hours", { h: nf(ms / 3600e3, 1) });
 }
 
 // ---------- the status line ----------
@@ -358,20 +361,20 @@ export function statusOf(
 /** Humidity judged against the comfortable range: its word and its colour class. */
 export function humidityLevel(hum: number, lo: number, hi: number): [string, string] | null {
   if (!Number.isFinite(hum)) return null;
-  if (hum < lo - 10) return ["Very dry", "r"];
-  if (hum < lo) return ["Dry", "y"];
-  if (hum <= hi) return ["Comfortable", "g"];
-  if (hum <= hi + 10) return ["Humid", "y"];
-  return ["Very humid", "r"];
+  if (hum < lo - 10) return [t("veryDry"), "r"];
+  if (hum < lo) return [t("dry"), "y"];
+  if (hum <= hi) return [t("comfortable"), "g"];
+  if (hum <= hi + 10) return [t("humid"), "y"];
+  return [t("veryHumid"), "r"];
 }
 
 /** CO2 judged against its limits: its word and its colour class. */
 export function co2Level(v: number, high: number, veryHigh: number): [string, string] | null {
   if (!Number.isFinite(v)) return null;
-  if (v >= veryHigh) return ["Very high", "r"];
-  if (v >= high) return ["High", "y"];
-  if (v >= high - 200) return ["Fair", ""];
-  return ["Good", "g"];
+  if (v >= veryHigh) return [t("veryHigh"), "r"];
+  if (v >= high) return [t("high"), "y"];
+  if (v >= high - 200) return [t("fair"), ""];
+  return [t("good"), "g"];
 }
 
 /** The dew point by Magnus' formula, from the temperature and the relative humidity. */
@@ -461,15 +464,18 @@ export function modeClock(o: ModeTimes): ModeClock {
   const togo = frac != null ? 1 - frac : waits && Number.isFinite(total) ? 1 : null;
   const n = (x: number): string => String(Math.max(0, Math.round(x)));
   const unit = (x: number): string =>
-    x >= 120 ? `${String(Math.round(x / 60))} h` : `${n(x)} min`;
+    x >= 120 ? t("hours", { h: Math.round(x / 60) }) : t("minutes", { m: n(x) });
   let row: [ClockIcon, string, string] | null = null;
-  if (o.remaining && Number.isFinite(left)) row = ["time_left", `${unit(left)} left`, ""];
+  if (o.remaining && Number.isFinite(left))
+    row = ["time_left", t("timeLeft", { time: unit(left) }), ""];
   else if (frac != null && o.isMax)
-    row = ["time_run", unit(ran), `· max ${total >= 120 ? unit(total) : n(total)}`];
+    row = ["time_run", unit(ran), t("atMost", { time: total >= 120 ? unit(total) : n(total) })];
   else if (frac != null)
     row = [
       "time_run",
-      total >= 120 ? `${unit(ran)} / ${unit(total)}` : `${n(ran)} / ${n(total)} min`,
+      total >= 120
+        ? `${unit(ran)} / ${unit(total)}`
+        : t("minutes", { m: `${n(ran)} / ${n(total)}` }),
       "",
     ];
   else if (waits)
@@ -478,7 +484,7 @@ export function modeClock(o: ModeTimes): ModeClock {
       Number.isFinite(o.ran) ? unit(o.ran) : "",
       Number.isFinite(total) ? `+${unit(total)}` : "",
     ];
-  else if (Number.isFinite(left)) row = ["time_left", `${unit(left)} left`, ""];
+  else if (Number.isFinite(left)) row = ["time_left", t("timeLeft", { time: unit(left) }), ""];
   else if (Number.isFinite(o.ran)) row = ["time_run", unit(o.ran), ""];
   return { row, togo };
 }
@@ -610,13 +616,19 @@ export function shadeSpans(
 
 /** The words for a span of hours: "6 h", or "2 d" for whole days over one. */
 export function periodName(h: number): string {
-  return h > 24 && h % 24 === 0 ? `${String(h / 24)} d` : `${String(h)} h`;
+  return h > 24 && h % 24 === 0 ? t("days2", { n: h / 24 }) : t("hours", { h });
 }
 
 /** The title for a span of hours: "Last hour", "Last 24 hours", "Last 7 days". */
 export function periodTitle(h: number): string {
-  if (h === 1) return "Last hour";
-  return h % 24 === 0 && h > 24 ? `Last ${String(h / 24)} days` : `Last ${String(h)} hours`;
+  if (h === 1) return t("lastHour");
+  return h % 24 === 0 && h > 24 ? t("lastDays", { n: h / 24 }) : t("lastHours", { n: h });
+}
+
+/** A span of hours in a sentence: "the last hour", "the last 24 hours", "the last 7 days". */
+export function periodPhrase(h: number): string {
+  if (h === 1) return t("theLastHour");
+  return h % 24 === 0 && h > 24 ? t("theLastDays", { n: h / 24 }) : t("theLastHours", { n: h });
 }
 
 /** How many minutes one of a duration's unit is: an hour 60, a second 1/60, else 1. */

@@ -23,6 +23,7 @@ import type { HouseView } from "./card.ts";
 import { answer } from "./press.ts";
 import { paint } from "./lit.ts";
 import type { Own, StateIcon, WasteMarker } from "./types.ts";
+import { t } from "../core/i18n.ts";
 
 /** The house's bins: their chips by the road, and the window with every bin. */
 export class Waste {
@@ -115,7 +116,7 @@ export class Waste {
   /** Opens the window of the bins, where each can be marked out. */
   open(it: WasteItem): void {
     const h = this.#house;
-    const body = h.windows.open(or(h.markers.name(it), "Bins"));
+    const body = h.windows.open(or(h.markers.name(it), t("bins")));
     const g = document.createElement("div");
     g.className = "bins";
     body.appendChild(g);
@@ -141,7 +142,7 @@ export class Waste {
           const tg = document.createElement("button");
           tg.type = "button";
           tg.className = "tg" + (b.out ? " on" : "");
-          tg.textContent = b.out ? "Out ✓" : "Mark as out";
+          tg.textContent = b.out ? t("binOut") : t("binMarkOut");
           tg.addEventListener("click", () => {
             answer(h, tg);
             const call = markBinCall(b, !b.out);

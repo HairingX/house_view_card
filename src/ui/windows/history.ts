@@ -13,6 +13,7 @@ import type { HistoryBlock, HistoryLine } from "../../config/windows.ts";
 import {
   buckets,
   periodName,
+  periodPhrase,
   periodTitle,
   shadeSpans,
   spanText,
@@ -24,6 +25,7 @@ import {
 import { paint } from "../lit.ts";
 import { pick, text, type Ctx, type Draw } from "./kit.ts";
 import { warn } from "../../core/log.ts";
+import { t } from "../../core/i18n.ts";
 
 const finite = Number.isFinite;
 
@@ -48,7 +50,7 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
   const shc = sh?.color;
   paint(
     el,
-    html`<div class="hist"><div class="hh"><b></b><small></small></div>${per.length > 1 ? html`<div class="hper" role="group">${per.map((h) => html`<button type="button" data-h=${h}>${periodName(h)}</button>`)}</div>` : nothing}<div class="hw"><div class="charts"><div class="none">Loading…</div></div><i class="cur" hidden></i><div class="tip" hidden></div></div><div class="hk"></div>${sh?.list ? html`<div class="hlist"></div>` : nothing}</div>`,
+    html`<div class="hist"><div class="hh"><b></b><small></small></div>${per.length > 1 ? html`<div class="hper" role="group">${per.map((h) => html`<button type="button" data-h=${h}>${periodName(h)}</button>`)}</div>` : nothing}<div class="hw"><div class="charts"><div class="none">${t("loading")}</div></div><i class="cur" hidden></i><div class="tip" hidden></div></div><div class="hk"></div>${sh?.list ? html`<div class="hlist"></div>` : nothing}</div>`,
   );
   const unit = (x: HistoryLine): string =>
     text(or(x.unit, or(attr(st(x.entity), "unit_of_measurement"), "")));
@@ -279,7 +281,7 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
       out.push(html`<svg viewBox="0 0 ${W} ${H0}" data-u=${u}>${g}</svg>`);
       geo.push({ G, t0, t1 });
     });
-    paint(charts, out.length ? out : html`<div class="none">No history yet</div>`);
+    paint(charts, out.length ? out : html`<div class="none">${t("noHistoryYet")}</div>`);
     const span = (id: unknown): [number, number] | null => {
       const a = pts0(id)
         .map((p) => parseFloat(String(p.v)))
@@ -305,13 +307,13 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
         });
       const rows = shades.slice().reverse();
       const L = text(sh?.label);
-      const period = periodTitle(H).toLowerCase();
+      const period = periodPhrase(H);
       hl.classList.toggle("none", !rows.length);
       paint(
         hl,
         rows.length
-          ? html`<b>${L} ${rows.length === 1 ? "once" : `${String(rows.length)} times`} in the ${period}</b>${rows.slice(0, 8).map(([a, z]) => html`<div><span>${when(a)}${z >= t1 ? " – now" : ""}</span><span>${spanText(z - a, nf)}</span></div>`)}${rows.length > 8 ? html`<div class="more">and ${rows.length - 8} more</div>` : nothing}`
-          : html`<b>Not ${L.toLowerCase()} in the ${period}</b>`,
+          ? html`<b>${t("shadeTimes", { label: L, n: rows.length, period })}</b>${rows.slice(0, 8).map(([a, z]) => html`<div><span>${when(a)}${z >= t1 ? ` – ${t("now")}` : ""}</span><span>${spanText(z - a, nf)}</span></div>`)}${rows.length > 8 ? html`<div class="more">${t("andMore", { n: rows.length - 8 })}</div>` : nothing}`
+          : html`<b>${t("notInPeriod", { label: L.toLowerCase(), period })}</b>`,
       );
     }
   };

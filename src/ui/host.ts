@@ -10,6 +10,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import type { Hass } from "../core/hass.ts";
 import type { Yaml } from "../core/values.ts";
 import { CARD_TAG } from "../core/log.ts";
+import { useLanguage } from "../core/i18n.ts";
 import { DEFAULT_ICONS, type IconMap } from "../config/icons.ts";
 import { configForm, STUB_CONFIG, type ConfigForm } from "./editor.ts";
 import { loadCard, type Loaded } from "./load.ts";
@@ -44,6 +45,8 @@ export class HouseViewCard extends LitElement {
   #tried: Yaml | undefined;
   #house: HouseView | undefined;
   #music: { readonly el: HTMLElement; readonly page: MusicPage } | undefined;
+  /** What the card shows, as loaded, to show anew in another language. */
+  #shown: { readonly config: Yaml; readonly loaded: Loaded } | undefined;
   #error: string | undefined;
 
   /** The icons the card picks by itself, by name. */
@@ -78,9 +81,14 @@ export class HouseViewCard extends LitElement {
     this.#load();
   }
 
-  /** Home Assistant's state, given anew on every change. */
+  /** Home Assistant's state, given anew on every change; a new language draws the card anew. */
   set hass(hass: Hass) {
     this.#hass = hass;
+    const shown = this.#shown;
+    if (useLanguage(hass) && shown && shown.config === this.#config) {
+      this.#done(shown.config, shown.loaded, undefined);
+      return;
+    }
     if (this.#house) this.#house.hass = hass;
     if (this.#music) this.#music.page.hass = hass;
   }
@@ -139,6 +147,7 @@ export class HouseViewCard extends LitElement {
     this.#music?.page.pause();
     this.#music = undefined;
     this.#house = undefined;
+    this.#shown = loaded && { config, loaded };
     this.#error = error;
     if (loaded?.kind === "music") {
       const el = document.createElement("div");

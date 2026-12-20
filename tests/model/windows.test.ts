@@ -1,3 +1,4 @@
+import { useLanguage } from "../../src/core/i18n.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { HassEntity } from "../../src/core/hass.ts";
 import {
@@ -19,6 +20,7 @@ import {
   offsetMs,
   optionText,
   periodName,
+  periodPhrase,
   periodTitle,
   presenceDuration,
   readable,
@@ -471,5 +473,13 @@ describe("history", () => {
     expect(periodTitle(1)).toBe("Last hour");
     expect(periodTitle(24)).toBe("Last 24 hours");
     expect(periodTitle(168)).toBe("Last 7 days");
+    expect(periodPhrase(1)).toBe("the last hour");
+    expect(periodPhrase(24)).toBe("the last 24 hours");
+    expect(periodPhrase(168)).toBe("the last 7 days");
+  });
+  it("names periods in Danish when Home Assistant speaks Danish", () => {
+    useLanguage({ language: "da" });
+    expect(periodName(6)).toBe("6 t");
+    expect(periodTitle(168)).toBe("Seneste 7 dage");
   });
 });

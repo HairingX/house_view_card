@@ -7,6 +7,7 @@
  */
 
 import { isYaml, list, or, text, yaml, type Yaml } from "../core/values.ts";
+import { t } from "../core/i18n.ts";
 
 /**
  * Home Assistant's conditions as the YAML writes them: one, a list of them, or absent; they are
@@ -442,7 +443,7 @@ function ventilation(x: Yaml, base: HeroBase, type: "hvac" | "wall"): HvacHero |
     exhaust: entityId(x.exhaust),
     inside: entityId(x.inside),
     efficiency: entityId(x.efficiency),
-    efficiency_label: wordsOr(x.efficiency_label, wall ? "" : "heat kept"),
+    efficiency_label: wordsOr(x.efficiency_label, wall ? "" : t("heatKept")),
     efficiency_precision: precision(x.efficiency_precision),
     house: x.house !== false,
     direction: entityId(x.direction),
@@ -538,10 +539,7 @@ function timer(x: Yaml, base: HeroBase): TimerHero {
       isYaml(p) && p.name ? [{ name: text(p.name), states: texts(p.states) }] : [],
     ),
     remote: entityId(x.remote),
-    remote_off_text: wordsOr(
-      x.remote_off_text,
-      "Remote control is off on the machine. Turn it on there to start, pause or change it from here.",
-    ),
+    remote_off_text: wordsOr(x.remote_off_text, t("remoteOff")),
     finishing: entityId(x.finishing),
     finishing_label: words(x.finishing_label),
     done_hours: numberOr(x.done_hours, 3),
@@ -594,7 +592,7 @@ function rooms(x: Yaml, base: HeroBase): RoomsHero {
     type: "rooms",
     entities: refs(x.entities).map(entityRow),
     mode: entityId(x.mode),
-    off_text: wordsOr(x.off_text, "Off"),
+    off_text: wordsOr(x.off_text, t("off")),
     off_if: x.off_if,
   };
 }
@@ -800,12 +798,16 @@ function levels(x: Yaml, speeds: readonly ValueRow[]): Levels {
   const manual = x.manual ? entityId(m.entity) : undefined;
   return {
     entity: entityId(x.entity),
-    label: wordsOr(x.label, "Level"),
+    label: wordsOr(x.label, t("level")),
     icon: words(x.icon),
     names: renames(x.names),
     speeds,
     manual: manual
-      ? { option: words(m.option) ?? "manual", entity: manual, label: wordsOr(m.label, "Manual") }
+      ? {
+          option: words(m.option) ?? "manual",
+          entity: manual,
+          label: wordsOr(m.label, t("manual")),
+        }
       : null,
     disabled_if: x.disabled_if,
   };
@@ -850,7 +852,7 @@ function history(b: Yaml, base: BlockBase): HistoryBlock {
     shade: s && {
       entity: entityId(s.entity),
       is: texts(s.is ?? (String(s.entity).startsWith("binary_sensor.") ? "on" : "heating")),
-      label: wordsOr(s.label, "Heating"),
+      label: wordsOr(s.label, t("heating")),
       color: wordsOr(s.color, "#f2b45c55"),
       list: !!s.list,
     },
@@ -918,7 +920,7 @@ export function readBlock(b: Yaml): Block {
     case "list":
       return { ...base, type, items: rows(b).map(iconRow) };
     case "settings":
-      return { ...base, type, title: wordsOr(b.title, "Settings"), items: rows(b).map(itemRow) };
+      return { ...base, type, title: wordsOr(b.title, t("settings")), items: rows(b).map(itemRow) };
     case "history":
       return history(b, base);
     case "device":
@@ -926,7 +928,7 @@ export function readBlock(b: Yaml): Block {
         ...base,
         type,
         entity: entityId(b.entity),
-        label: wordsOr(b.label, "All values"),
+        label: wordsOr(b.label, t("allValues")),
         read_only: b.read_only === true,
       };
     default:

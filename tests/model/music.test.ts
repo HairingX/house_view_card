@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Hass, HassEntity } from "../../src/core/hass.ts";
+import { useLanguage } from "../../src/core/i18n.ts";
 import { normMusic, type MusicConfig } from "../../src/config/music.ts";
 import {
   and,
@@ -13,6 +14,7 @@ import {
   resolveMusic,
   spLink,
   spType,
+  spTypeName,
   spUri,
 } from "../../src/model/music.ts";
 
@@ -76,6 +78,11 @@ describe("words", () => {
     expect(spUri(undefined)).toBe("");
     expect(spType({ media_content_type: "spotify://track" })).toBe("track");
     expect(spType(null)).toBe("");
+    expect(spTypeName({ media_content_type: "spotify://album" })).toBe("Album");
+    expect(spTypeName({ media_content_type: "spotify://show" })).toBe("Show");
+    useLanguage({ language: "da" });
+    expect(spTypeName({ media_content_type: "spotify://track" })).toBe("Nummer");
+    expect(spTypeName({ media_content_type: "spotify://artist" })).toBe("Kunstner");
     expect(spLink("spotify:track:abc")).toBe("https://open.spotify.com/track/abc");
     expect(spLink("x-sonos:1")).toBe("x-sonos:1");
   });

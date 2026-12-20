@@ -42,6 +42,7 @@ import type { HouseView } from "./card.ts";
 import { paint } from "./lit.ts";
 import type { Room } from "./types.ts";
 import { warn } from "../core/log.ts";
+import { t, type TextKey } from "../core/i18n.ts";
 
 const STYLE = `
 .hpanel { box-sizing: border-box; position: absolute; z-index: 8; pointer-events: auto; display: flex; flex-direction: column; gap: 10px; color: var(--hv-text); background: #10161fd9; border: 1px solid #ffffff2e;
@@ -240,7 +241,7 @@ export class HeatHistory {
     const pn = document.createElement("div");
     pn.className = `hpanel ${c._compact ? "hsheet" : "pop"}`;
     pn.setAttribute("role", "dialog");
-    pn.setAttribute("aria-label", "Heating history");
+    pn.setAttribute("aria-label", t("heatingHistory"));
     const head = document.createElement("div");
     head.className = "hhead";
     const body = document.createElement("div");
@@ -320,13 +321,13 @@ export class HeatHistory {
     const r = this._range();
     const seq = (this.seq += 1);
     this._head(v.head, r, null);
-    if (load) paint(v.body, html`<p class="hmsg">Getting the history…</p>`);
+    if (load) paint(v.body, html`<p class="hmsg">${t("gettingHistory")}</p>`);
     let res: HeatResult<HeatUnit>;
     try {
       res = await this._load();
     } catch (e) {
       warn("heat: the history could not be read", e);
-      if (this.view) paint(this.view.body, html`<p class="hmsg">Couldn't get the history.</p>`);
+      if (this.view) paint(this.view.body, html`<p class="hmsg">${t("noHistory")}</p>`);
       return;
     }
     if (this.view !== v || seq !== this.seq) return;
@@ -338,23 +339,35 @@ export class HeatHistory {
 
   /** The panel's head: the room or Heating, the period, and the choices. */
   _head(head: HTMLElement, r: HeatRange, res: HeatResult<HeatUnit> | null): void {
-    const seg = <V extends string>(a: string, choices: readonly (readonly [V, string])[], cur: V) =>
-      html`<div class="seg" role="radiogroup">${choices.map(([v, n]) => html`<button type="button" role="radio" aria-checked="${String(v === cur)}" class="${v === cur ? "on" : ""}" data-a="${a}" data-v="${v}">${n}</button>`)}</div>`;
+    const seg = <V extends string>(
+      a: string,
+      choices: readonly (readonly [V, TextKey])[],
+      cur: V,
+    ) =>
+      html`<div class="seg" role="radiogroup">${choices.map(([v, n]) => html`<button type="button" role="radio" aria-checked="${String(v === cur)}" class="${v === cur ? "on" : ""}" data-a="${a}" data-v="${v}">${t(n)}</button>`)}</div>`;
     const u = this.unit && res ? res.data.find((x) => x.u.id === this.unit) : undefined;
     let note = "";
     if (res) {
       const parts: string[] = [];
       if (res.outdoor?.avg != null)
         parts.push(
-          `Outdoor ${deg(res.outdoor.avg)}C average · ${String(Math.round(res.outdoor.hdd))} degree days`,
+          t("outdoorAverage", {
+            deg: deg(res.outdoor.avg),
+            n: Math.round(res.outdoor.hdd),
+          }),
         );
       const froms = res.data.map((x) => x.from).filter((x): x is number => x != null);
-      if (!froms.length) parts.push("No heating data in this period");
+      if (!froms.length) parts.push(t("noHeatingData"));
       else {
         const first = Math.min(...froms);
         if (first > r.start + (r.bucket === "hour" ? HOUR : DAY))
           parts.push(
-            `Heating data from ${new Date(first).toLocaleDateString(this.lang, { day: "numeric", month: "short" })}`,
+            t("heatingDataFrom", {
+              date: new Date(first).toLocaleDateString(this.lang, {
+                day: "numeric",
+                month: "short",
+              }),
+            }),
           );
       }
       note = parts.join(" · ");
@@ -362,10 +375,10 @@ export class HeatHistory {
     const metrics = METRICS.filter(([k]) => k !== "limited" || !res || hasLimited(res.data));
     paint(
       head,
-      html`<div class="hh">${u ? html`<button type="button" class="ib" data-a="back" aria-label="All rooms">${svgI("prev")}</button><b>${u.u.name}</b>` : html`<b>Heating</b>`}<span class="hr">${this._label(r)}</span>
-      <button type="button" class="ib" data-a="prev" aria-label="Earlier">${svgI("prev")}</button><button type="button" class="ib" data-a="next" aria-label="Later" ?disabled=${!this.off}>${svgI("next")}</button>
-      <button type="button" class="ib" data-a="close" aria-label="Close">${svgI("close")}</button></div>
-      ${seg("per", PERIODS, this.per)}${u ? nothing : seg("metric", metrics, this.metric)}${u ? nothing : html`<div class="hs hm">${HINT[this.metric]}</div>`}<div class="hs">${note || nothing}</div>`,
+      html`<div class="hh">${u ? html`<button type="button" class="ib" data-a="back" aria-label="${t("allRooms")}">${svgI("prev")}</button><b>${u.u.name}</b>` : html`<b>${t("heating")}</b>`}<span class="hr">${this._label(r)}</span>
+      <button type="button" class="ib" data-a="prev" aria-label="${t("earlier")}">${svgI("prev")}</button><button type="button" class="ib" data-a="next" aria-label="${t("later")}" ?disabled=${!this.off}>${svgI("next")}</button>
+      <button type="button" class="ib" data-a="close" aria-label="${t("close")}">${svgI("close")}</button></div>
+      ${seg("per", PERIODS, this.per)}${u ? nothing : seg("metric", metrics, this.metric)}${u ? nothing : html`<div class="hs hm">${t(HINT[this.metric])}</div>`}<div class="hs">${note || nothing}</div>`,
     );
   }
 
@@ -427,7 +440,7 @@ export class HeatHistory {
               .join(" · ");
             return html`<button type="button" class="hrow${v == null ? " na" : ""}" data-a="unit" data-v="${x.u.id}"><span class="hn">${x.u.name}</span><span class="hb"><i style="width:${s == null ? 0 : Math.max(2, s * 100)}%"></i></span><span class="hv">${this._fmt(v)}</span>${sub ? html`<small>${sub}</small>` : nothing}</button>`;
           })}`
-        : html`<p class="hmsg">No climate entities on this tab.</p>`,
+        : html`<p class="hmsg">${t("noClimate")}</p>`,
     );
   }
 
@@ -478,15 +491,15 @@ export class HeatHistory {
     const unit = this.per === "month" ? "day" : this.per === "year" ? "month" : "hour";
     const full =
       unit === "hour"
-        ? ["60 min", "30 min"]
+        ? [t("minutes", { m: 60 }), t("minutes", { m: 30 })]
         : unit === "day"
-          ? ["24 h", "12 h"]
+          ? [t("hours", { h: 24 }), t("hours", { h: 12 })]
           : ["100 %", "50 %"];
     const howMuch = (f: number) =>
       unit === "hour"
-        ? `${String(Math.round(f * 60))} min`
+        ? t("minutes", { m: Math.round(f * 60) })
         : unit === "day"
-          ? `${(f * 24).toFixed(1)} h`
+          ? t("hours", { h: (f * 24).toFixed(1) })
           : `${String(Math.round(f * 100))} %`;
     const marks: readonly (readonly [number, string | undefined])[] = [
       [0, full[0]],
@@ -515,16 +528,16 @@ export class HeatHistory {
         svg`<path d="M0 ${Y(v).toFixed(1)}H${W}" stroke="#ffffff14"/><text x="${W0 - 2}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v.toFixed(v % 1 ? 1 : 0)}°</text>`,
     );
     const nums: readonly (readonly [string, string])[] = [
-      [hrs(x.hours), "Heating"],
-      [pct(x.share), "Of the time"],
-      [hrs(x.limited), "Floor-limited"],
-      [deg(x.airAvg), "Air, average"],
-      [deg(x.tgtAvg), "Target, average"],
-      [deg(x.flAvg), "Floor, average"],
-      [deg(x.flMax), "Floor, highest"],
+      [hrs(x.hours), t("heatHeating")],
+      [pct(x.share), t("ofTheTime")],
+      [hrs(x.limited), t("heatLimited")],
+      [deg(x.airAvg), t("airAverage")],
+      [deg(x.tgtAvg), t("targetAverage")],
+      [deg(x.flAvg), t("floorAverage")],
+      [deg(x.flMax), t("floorHighest")],
     ];
-    return html`<div class="hch"><svg viewBox="0 0 ${W0} ${H}" preserveAspectRatio="none" role="img" aria-label="Temperatures and heating over the period">${grid}${scale}${bars}${line(x.tgt, "#ffffff80", true)}${line(x.fl, "#9fd3ff")}${line(x.air, "#ffffff")}${scaleT}${ticks}</svg></div>
-      <div class="hlg"><span><i style="background:#fff"></i>Air</span><span><i style="background:#ffffff80"></i>Target</span><span><i style="background:#9fd3ff"></i>Floor</span><span><i style="background:#f2b45c;height:8px"></i>Heating, of each ${unit}</span><span><i style="background:#9aa6b5"></i>Floor-limited</span></div><div class="hnums">${nums.map(([v, l]) => html`<div><b>${v}</b><small>${l}</small></div>`)}</div>`;
+    return html`<div class="hch"><svg viewBox="0 0 ${W0} ${H}" preserveAspectRatio="none" role="img" aria-label="${t("heatChart")}">${grid}${scale}${bars}${line(x.tgt, "#ffffff80", true)}${line(x.fl, "#9fd3ff")}${line(x.air, "#ffffff")}${scaleT}${ticks}</svg></div>
+      <div class="hlg"><span><i style="background:#fff"></i>${t("air")}</span><span><i style="background:#ffffff80"></i>${t("target")}</span><span><i style="background:#9fd3ff"></i>${t("floor")}</span><span><i style="background:#f2b45c;height:8px"></i>${t(unit === "hour" ? "heatOfHour" : unit === "day" ? "heatOfDay" : "heatOfMonth")}</span><span><i style="background:#9aa6b5"></i>${t("heatLimited")}</span></div><div class="hnums">${nums.map(([v, l]) => html`<div><b>${v}</b><small>${l}</small></div>`)}</div>`;
   }
 
   /**

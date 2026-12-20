@@ -22,6 +22,7 @@ import type { HouseView } from "../card.ts";
 import { nodes, paint } from "../lit.ts";
 import type { Ev } from "./charger.ts";
 import { all, one, oneOf } from "./dom.ts";
+import { t } from "../../core/i18n.ts";
 
 const HOUR = 3600e3;
 
@@ -109,10 +110,10 @@ export class Prices {
     host.appendChild(el);
     paint(
       el,
-      html`<div class="ph"><div><small>Electricity now</small><b class="now"></b></div><div class="cheap"></div></div>
-      <div class="pcar" hidden><small>Plan for</small><div class="cs"></div></div>
+      html`<div class="ph"><div><small>${t("electricityNow")}</small><b class="now"></b></div><div class="cheap"></div></div>
+      <div class="pcar" hidden><small>${t("planFor")}</small><div class="cs"></div></div>
       <div class="pwrap"><svg class="pchart" viewBox="0 0 520 120"></svg><div class="scrub" hidden><i></i><span></span></div></div>
-      <div class="pleg"><span><i class="r"></i>Price</span><button type="button" class="fct"><i class="f"></i>Forecast</button><span class="clg"><i class="c"></i>Cheapest window</span><span class="dlg" hidden><i class="d"></i>Ready by</span><small class="hint">Drag across the chart to read a price</small></div>`,
+      <div class="pleg"><span><i class="r"></i>${t("price")}</span><button type="button" class="fct"><i class="f"></i>${t("forecast")}</button><span class="clg"><i class="c"></i>${t("cheapestWindow")}</span><span class="dlg" hidden><i class="d"></i>${t("readyBy")}</span><small class="hint">${t("dragChart")}</small></div>`,
     );
     one(el, ".clg").hidden = !withCheapest;
     if (!withCheapest) one(el, ".cheap").hidden = true;
@@ -148,7 +149,7 @@ export class Prices {
         const b = document.createElement("button");
         b.type = "button";
         b.dataset.i = String(i);
-        b.textContent = nonEmpty(c.name) ?? `Car ${String(i + 1)}`;
+        b.textContent = nonEmpty(c.name) ?? t("carN", { n: i + 1 });
         b.addEventListener("click", () => {
           this.#ev.planFor = i;
           redraw();
@@ -226,36 +227,36 @@ export class Prices {
       const { plan, L, dl, best } = withCheapest
         ? this.cheapest(points, fcOn)
         : { plan: null, L: undefined, dl: undefined, best: undefined };
-      const hm = (t: number): string =>
-        new Date(t).toLocaleTimeString(lang(), { hour: "2-digit", minute: "2-digit" });
-      const day = (t: number): string => {
-        const d = new Date(t);
+      const hm = (at: number): string =>
+        new Date(at).toLocaleTimeString(lang(), { hour: "2-digit", minute: "2-digit" });
+      const day = (at: number): string => {
+        const d = new Date(at);
         const td = new Date();
         const dd = Math.round((new Date(d).setHours(0, 0, 0, 0) - td.setHours(0, 0, 0, 0)) / 864e5);
         return dd === 0
-          ? "today"
+          ? t("today")
           : dd === 1
-            ? "tomorrow"
+            ? t("tomorrow")
             : d.toLocaleDateString(lang(), { weekday: "short" });
       };
       const carName = nonEmpty(plan?.car.name);
-      const who = cars.length > 1 && plan?.car ? `${carName ?? "the car"}: ` : "";
+      const who = cars.length > 1 && plan?.car ? `${carName ?? t("theCarLower")}: ` : "";
       const need =
         plan && Number.isFinite(plan.need) && plan.need > 0.05
-          ? `${plan.gross.toFixed(1)} kWh · ${String(L)} h`
-          : `${String(L)} h`;
+          ? `${plan.gross.toFixed(1)} kWh · ${t("hours", { h: String(L) })}`
+          : t("hours", { h: String(L) });
       // what it is worked out from: the car's battery and where it charges to
       const basis =
         plan && Number.isFinite(plan.bat) && Number.isFinite(plan.to) && plan.to > plan.bat
-          ? ` · ${carName ?? "the car"} ${String(Math.round(plan.bat))}\u00a0→\u00a0${String(Math.round(plan.to))}\u00a0%`
+          ? ` · ${carName ?? t("theCarLower")} ${String(Math.round(plan.bat))}\u00a0→\u00a0${String(Math.round(plan.to))}\u00a0%`
           : "";
       const hours = L ?? 0;
       paint(
         one(el, ".cheap"),
         best
-          ? html`<small>Cheapest for ${who}${need}${plan?.deadline ? " before " + hm(plan.deadline) : ""}${best.fc ? " (forecast)" : ""}</small><b>${day(best.t)} ${hm(best.t)}–${hm(best.t + hours * HOUR)}</b><span>${this.text(best.m, cfg)} avg${basis}</span>`
+          ? html`<small>${t("cheapestFor", { what: who + need })}${plan?.deadline ? " " + t("beforeTime", { time: hm(plan.deadline) }) : ""}${best.fc ? " " + t("forecastNote") : ""}</small><b>${day(best.t)} ${hm(best.t)}–${hm(best.t + hours * HOUR)}</b><span>${t("average", { price: this.text(best.m, cfg) })}${basis}</span>`
           : plan && Number.isFinite(plan.need) && plan.need <= 0.05
-            ? html`<small>Cheapest window</small><b>${carName ?? "The car"} is at its limit</b>`
+            ? html`<small>${t("cheapestWindow")}</small><b>${t("atItsLimit", { car: carName ?? t("theCar") })}</b>`
             : nothing,
       );
       const k =

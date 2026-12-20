@@ -28,6 +28,7 @@ import { spHtml } from "./spotify.ts";
 import { startFav, startStereo } from "./start.ts";
 import { store } from "./store.ts";
 import { maUse, sonosOk, via } from "./through.ts";
+import { t } from "../../core/i18n.ts";
 
 /** The Sonos favorites' pictures, and which are radio, as read last. */
 export interface FavCache {
@@ -105,7 +106,7 @@ function playState(page: MusicPage, md: MusicModel, pl: Plan) {
     : spOk
       ? "Spotify"
       : reach
-        ? "Spotify · stereo only"
+        ? t("spotifyStereoOnly")
         : null;
   return { person, reach, spOk, spLabel, spks };
 }
@@ -135,33 +136,37 @@ export function playHtml(page: MusicPage, md: MusicModel, compact: boolean): Tem
   const { person, reach, spOk, spLabel, spks } = playState(page, md, pl);
   const st = md.stereo;
   const head = compact
-    ? html`<div class="ph">${pl.from === "now" ? html`<button type="button" class="ib flat" data-act="pback" aria-label="Back to Now playing">${ic("back")}</button>` : html`<button type="button" class="ib flat" data-act="mclose" aria-label="Close">${ic("close")}</button>`}<h1>Play music</h1></div>`
-    : html`<div class="ph"><h2 class="ptitle">Play music</h2></div>`;
+    ? html`<div class="ph">${pl.from === "now" ? html`<button type="button" class="ib flat" data-act="pback" aria-label="${t("backToNowPlaying")}">${ic("back")}</button>` : html`<button type="button" class="ib flat" data-act="mclose" aria-label="${t("close")}">${ic("close")}</button>`}<h1>${t("playMusic")}</h1></div>`
+    : html`<div class="ph"><h2 class="ptitle">${t("playMusic")}</h2></div>`;
   // where it plays
   const stLbl = !st
     ? ""
     : !st.ok
-      ? "Unavailable"
+      ? t("unavailable")
       : st.tv
-        ? "TV is using it"
+        ? t("tvUsesIt")
         : !st.on
-          ? "Off"
+          ? t("off")
           : st.playing
-            ? "Playing"
+            ? t("playing")
             : "";
-  const segB = (t: string, inner: unknown): TemplateResult =>
-    html`<button type="button" role="radio" aria-checked="${String(pl.target === t)}" class="${pl.target === t ? "on" : ""}" data-act="ptarget" data-t="${t}">${inner}</button>`;
+  const segB = (to: string, inner: unknown): TemplateResult =>
+    html`<button type="button" role="radio" aria-checked="${String(pl.target === to)}" class="${pl.target === to ? "on" : ""}" data-act="ptarget" data-t="${to}">${inner}</button>`;
   const seg =
     st || spks.length
-      ? html`<div class="seg" role="radiogroup" aria-label="Plays in">${segB("sonos", "Sonos")}${spks.length ? segB("speaker", "Google") : ""}${st ? segB("stereo", html`<span>${st.name}</span>${stLbl && pl.target !== "stereo" ? html`<small>· ${stLbl}</small>` : ""}`) : ""}</div>`
+      ? html`<div class="seg" role="radiogroup" aria-label="${t("playsInHeading")}">${segB("sonos", "Sonos")}${spks.length ? segB("speaker", "Google") : ""}${st ? segB("stereo", html`<span>${st.name}</span>${stLbl && pl.target !== "stereo" ? html`<small>· ${stLbl}</small>` : ""}`) : ""}</div>`
       : "";
   // Google speakers, through Music Assistant: one at a time, as each plays on its own
-  const spkChips = html`<div class="chips" role="radiogroup" aria-label="Google speakers">${spks.map(
+  const spkChips = html`<div class="chips" role="radiogroup" aria-label="${t("googleSpeakers")}">${spks.map(
     (u) => {
       const on = pl.spk === u.id;
       const busy =
-        u.active && u.id !== pl.g ? (u.who.p ? `${u.who.p.name} is playing` : "playing") : "";
-      const suf = !u.ok ? "unavailable" : busy;
+        u.active && u.id !== pl.g
+          ? u.who.p
+            ? t("whoIsPlaying", { who: u.who.p.name })
+            : t("playingLower")
+          : "";
+      const suf = !u.ok ? t("unavailableState") : busy;
       const glyph = on
         ? ic("check", 20)
         : u.icon
@@ -170,16 +175,16 @@ export function playHtml(page: MusicPage, md: MusicModel, compact: boolean): Tem
       return html`<button type="button" role="radio" aria-checked="${String(on)}" class="chip${on ? " on" : ""}" data-act="pspk" data-e="${u.id}" ?disabled=${!u.ok}>${glyph}${u.name}${suf ? html`<span class="c3"> · ${suf}</span>` : ""}</button>`;
     },
   )}</div>`;
-  const roomChips = html`<div class="chips" role="group" aria-label="Sonos speakers">${md.rooms.map(
+  const roomChips = html`<div class="chips" role="group" aria-label="${t("sonosSpeakers")}">${md.rooms.map(
     (r) => {
       const on = pl.rooms.has(r.id);
       const busy =
         r.busy && r.busy.id !== pl.g
           ? r.busy.who.p
-            ? `${r.busy.who.p.name} is playing`
-            : "playing"
+            ? t("whoIsPlaying", { who: r.busy.who.p.name })
+            : t("playingLower")
           : "";
-      const suf = !r.ok ? "unavailable" : busy;
+      const suf = !r.ok ? t("unavailableState") : busy;
       const glyph = on
         ? ic("check", 20)
         : r.icon
@@ -191,7 +196,7 @@ export function playHtml(page: MusicPage, md: MusicModel, compact: boolean): Tem
   // the stereo starts only through a person's Spotify that can see it
   const noReach =
     pl.target === "stereo" && !reach && st
-      ? html`<p class="hint">${person?.spotify ? `${poss(person.name)} Spotify can't see ${st.name} right now. Choose it once in the Spotify app on a phone; then it can be started from here.` : `Music on ${st.name} plays through someone's Spotify. Choose a person below.`}</p>`
+      ? html`<p class="hint">${person?.spotify ? t("spotifyCannotSee", { who: t("spotifyOf", { name: poss(person.name) }), name: st.name }) : t("stereoNeedsSpotify", { name: st.name })}</p>`
       : "";
   // Play through, when both may be used: Sonos plays on if Music Assistant stops working one day
   const both =
@@ -199,21 +204,21 @@ export function playHtml(page: MusicPage, md: MusicModel, compact: boolean): Tem
     Object.values({ ...page.m.ma }).some((x) => page._h?.states[x]);
   const maDown =
     via(page) === "assistant" && !Object.keys({ ...page.m.ma }).some((id) => maUse(page, id));
-  const viaB = (v: string, t: string): TemplateResult =>
-    html`<button type="button" role="radio" aria-checked="${String(via(page) === v)}" class="${via(page) === v ? "on" : ""}" data-act="pvia" data-v="${v}">${t}</button>`;
+  const viaB = (v: string, label: string): TemplateResult =>
+    html`<button type="button" role="radio" aria-checked="${String(via(page) === v)}" class="${via(page) === v ? "on" : ""}" data-act="pvia" data-v="${v}">${label}</button>`;
   const through = !both
     ? ""
-    : html`<h3 class="h3" id="pvia">Play through</h3><div class="seg" role="radiogroup" aria-labelledby="pvia">${viaB("assistant", "Music Assistant")}${viaB("sonos", "Sonos")}</div>${maDown ? html`<p class="hint">Music Assistant isn't answering. Spotify plays through Sonos meanwhile.</p>` : ""}`;
+    : html`<h3 class="h3" id="pvia">${t("playThrough")}</h3><div class="seg" role="radiogroup" aria-labelledby="pvia">${viaB("assistant", "Music Assistant")}${viaB("sonos", "Sonos")}</div>${maDown ? html`<p class="hint">${t("maNotAnswering")}</p>` : ""}`;
   const noSp =
     pl.target === "speaker" && !person?.spotify
-      ? html`<p class="hint">Music on the Google speakers comes from Spotify. Choose a person with Spotify below.</p>`
+      ? html`<p class="hint">${t("googleNeedsSpotify")}</p>`
       : "";
   const where =
     pl.target === "stereo"
       ? html`${stereoHint(page, md)}${noReach}`
       : pl.target === "speaker"
-        ? html`${spkChips}${pl.spk ? "" : html`<p class="hint">Pick a Google speaker.</p>`}${noSp}`
-        : html`${roomChips}${pl.rooms.size ? "" : html`<p class="hint">Pick one or more speakers.</p>`}`;
+        ? html`${spkChips}${pl.spk ? "" : html`<p class="hint">${t("pickGoogleSpeaker")}.</p>`}${noSp}`
+        : html`${roomChips}${pl.rooms.size ? "" : html`<p class="hint">${t("pickSpeakers")}</p>`}`;
   // whose music
   const ppl = md.people.map(
     (p) =>
@@ -223,7 +228,7 @@ export function playHtml(page: MusicPage, md: MusicModel, compact: boolean): Tem
   const hasShared = favs.some((f) => !f.p);
   if (hasShared)
     ppl.push(
-      html`<button type="button" role="radio" aria-checked="${String(pl.person === "shared")}" class="pchip${pl.person === "shared" ? " on" : ""}" data-act="pperson" data-p="shared"><span class="av" aria-hidden="true">${ic("shared", 22)}</span>Shared</button>`,
+      html`<button type="button" role="radio" aria-checked="${String(pl.person === "shared")}" class="pchip${pl.person === "shared" ? " on" : ""}" data-act="pperson" data-p="shared"><span class="av" aria-hidden="true">${ic("shared", 22)}</span>${t("shared")}</button>`,
     );
   const who = html`<div class="chips" role="radiogroup" aria-labelledby="mfrom">${ppl}</div>`;
   // what
@@ -231,7 +236,7 @@ export function playHtml(page: MusicPage, md: MusicModel, compact: boolean): Tem
   const tabs =
     noReach || noSp
       ? ""
-      : html`<div class="tabs" role="tablist" aria-label="What to play"><button type="button" role="tab" id="tfav" aria-controls="tpan" aria-selected="${String(pl.tab === "fav")}" aria-disabled=${favDis ? "true" : nothing} data-act="ptab" data-t="fav">Sonos favorites${favDis ? " · Sonos only" : ""}</button>
+      : html`<div class="tabs" role="tablist" aria-label="${t("whatToPlay")}"><button type="button" role="tab" id="tfav" aria-controls="tpan" aria-selected="${String(pl.tab === "fav")}" aria-disabled=${favDis ? "true" : nothing} data-act="ptab" data-t="fav">${t("sonosFavorites")}${favDis ? ` · ${t("sonosOnly")}` : ""}</button>
     ${spLabel ? html`<button type="button" role="tab" id="tsp" aria-controls="tpan" aria-selected="${String(pl.tab === "sp")}" aria-disabled=${spOk ? nothing : "true"} data-act="ptab" data-t="sp">${spLabel}</button>` : ""}</div>`;
   const canPlay =
     pl.target === "stereo" ? !!reach : pl.target === "speaker" ? !!pl.spk : pl.rooms.size > 0;
@@ -251,29 +256,31 @@ export function playHtml(page: MusicPage, md: MusicModel, compact: boolean): Tem
             f.img,
             f.radio ? "radio" : "tile",
             f.n,
-            f.p ? `${poss(f.p.name)} Spotify` : f.radio ? "Radio" : "Shared",
+            f.p ? t("spotifyOf", { name: poss(f.p.name) }) : f.radio ? t("radio") : t("shared"),
           ),
         )}</div>`
-      : html`<p class="note2">${pl.person === "shared" ? "No shared favorites." : `No Sonos favorites for ${person?.name ?? ""}.`}</p>`;
+      : html`<p class="note2">${pl.person === "shared" ? t("noSharedFavorites") : t("noSonosFavorites", { name: person?.name ?? "" })}</p>`;
   } else if (person) panel = spHtml(page, md, person, canPlay);
   const whereName =
     pl.target === "stereo"
       ? orBlank(st?.name)
       : pl.target === "speaker"
-        ? (namesOf(md.unit(pl.spk)) ?? "Pick a Google speaker")
+        ? (namesOf(md.unit(pl.spk)) ?? t("pickGoogleSpeaker"))
         : pl.rooms.size
           ? plus(md.rooms.filter((r) => pl.rooms.has(r.id)).map((r) => r.name))
-          : "Pick speakers";
+          : t("pickSpeakersShort");
   const whoName =
     pl.person === "shared"
-      ? "Shared"
+      ? t("shared")
       : person
-        ? `${person.name}${person.user && person.user === page._h?.user?.id ? " (you)" : ""}`
+        ? person.user && person.user === page._h?.user?.id
+          ? t("nameYou", { name: person.name })
+          : person.name
         : "";
   const body = compact
-    ? html`${acc(pl, "where", "speaker", "Plays in", whereName, html`${seg}${where}`)}
-       ${acc(pl, "who", null, "Music from", whoName, who, person)}${through}`
-    : html`<h3 class="h3" id="pin">Plays in</h3>${seg}${where}<h3 class="h3" id="mfrom">Music from</h3>${who}${through}`;
+    ? html`${acc(pl, "where", "speaker", t("playsInHeading"), whereName, html`${seg}${where}`)}
+       ${acc(pl, "who", null, t("musicFrom"), whoName, who, person)}${through}`
+    : html`<h3 class="h3" id="pin">${t("playsInHeading")}</h3>${seg}${where}<h3 class="h3" id="mfrom">${t("musicFrom")}</h3>${who}${through}`;
   return html`${head}<div class="pb scroll">${body}${tabs}<div role="tabpanel" id="tpan" aria-labelledby="${pl.tab === "fav" ? "tfav" : "tsp"}">${panel}</div></div>`;
 }
 
@@ -304,15 +311,14 @@ function acc(
 /** What the stereo needs before music plays there: it starts, failed, is off, or the TV uses it. */
 export function stereoHint(page: MusicPage, md: MusicModel): TemplateResult | "" {
   const st = md.stereo;
-  const t = page.stTry;
+  const tried = page.stTry;
   if (!st) return "";
-  if (t?.phase === "starting")
-    return html`<div class="state" role="status"><span class="sic"><span class="spin"></span></span><span><b>${st.name}</b><small>Starting the stereo…</small></span></div>`;
-  if (t?.phase === "failed")
-    return html`<div class="state" role="alert"><span class="sic err">${ic("alert")}</span><span><b>The stereo didn't start</b><small>Check that it has power.</small></span><button type="button" class="pill" data-act="stretry">Try again</button></div>`;
-  if (!st.on) return html`<p class="hint">The stereo is off. It turns on when you play.</p>`;
-  if (st.tv)
-    return html`<p class="hint">The TV is using the stereo. Its sound stops while music plays.</p>`;
+  if (tried?.phase === "starting")
+    return html`<div class="state" role="status"><span class="sic"><span class="spin"></span></span><span><b>${st.name}</b><small>${t("startingStereo")}</small></span></div>`;
+  if (tried?.phase === "failed")
+    return html`<div class="state" role="alert"><span class="sic err">${ic("alert")}</span><span><b>${t("stereoDidNotStart")}</b><small>${t("checkPower")}</small></span><button type="button" class="pill" data-act="stretry">${t("tryAgain")}</button></div>`;
+  if (!st.on) return html`<p class="hint">${t("stereoIsOff")}</p>`;
+  if (st.tv) return html`<p class="hint">${t("takeStereoFromTvText")}</p>`;
   return "";
 }
 

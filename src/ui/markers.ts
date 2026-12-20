@@ -38,6 +38,7 @@ import type {
   MotionMarker,
   Own,
 } from "./types.ts";
+import { t } from "../core/i18n.ts";
 
 const TARGET = html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg>`;
 const DROP = html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11"/></svg>`;
@@ -122,11 +123,11 @@ export class Markers {
   /** Builds a room's climate marker: its temperature, and the target, humidity, floor and CO2 it has. */
   buildClimate(it: ClimateItem, own: Own): void {
     const h = this.#house;
-    const t = own(document.createElement("div"));
-    t.className += " tmp";
-    t.setAttribute("role", "button");
-    t.tabIndex = 0;
-    h._at(t, it.at, it.compact_at);
+    const tile = own(document.createElement("div"));
+    tile.className += " tmp";
+    tile.setAttribute("role", "button");
+    tile.tabIndex = 0;
+    h._at(tile, it.at, it.compact_at);
     const v = part("span", "v", "–");
     const tg = it.climate.length ? part("b", "tg", "–") : null;
     const hu = it.humidity.length ? part("b", "hu", "–") : null;
@@ -134,19 +135,19 @@ export class Markers {
     const co = it.co2.length ? part("b", "co", "–") : null;
     const sub =
       tg || hu || fo || co
-        ? html`<div class="sub">${tg ? html`<span title="Target">${TARGET}${tg}</span>` : nothing}${hu ? html`<span title="Humidity">${DROP}${hu}</span>` : nothing}${fo ? html`<span title="Floor">${FLOOR}${fo}</span>` : nothing}${co ? html`<span title="CO2" class="co2r"><i>CO₂</i>${co}</span>` : nothing}</div>`
+        ? html`<div class="sub">${tg ? html`<span title="${t("target")}">${TARGET}${tg}</span>` : nothing}${hu ? html`<span title="${t("humidity")}">${DROP}${hu}</span>` : nothing}${fo ? html`<span title="${t("floor")}">${FLOOR}${fo}</span>` : nothing}${co ? html`<span title="CO2" class="co2r"><i>CO₂</i>${co}</span>` : nothing}</div>`
         : nothing;
-    paint(t, html`<div class="main">${FLAME}${v}</div>${sub}`);
+    paint(tile, html`<div class="main">${FLAME}${v}</div>${sub}`);
     // a tap: its window, unless tap_action says otherwise
     const open = (): void => {
       if (it.tap_action)
-        this.run(t, or(it.climate[0], it.temperature[0]), it, it.tap_action, "tap");
+        this.run(tile, or(it.climate[0], it.temperature[0]), it, it.tap_action, "tap");
       else void h.windows.openClimate(it);
     };
-    t.addEventListener("click", open);
-    onEnter(t, open);
-    h._world.appendChild(t);
-    this.climates.push({ it, t, v, tg, hu, fo, co });
+    tile.addEventListener("click", open);
+    onEnter(tile, open);
+    h._world.appendChild(tile);
+    this.climates.push({ it, t: tile, v, tg, hu, fo, co });
   }
 
   /** Builds a washer's or a dryer's marker, which opens its window. */

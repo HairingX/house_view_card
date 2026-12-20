@@ -16,6 +16,7 @@ import type { CameraItem } from "../config/card.ts";
 import type { CamTile, Own } from "./types.ts";
 import { paint } from "./lit.ts";
 import { SVGNS } from "./glyphs.ts";
+import { t } from "../core/i18n.ts";
 
 /** Home Assistant's helpers for making its own cards. */
 interface CardHelpers {
@@ -257,7 +258,7 @@ export class Cameras {
     v.className = "v";
     paint(
       f,
-      html`${v}<span class="n">${nonEmpty(c.name) ?? c.entity}</span><button class="x" type="button" aria-label="Close">×</button>`,
+      html`${v}<span class="n">${nonEmpty(c.name) ?? c.entity}</span><button class="x" type="button" aria-label="${t("close")}">×</button>`,
     );
     f.addEventListener("click", () => {
       this.close();

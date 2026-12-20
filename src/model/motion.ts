@@ -7,6 +7,7 @@
 
 import type { Hass, HassEntity } from "../core/hass.ts";
 import { MOTION_TYPES, type MotionItem } from "../config/card.ts";
+import { t } from "../core/i18n.ts";
 
 /** A motion sensor's state, as its marker shows it. */
 export interface MotionState {
@@ -24,12 +25,12 @@ export interface MotionState {
 export function ago(ms: number): string {
   const m = Math.round(ms / 60000);
   return m < 1
-    ? "now"
+    ? t("now")
     : m < 60
-      ? `${String(m)}m`
+      ? t("shortMinutes", { n: m })
       : m < 1440
-        ? `${String(Math.round(m / 60))}h`
-        : `${String(Math.round(m / 1440))}d`;
+        ? t("shortHours", { n: Math.round(m / 60) })
+        : t("shortDays", { n: Math.round(m / 1440) });
 }
 
 /** The motion sensor's state at the given time. */
@@ -44,7 +45,7 @@ export function motionState(mo: MotionItem, hass: Hass, now: number): MotionStat
   const unavailable = st.every((x) => !x || x.state === "unavailable" || x.state === "unknown");
   let text = "";
   const named = act.find((x) => x.name);
-  if (unavailable) text = "Offline";
+  if (unavailable) text = t("offline");
   else if (named?.name) text = named.name;
   else if (!occ && !act.length) {
     const last = Math.max(

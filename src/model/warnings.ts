@@ -12,6 +12,7 @@ import type { Point, Yaml } from "../core/values.ts";
 import type { CardConfig, Item, WasteItem } from "../config/card.ts";
 import type { IconName } from "../config/icons.ts";
 import { readAction, type ActionConfig } from "../config/actions.ts";
+import { t } from "../core/i18n.ts";
 
 /** A warning, as the card shows it. */
 export interface Warning {
@@ -262,8 +263,8 @@ export function warnings(ctx: WarningContext): Warning[] {
     if (d) ruledDev.add(d);
   }
   // The bins: the day before collection, those not yet out; red from red_from.
-  for (const t of config.tabs)
-    for (const it of t.items) {
+  for (const tab of config.tabs)
+    for (const it of tab.items) {
       if (it.type !== "waste" || out.some((w) => w.wasteOf === it)) continue;
       const st = ctx.wasteState(it);
       if (st.level !== "soon" && st.level !== "now") continue;
@@ -278,7 +279,7 @@ export function warnings(ctx: WarningContext): Warning[] {
         rank: st.level === "now" ? -1 : 999,
         crit: st.level === "now",
         icon: ctx.icon("waste"),
-        text: `Bins tomorrow: ${st.waiting.map((b) => b.name).join(", ")}`,
+        text: t("binsTomorrow", { bins: st.waiting.map((b) => b.name).join(", ") }),
         waste: it,
         wasteOf: it,
       });
@@ -310,8 +311,8 @@ export function warnings(ctx: WarningContext): Warning[] {
     const lim = now - cfg.placed.after_minutes * 60000;
     const seen = new Set<string>();
     const exclusions: Yaml = { ...(cfg.offline || {}), ...cfg.placed };
-    for (const t of config.tabs)
-      for (const it of t.items) {
+    for (const tab of config.tabs)
+      for (const it of tab.items) {
         if (!it.at || it.type === "cover_room" || it.type === "warning_pins") continue;
         const down = placedIds(it).filter((id) => {
           if (seen.has(id) || ruled.has(id)) return false;
@@ -329,16 +330,16 @@ export function warnings(ctx: WarningContext): Warning[] {
           push(byDev, nonEmpty(d) ?? id, id);
         }
         const devState = (k: string): string => {
-          if (!h.devices?.[k]) return "unavailable";
+          if (!h.devices?.[k]) return t("isUnavailable");
           const main = Object.entries(h.entities ?? {}).flatMap(([eid, e]) => {
             const s = h.states[eid];
             return e.device_id === k && !e.hidden && !e.entity_category && s ? [s] : [];
           });
-          if (keys.has(k)) return "unavailable";
+          if (keys.has(k)) return t("isUnavailable");
           const dn = main.filter((s) => s.state === "unavailable").length;
           return !main.length || dn === main.length
-            ? "unavailable"
-            : `partly unavailable (${String(dn)} of ${String(main.length)})`;
+            ? t("isUnavailable")
+            : t("partlyUnavailable", { n: dn, of: main.length });
         };
         for (const [k, ids] of byDev) {
           const shared = ctx.devUses(k) > 1;
@@ -398,7 +399,7 @@ export function warnings(ctx: WarningContext): Warning[] {
         off: true,
         un: true,
         icon: ctx.icon("offline"),
-        text: `${d ? (nonEmpty(d.name_by_user) ?? String(d.name)) : nameOf(first[1], first[0])} unavailable`,
+        text: `${d ? (nonEmpty(d.name_by_user) ?? String(d.name)) : nameOf(first[1], first[0])} ${t("isUnavailable")}`,
       });
     }
   }

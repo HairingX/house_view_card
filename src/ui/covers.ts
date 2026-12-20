@@ -38,6 +38,7 @@ import { HV, SVGNS } from "./glyphs.ts";
 import { paint } from "./lit.ts";
 import type { CoverMarker, CurtainPart, Own, RoomChip } from "./types.ts";
 import { warn } from "../core/log.ts";
+import { t } from "../core/i18n.ts";
 
 /** How long Open is held on a roof window before it opens, in milliseconds. */
 const OPEN_HOLD_MS = 1200;
@@ -250,7 +251,7 @@ export class Covers {
         this.#house.icons.draw(b, nonEmpty(fv.icon) ?? this.#house.icons.of("favorite"));
         const l = document.createElement("span");
         const scene = str(fv.scene);
-        l.textContent = nonEmpty(fv.name) ?? (scene ? this.sceneName(scene, r) : "Scene");
+        l.textContent = nonEmpty(fv.name) ?? (scene ? this.sceneName(scene, r) : t("scene"));
         b.appendChild(l);
         b.addEventListener("click", () => {
           answer(this.#house, b);
@@ -274,7 +275,7 @@ export class Covers {
       const d = el("details", "more");
       paint(
         d,
-        html`<summary>${`${favs.length ? "More scenes" : "Scenes"} (${String(all.length)})`}</summary>`,
+        html`<summary>${t(favs.length ? "moreScenes" : "scenes", { n: all.length })}</summary>`,
       );
       const g = el("div", "grid");
       d.appendChild(g);
@@ -289,8 +290,8 @@ export class Covers {
       body.appendChild(d);
     }
     this.#house.windows.onRedraw(() => {
-      const t = this.roomState(r);
-      sub.textContent = t && t !== r.name ? "· " + t : "";
+      const state = this.roomState(r);
+      sub.textContent = state && state !== r.name ? "· " + state : "";
     });
     this.#house.windows.redraw();
   }
@@ -313,7 +314,7 @@ export class Covers {
       const doors = this.items.filter(
         (x) => x.kind === "garage" && (nonEmpty(x.group) ?? "") === (nonEmpty(c.group) ?? ""),
       );
-      this.skyControls(this.#house.windows.open(nonEmpty(c.group_name) ?? "Garage doors"), doors);
+      this.skyControls(this.#house.windows.open(nonEmpty(c.group_name) ?? t("garageDoors")), doors);
       this.#house.windows.redraw();
       return;
     }
@@ -339,7 +340,7 @@ export class Covers {
     const wrap = el("div", "sky" + (host.querySelector(".wins, .favs") ? " sep" : ""));
     host.appendChild(wrap);
     const parts = covers.map((c) => {
-      const t = el("div", "tile");
+      const tile = el("div", "tile");
       const friendly = this.#house._hass?.states[c.entity ?? ""]?.attributes.friendly_name;
       const nm = nonEmpty(c.name) ?? cap(nonEmpty(friendly) ?? c.entity ?? "");
       const name = document.createElement("span");
@@ -348,15 +349,15 @@ export class Covers {
       const sn = el("div", "sn");
       const row = el("div", "row");
       paint(
-        t,
+        tile,
         html`<div class="hd">${c.kind === "window" ? WIN : c.kind === "garage" ? GAR : SHADE}${name}${st}</div>${sn}${row}`,
       );
-      const close = button("Close");
+      const close = button(t("closeAction"));
       close.addEventListener("click", () => {
         answer(this.#house, close);
         this.#house._svc("cover", "close_cover", { entity_id: c.entity });
       });
-      const stop = button("Stop");
+      const stop = button(t("stopAction"));
       stop.addEventListener("click", () => {
         answer(this.#house, stop);
         this.#house._svc("cover", "stop_cover", { entity_id: c.entity });
@@ -364,7 +365,10 @@ export class Covers {
       const open = document.createElement("button");
       open.type = "button";
       open.className = "hold";
-      paint(open, html`<span class="fill"></span>Open<small>hold</small>`);
+      paint(
+        open,
+        html`<span class="fill"></span>${t("openAction")}<small>${t("holdHint")}</small>`,
+      );
       let tm: ReturnType<typeof setTimeout> | undefined;
       const end = (): void => {
         clearTimeout(tm);
@@ -385,7 +389,7 @@ export class Covers {
         e.preventDefault();
       });
       row.append(close, stop, open);
-      wrap.appendChild(t);
+      wrap.appendChild(tile);
       return () => {
         const s = this.#house._hass?.states[c.entity ?? ""];
         const isMoving = moving(s);
@@ -470,8 +474,8 @@ export class Covers {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "gpick";
-        b.setAttribute("aria-label", "Select the group");
-        paint(hd, html`<span>${g.name || "Other"}</span>${b}`);
+        b.setAttribute("aria-label", t("selectGroup"));
+        paint(hd, html`<span>${g.name || t("other")}</span>${b}`);
         const row = el("div", "wrow");
         gd.append(hd, row);
         wrap.appendChild(gd);
@@ -490,13 +494,13 @@ export class Covers {
       const pickRow = document.createElement("span");
       pickRow.className = "pick";
       pickRow.hidden = true;
-      const allBtn = button("All");
+      const allBtn = button(t("all"));
       allBtn.dataset.s = "all";
       pickRow.appendChild(allBtn);
       const info = document.createElement("small");
       info.hidden = true;
       const goLabel = document.createElement("span");
-      goLabel.textContent = "Select";
+      goLabel.textContent = t("select");
       const go = document.createElement("button");
       go.type = "button";
       go.className = "go";
@@ -506,7 +510,7 @@ export class Covers {
       const exact = (): boolean => mov().every((p) => sel.has(p));
       const paintSel = (): void => {
         const on = wrap.classList.contains("selecting");
-        goLabel.textContent = on ? "Done" : "Select";
+        goLabel.textContent = on ? t("done") : t("select");
         go.classList.toggle("on", on);
         host.classList.toggle("selmode", on);
         // with groups, their own selectors pick (two groups = all)
@@ -522,8 +526,8 @@ export class Covers {
         const mixed =
           [...sel].some((p) => p.c.kind === "tdbu") && [...sel].some((p) => p.c.kind !== "tdbu");
         info.textContent = !sel.size
-          ? "Tap curtains to move them together"
-          : `${String(sel.size)} selected · move one, the others follow${mixed ? " · a top edge moves only the TDBU ones" : ""}`;
+          ? t("tapCurtains")
+          : t(mixed ? "selectedMixed" : "selected", { n: sel.size });
         for (const p of mov()) p.w.classList.toggle("picked", sel.has(p));
       };
       allBtn.addEventListener("click", () => {
@@ -581,11 +585,11 @@ export class Covers {
         const friendly = states()?.states[c.entity ?? ""]?.attributes.friendly_name;
         label.textContent = nonEmpty(friendly) ?? c.entity ?? "";
         const row = el("div", "row");
-        for (const [t, sv] of [
-          ["Open", "open_cover"],
-          ["Close", "close_cover"],
+        for (const [word, sv] of [
+          ["openAction", "open_cover"],
+          ["closeAction", "close_cover"],
         ] as const) {
-          const b = button(t);
+          const b = button(t(word));
           b.addEventListener("click", () => {
             this.#house._svc("cover", sv, { entity_id: c.entity });
           });
@@ -598,8 +602,8 @@ export class Covers {
         return () => {
           const op = states()?.states[c.entity ?? ""]?.state === "open";
           pane.classList.toggle("open", op);
-          const t = this.#house.markers.since(c.entity);
-          if (wsn.textContent !== t) wsn.textContent = t;
+          const since = this.#house.markers.since(c.entity);
+          if (wsn.textContent !== since) wsn.textContent = since;
         };
       }
       const fr = el("div", "frame");
@@ -636,7 +640,7 @@ export class Covers {
         w.classList.toggle("dragging", !!drag);
         for (const { h, k, b } of hs) {
           h.classList.toggle("on", k === drag);
-          b.textContent = `${String(Math.round((1 - (cur[1] - cur[0])) * 100))} % open`;
+          b.textContent = t("percentOpen", { p: Math.round((1 - (cur[1] - cur[0])) * 100) });
         }
         for (const { h, k } of hs) h.style.top = `${String((k === "a" ? cur[0] : cur[1]) * 100)}%`;
       };
@@ -755,11 +759,11 @@ export class Covers {
         nonEmpty(c.entity) ?? c.top ?? "",
       );
       const row = el("div", "row");
-      for (const [t, f] of [
-        ["Open", [0, 0]],
-        ["Close", [0, 1]],
+      for (const [word, f] of [
+        ["openAction", [0, 0]],
+        ["closeAction", [0, 1]],
       ] as const) {
-        const b = button(t);
+        const b = button(t(word));
         b.addEventListener("click", () => {
           for (const p of group(me)) {
             p.show(f);
@@ -784,8 +788,8 @@ export class Covers {
   /** Draws every marker and chip as Home Assistant has them, and the open window. */
   render(): void {
     for (const r of this.chips) {
-      const t = this.roomState(r) + " ▾";
-      if (r.ch && r.ch.textContent !== t) r.ch.textContent = t;
+      const chip = this.roomState(r) + " ▾";
+      if (r.ch && r.ch.textContent !== chip) r.ch.textContent = chip;
     }
     for (const { c, b, door } of this.markers) {
       const isCovered = this.coveredNow(c);

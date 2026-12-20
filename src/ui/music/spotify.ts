@@ -15,6 +15,7 @@ import {
   orBlank,
   poss,
   spType,
+  spTypeName,
   spUri,
   type MusicModel,
   type MusicPerson,
@@ -37,6 +38,7 @@ import { icon as ic } from "./icons.ts";
 import type { MusicPage } from "./page.ts";
 import { tile } from "./parts.ts";
 import { qTarget, spGo, spQueue } from "./start.ts";
+import { t } from "../../core/i18n.ts";
 
 /** The person's Spotify, through Home Assistant's Spotify integration. */
 export function spHtml(
@@ -58,24 +60,24 @@ export function spHtml(
           canPlay,
           null,
           "play",
-          "Continue on the stereo",
-          `What ${person.name} played last`,
+          t("continueOnStereo"),
+          t("whatPlayedLast", { name: person.name }),
         )
       : "";
   const top = pl.path[pl.path.length - 1];
   if (!top)
     return html`<div class="grid">${cont}${SP_CATS.map(
       ([id, n, i]) =>
-        html`<button type="button" class="tile" data-act="spcat" data-c="${id}" data-n="${n}"><span class="tart">${ic(i, 40)}</span><span class="tn">${n}</span><span class="ts">${poss(person.name)} Spotify</span></button>`,
+        html`<button type="button" class="tile" data-act="spcat" data-c="${id}" data-n="${t(n)}"><span class="tart">${ic(i, 40)}</span><span class="tn">${t(n)}</span><span class="ts">${t("spotifyOf", { name: poss(person.name) })}</span></button>`,
     )}</div>`;
   const c = page.spc[`${String(person.spotify)}|${top.id}`];
   const crumb = html`<button type="button" class="crumb" data-act="spback">${ic("chevron", 22)}${pl.path.length > 1 ? orBlank(pl.path[pl.path.length - 2]?.n) : "Spotify"}</button>`;
   if (!c || c.loading)
-    return html`${crumb}<p class="hint" style="margin-top:12px">Getting ${top.n}…</p>`;
+    return html`${crumb}<p class="hint" style="margin-top:12px">${t("gettingName", { name: top.n })}</p>`;
   if (c.error)
-    return html`${crumb}<p class="hint" style="margin-top:12px">Couldn't get ${top.n} from Spotify${c.msg ? `: ${c.msg}` : "."}</p><button type="button" class="crumb" data-act="spretry" style="margin-top:8px">Try again</button>`;
+    return html`${crumb}<p class="hint" style="margin-top:12px">${c.msg ? t("couldNotGetWhy", { name: top.n, why: c.msg }) : t("couldNotGet", { name: top.n })}</p><button type="button" class="crumb" data-act="spretry" style="margin-top:8px">${t("tryAgain")}</button>`;
   if (!c.items.length)
-    return html`${crumb}<p class="hint" style="margin-top:12px">Nothing here.</p>`;
+    return html`${crumb}<p class="hint" style="margin-top:12px">${t("nothingHere")}</p>`;
   // a list of songs, or a playlist or album opened: Play and Shuffle it all, and add it to what plays
   const q = qTarget(page, person);
   const all = spSel(page, person, 0, true, true);
@@ -86,14 +88,14 @@ export function spHtml(
   const dis = canPlay ? nothing : "true";
   const acts =
     all && !stereoNo
-      ? html`<div class="spacts"><button type="button" class="pill pri${k0.c}" aria-busy=${k0.busy} data-bk=${k0.bk} data-act="spall" data-s="0" aria-disabled=${dis}>${ic("play", 22)}Play</button>
-    <button type="button" class="pill${k1.c}" aria-busy=${k1.busy} data-bk=${k1.bk} data-act="spall" data-s="1" aria-disabled=${dis}>${ic("shuffle", 22)}Shuffle</button>
-    ${q ? html`<button type="button" class="pill ico${kq.c}" aria-busy=${kq.busy} data-bk=${kq.bk} data-act="spmore" data-i="-1" aria-label="More for ${top.n}">${ic("dots", 22)}</button>` : ""}</div>`
+      ? html`<div class="spacts"><button type="button" class="pill pri${k0.c}" aria-busy=${k0.busy} data-bk=${k0.bk} data-act="spall" data-s="0" aria-disabled=${dis}>${ic("play", 22)}${t("play")}</button>
+    <button type="button" class="pill${k1.c}" aria-busy=${k1.busy} data-bk=${k1.bk} data-act="spall" data-s="1" aria-disabled=${dis}>${ic("shuffle", 22)}${t("shuffle")}</button>
+    ${q ? html`<button type="button" class="pill ico${kq.c}" aria-busy=${kq.busy} data-bk=${kq.bk} data-act="spmore" data-i="-1" aria-label="${t("moreFor", { name: top.n })}">${ic("dots", 22)}</button>` : ""}</div>`
       : "";
   return html`${crumb}${acts}<div class="grid" style="margin-top:12px">${c.items.map((it, i) => {
     const uri = spUri(it.media_content_id);
     const more = it.can_play
-      ? html`<button type="button" class="tmore" data-act="spmore" data-i="${i}" aria-label="More for ${it.title}">${ic("dots", 22)}</button>`
+      ? html`<button type="button" class="tmore" data-act="spmore" data-i="${i}" aria-label="${t("moreFor", { name: it.title })}">${ic("dots", 22)}</button>`
       : "";
     return tile(
       page,
@@ -105,7 +107,7 @@ export function spHtml(
       it.thumbnail,
       "tile",
       it.title,
-      it.can_expand && !it.can_play ? "Open" : spType(it).replace(/^./, (x) => x.toUpperCase()),
+      it.can_expand && !it.can_play ? t("openAction") : spTypeName(it),
       more,
     );
   })}</div>`;
@@ -197,18 +199,18 @@ export async function spMenu(page: MusicPage, i: number): Promise<void> {
   const songs = sel.type === "track";
   const opts: MenuOption[] = [];
   if (!whole) {
-    opts.push({ k: "play", n: "Play", i: "play" });
-    if (ctr) opts.push({ k: "shuffle", n: "Shuffle", i: "shuffle" });
+    opts.push({ k: "play", n: t("play"), i: "play" });
+    if (ctr) opts.push({ k: "shuffle", n: t("shuffle"), i: "shuffle" });
   }
-  if (q && q.kind !== "spotify") opts.push({ k: "next", n: "Play next", i: "queue" });
-  if (q && (q.kind !== "spotify" || songs)) opts.push({ k: "add", n: "Add to queue", i: "qadd" });
-  if (it?.can_expand) opts.push({ k: "open", n: "Show songs", i: "list" });
+  if (q && q.kind !== "spotify") opts.push({ k: "next", n: t("playNext"), i: "queue" });
+  if (q && (q.kind !== "spotify" || songs)) opts.push({ k: "add", n: t("addToQueue"), i: "qadd" });
+  if (it?.can_expand) opts.push({ k: "open", n: t("showSongs"), i: "list" });
   const r = await menu(
     page,
     sel.title,
     q
-      ? `${pl.target === "stereo" ? "" : "Plays "}in ${q.name}`
-      : spType(it ?? { media_content_type: top.type }).replace(/^./, (x) => x.toUpperCase()),
+      ? t(pl.target === "stereo" ? "inName" : "playsIn", { name: q.name })
+      : spTypeName(it ?? { media_content_type: top.type }),
     opts,
   );
   if (!r) return;

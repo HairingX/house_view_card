@@ -32,6 +32,7 @@ import { dialog, snack } from "./dialogs.ts";
 import type { MusicPage } from "./page.ts";
 import { store } from "./store.ts";
 import { maUse, sonosOk } from "./through.ts";
+import { t } from "../../core/i18n.ts";
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -59,12 +60,12 @@ export async function joinRooms(page: MusicPage): Promise<string | null> {
   if (!want.length) return null;
   const busy = md.rooms.filter((r) => want.includes(r.id) && r.busy && r.busy.id !== pl.g);
   if (busy.length) {
-    const t = busyText(busy);
+    const say = busyText(busy);
     if (
       !(await dialog(page, {
-        title: t.title,
-        text: t.text,
-        ok: `Take ${busy.length > 1 ? "them" : orBlank(busy[0]?.name)}`,
+        title: say.title,
+        text: say.text,
+        ok: busy.length > 1 ? t("takeThem") : t("takeName", { name: orBlank(busy[0]?.name) }),
       }))
     )
       return null;
@@ -135,7 +136,8 @@ export function markStarted(
   }
   store.set("lastSel", coord === "stereo" ? "stereo" : spk ? coord : ([...pl.rooms][0] ?? coord));
   page.render(true);
-  if (what && coord !== "stereo") snack(page, `Starting ${what} in ${and(names)}…`, "", null, 6000);
+  if (what && coord !== "stereo")
+    snack(page, t("startingWhatIn", { what, where: and(names) }), "", null, 6000);
 }
 
 /** Starts a Sonos favorite in the rooms chosen. */
@@ -152,7 +154,7 @@ export async function startFav(page: MusicPage, name: string): Promise<void> {
   const before = snap(page, coord);
   pend(page, k, () => hasStarted(page, coord, before), {
     ms: 30000,
-    fail: `${name} didn't start. Try again.`,
+    fail: t("nameDidNotStart", { name }),
   });
   markStarted(page, coord, name, k);
   if (
@@ -205,12 +207,12 @@ export async function spGo(
       return;
     }
     if (u.active && u.id !== pl.g) {
-      const t = busyText([{ name: and(u.names), busy: u }]);
+      const say = busyText([{ name: and(u.names), busy: u }]);
       if (
         !(await dialog(page, {
-          title: t.title,
-          text: t.text,
-          ok: `Take ${and(u.names)}`,
+          title: say.title,
+          text: say.text,
+          ok: t("takeName", { name: and(u.names) }),
         }))
       ) {
         unpend(page, k);
@@ -234,7 +236,10 @@ export async function spGo(
     unpend(page, k);
     snack(
       page,
-      `${unitName(page.md, at)} has no Music Assistant player, so ${poss(person.name)} Spotify can't play there.`,
+      t("noMaPlayer", {
+        where: unitName(page.md, at),
+        who: t("spotifyOf", { name: poss(person.name) }),
+      }),
       "",
       null,
       10000,
@@ -244,7 +249,7 @@ export async function spGo(
   const before = snap(page, at, ma);
   pend(page, k, () => hasStarted(page, at, before), {
     ms: 30000,
-    fail: `${sel.title} didn't start. Try again.`,
+    fail: t("nameDidNotStart", { name: sel.title }),
   });
   markStarted(page, at, sel.title, k, !!ma);
   const mt = ["track", "album", "playlist", "artist"].includes(sel.type)
@@ -299,8 +304,8 @@ export async function spGo(
     if (ma && sonosLink)
       snack(
         page,
-        `Music Assistant couldn't play ${sel.title}.`,
-        "Play through Sonos",
+        t("maCouldNotPlay", { name: sel.title }),
+        t("playThroughSonos"),
         () => {
           const b0 = snap(page, at);
           pend(page, k, () => hasStarted(page, at, b0), { ms: 30000 });
@@ -325,7 +330,7 @@ export async function spQueue(
   if (!q || !sel) return;
   const k = sel.key.startsWith("spq:") ? sel.key : `sp:${sel.key}`;
   const n = sel.uris.length;
-  pend(page, k, () => false, { ms: 120000, label: "Adding…" });
+  pend(page, k, () => false, { ms: 120000, label: t("adding") });
   page.render(true);
   let ok: boolean;
   if (q.kind === "ma")
@@ -376,8 +381,8 @@ export async function spQueue(
     snack(
       page,
       how === "next"
-        ? `${sel.title} plays next in ${q.name}`
-        : `Added ${sel.title} to the queue in ${q.name}`,
+        ? t("playsNextIn", { name: sel.title, where: q.name })
+        : t("addedToQueueIn", { name: sel.title, where: q.name }),
       "",
       null,
       6000,
@@ -402,9 +407,9 @@ export async function startStereo(
   if (
     st.tv &&
     !(await dialog(page, {
-      title: "Take the stereo from the TV?",
-      text: "The TV is using the stereo. Its sound stops while music plays.",
-      ok: "Play music",
+      title: t("takeStereoFromTv"),
+      text: t("takeStereoFromTvText"),
+      ok: t("playMusic"),
     }))
   )
     return;
@@ -421,7 +426,7 @@ export async function startStereo(
       page.render(true);
     };
     const s: HassEntity | undefined = page._h?.states[R];
-    const who = `${poss(person.name)} Spotify`;
+    const who = t("spotifyOf", { name: poss(person.name) });
     if (!s || OFF.includes(s.state)) {
       if (!(await call(page, "media_player", "turn_on", { entity_id: R }, st.name))) {
         fail();

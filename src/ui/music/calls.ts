@@ -12,6 +12,7 @@ import { playerName } from "../../model/music-now.ts";
 import { failText } from "../../model/music-play.ts";
 import { snack } from "./dialogs.ts";
 import type { MusicPage } from "./page.ts";
+import { t } from "../../core/i18n.ts";
 
 /** Calls a service: true when Home Assistant took it; else the snackbar says so, with Try again. */
 export function call(
@@ -33,7 +34,7 @@ export function call(
           void call(page, domain, service, data, what);
         };
         warn(`music: ${domain}.${service} failed`, data, e);
-        snack(page, failText(e, name), "Try again", retry, 10000);
+        snack(page, failText(e, name), t("tryAgain"), retry, 10000);
         return false;
       },
     );

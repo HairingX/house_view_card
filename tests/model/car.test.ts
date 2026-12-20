@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { HassEntity } from "../../src/core/hass.ts";
+import { t } from "../../src/core/i18n.ts";
 import {
   CAR_TAB_NAMES,
   PART_WORDS,
+  partWord,
   ago,
   bareName,
   carControls,
@@ -95,7 +97,7 @@ describe("tabs", () => {
       "climate",
       "car",
     ]);
-    expect(carTabs("car")[0]).toEqual(["car", CAR_TAB_NAMES.car]);
+    expect(carTabs("car")[0]).toEqual(["car", t(CAR_TAB_NAMES.car)]);
     expect(carTabs(undefined).map(([t]) => t)).toEqual(["charging", "climate", "doors", "car"]);
   });
 });
@@ -609,7 +611,8 @@ describe("doors", () => {
     expect(p.door_front_left).toBe("binary_sensor.d");
     expect(p.window_rear_right).toBeNull();
     expect(Object.keys(PART_WORDS)).toContain("window_rear_right");
-    expect(PART_WORDS.door_front_left).toBe("front left door");
+    expect(partWord("door_front_left")).toBe("front left door");
+    expect(partWord("spoiler")).toBe("spoiler");
   });
 
   it("says whether the car is locked and what is open", () => {

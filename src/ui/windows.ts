@@ -40,6 +40,7 @@ import {
 } from "./windows/kit.ts";
 import { WINDOW_CSS } from "./windows/styles.ts";
 import { warn } from "../core/log.ts";
+import { t } from "../core/i18n.ts";
 
 export type { Badge, Ctx, Draw, Part, Parts } from "./windows/kit.ts";
 
@@ -274,13 +275,13 @@ export function openWindow(
     sig.classList.toggle("lost", lost);
     sig.classList.toggle("low", !lost && Number.isFinite(v) && n <= 1);
     sig.classList.toggle("na", !lost && !Number.isFinite(v));
-    const t = lost
-      ? "No signal"
+    const say = lost
+      ? t("noSignal")
       : Number.isFinite(v)
-        ? `Signal ${c.nf(v, 0)} of ${String(hi)}`
-        : "Signal unknown";
-    sig.title = t;
-    sig.setAttribute("aria-label", t);
+        ? t("signalOf", { n: c.nf(v, 0), of: hi })
+        : t("signalUnknown");
+    sig.title = say;
+    sig.setAttribute("aria-label", say);
   };
   // a status line, a hero, the blocks
   const fill = (into: HTMLElement, x: WindowPane, draws: (Draw | null)[]): void => {

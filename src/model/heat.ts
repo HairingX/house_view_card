@@ -15,6 +15,7 @@
 import type { HassEntity, HassMessage } from "../core/hass.ts";
 import { isYaml, list, nonEmpty, num, str, yaml, type Yaml } from "../core/values.ts";
 import { heatSource, type HeatSource } from "../config/windows.ts";
+import { t, type TextKey } from "../core/i18n.ts";
 
 /** An hour, in milliseconds. */
 export const HOUR = 3600000;
@@ -26,24 +27,24 @@ export type Period = "day" | "week" | "month" | "year";
 /** What the rooms are measured by. */
 export type Metric = "heat" | "limited" | "floor";
 
-/** The periods, with their labels, in the order they are offered. */
-export const PERIODS: readonly (readonly [Period, string])[] = [
-  ["day", "24 h"],
-  ["week", "7 days"],
-  ["month", "30 days"],
-  ["year", "Year"],
+/** The periods, with their labels' texts, in the order they are offered. */
+export const PERIODS: readonly (readonly [Period, TextKey])[] = [
+  ["day", "heatDay"],
+  ["week", "heatWeek"],
+  ["month", "heatMonth"],
+  ["year", "heatYear"],
 ];
-/** The measures, with their labels, in the order they are offered. */
-export const METRICS: readonly (readonly [Metric, string])[] = [
-  ["heat", "Heating"],
-  ["limited", "Floor-limited"],
-  ["floor", "Floor temp"],
+/** The measures, with their labels' texts, in the order they are offered. */
+export const METRICS: readonly (readonly [Metric, TextKey])[] = [
+  ["heat", "heatHeating"],
+  ["limited", "heatLimited"],
+  ["floor", "heatFloor"],
 ];
-/** What each measure is, in a line under the choice. */
-export const HINT: Readonly<Record<Metric, string>> = {
-  heat: "How many hours each room’s floor heating ran",
-  limited: "Hours a room wanted heat, but its floor was already as warm as it may get",
-  floor: "Each room’s average floor temperature",
+/** The text of what each measure is, in a line under the choice. */
+export const HINT: Readonly<Record<Metric, TextKey>> = {
+  heat: "heatHintHeating",
+  limited: "heatHintLimited",
+  floor: "heatHintFloor",
 };
 
 /** Whether the value is one of the periods. */
@@ -80,8 +81,8 @@ export function addMonths(t: number, n: number): number {
 /** Hours, as the panel shows them. */
 export function hrs(h: number | null | undefined): string {
   if (h == null) return "–";
-  if (h < 0.05) return "0 h";
-  return h < 10 ? `${h.toFixed(1)} h` : `${String(Math.round(h))} h`;
+  if (h < 0.05) return t("hours", { h: 0 });
+  return t("hours", { h: h < 10 ? h.toFixed(1) : String(Math.round(h)) });
 }
 
 /** A temperature, as the panel shows it. */
@@ -209,7 +210,7 @@ export function rangeLabel(per: Period, off: number, r: HeatRange, lang?: string
   if (per === "day")
     return off
       ? f(r.start, { weekday: "short", day: "numeric", month: "short" })
-      : `Today, ${f(r.start, { day: "numeric", month: "short" })}`;
+      : t("todayDate", { date: f(r.start, { day: "numeric", month: "short" }) });
   if (per === "year")
     return `${f(r.start, { month: "short", year: "numeric" })} – ${f(r.end - 1, { month: "short", year: "numeric" })}`;
   return `${f(r.start, { day: "numeric", month: "short" })} – ${f(r.end - 1, { day: "numeric", month: "short" })}`;

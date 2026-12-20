@@ -284,6 +284,43 @@ describe("loading the configuration", () => {
     expect(pop).not.toHaveBeenCalled();
   });
 
+  it("draws its house anew when Home Assistant's language changes, and only then", async () => {
+    const card = await loaded(
+      { tabs: ONE, background: { manifest: "/local/m.json" } },
+      { "/local/m.json": MANIFEST },
+    );
+    const old = houseOf(card);
+    card.hass = { ...fakeHass(), language: "da" };
+    await settle();
+    const now = houseOf(card);
+    expect(now).not.toBe(old);
+    expect(now.isConnected).toBe(true);
+    expect(old.isConnected).toBe(false);
+    card.hass = { ...fakeHass(), language: "da" };
+    await settle();
+    expect(houseOf(card)).toBe(now);
+  });
+
+  it("leaves a new language to the configuration being loaded, and to an error shown", async () => {
+    const card = await loaded(
+      { tabs: ONE, background: { manifest: "/local/m.json" } },
+      { "/local/m.json": MANIFEST },
+    );
+    const old = houseOf(card);
+    card.setConfig({
+      tabs: [{ id: "b", name: "B", items: [] }],
+      background: { manifest: "/local/m.json" },
+    });
+    card.hass = { ...fakeHass(), language: "da" };
+    expect(card.house).toBe(old);
+    await settle();
+    expect(houseOf(card)._config.tabs.map((t) => t.id)).toEqual(["b"]);
+    const failed = await loaded({ tabs: ONE, background: { manifest: "/local/gone.json" } }, {});
+    failed.hass = { ...fakeHass(), language: "en" };
+    await settle();
+    expect(errorOf(failed)).toContain("/local/gone.json");
+  });
+
   it("asks for the whole width of the dashboard and eight rows", () => {
     const card = new HouseViewCard();
     expect(card.getCardSize()).toBe(8);

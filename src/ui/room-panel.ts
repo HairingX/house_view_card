@@ -15,6 +15,7 @@ import { keepPlace } from "./fit.ts";
 import { CHEV_L, CHEV_R } from "./glyphs.ts";
 import { add, paint } from "./lit.ts";
 import type { Room, StateIcon } from "./types.ts";
+import { t } from "../core/i18n.ts";
 
 /** How many scenes a room shows at first: a main room may have sixty. */
 const SHOW = 8;
@@ -102,9 +103,9 @@ export class RoomPanel {
       b.type = "button";
       b.className = "rshow";
       paint(b, CHEV_L);
-      b.setAttribute("aria-label", "Show the panel");
+      b.setAttribute("aria-label", t("showPanel"));
       b.setAttribute("aria-expanded", "false");
-      b.title = "Show the panel";
+      b.title = t("showPanel");
       b.addEventListener("click", () => {
         this.toggle(true);
       });
@@ -117,15 +118,15 @@ export class RoomPanel {
     p.className = "rpanel";
     const ra = document.createElement("div");
     ra.className = "rall";
-    const simple = button("Simple");
+    const simple = button(t("simple"));
     simple.dataset.a = "0";
-    const all = button("All");
+    const all = button(t("all"));
     all.dataset.a = "1";
     ra.append(simple, all);
     ra.hidden = !rooms.hasExtra;
     paint(
       p,
-      html`<div class="rh"><span class="rn"></span>${ra}<button class="rtog" type="button" aria-label="Hide the panel" aria-expanded="true" title="Hide the panel" @click=${() => {
+      html`<div class="rh"><span class="rn"></span>${ra}<button class="rtog" type="button" aria-label="${t("hidePanel")}" aria-expanded="true" title="${t("hidePanel")}" @click=${() => {
         this.toggle(false);
       }}>${CHEV_R}</button></div><div class="rwarn"></div><div class="rb"></div>`,
     );
@@ -173,13 +174,13 @@ export class RoomPanel {
   // every scene of a room in a window: a search field and a compact list, by name
   #allScenes(ids: readonly string[], room: string): void {
     const h = this.#house;
-    const body = h.windows.open(`Scenes · ${room}`, null);
+    const body = h.windows.open(t("scenesOf", { room }), null);
     const nm = (id: string): string => h.covers.sceneName(id, { name: room });
     const q = document.createElement("input");
     q.type = "search";
     q.className = "scq";
-    q.placeholder = "Search scenes";
-    q.setAttribute("aria-label", "Search scenes");
+    q.placeholder = t("searchScenes");
+    q.setAttribute("aria-label", t("searchScenes"));
     body.appendChild(q);
     const g = document.createElement("div");
     g.className = "scl";
@@ -220,14 +221,14 @@ export class RoomPanel {
     const p = this.el;
     const h = house._hass;
     if (!r || !p || !h) return;
-    const t = this.things(h, r);
-    const few = model.recentScenes(h, t.scenes).slice(0, SHOW);
-    const nm = (id: string): string => house.covers.sceneName(id, { name: t.name });
-    const key = JSON.stringify([t.name, t.scenes, few, t.list.map((x) => x.id)]);
+    const things = this.things(h, r);
+    const few = model.recentScenes(h, things.scenes).slice(0, SHOW);
+    const nm = (id: string): string => house.covers.sceneName(id, { name: things.name });
+    const key = JSON.stringify([things.name, things.scenes, few, things.list.map((x) => x.id)]);
     if (key !== this.#key) {
       this.#key = key;
       const rn = p.querySelector(".rn");
-      if (rn) rn.textContent = t.name;
+      if (rn) rn.textContent = things.name;
       const body = p.querySelector(".rb");
       if (body) {
         body.textContent = "";
@@ -238,8 +239,8 @@ export class RoomPanel {
             html`<p class="hint">Add <b>area:</b> (the HA area id) to this room to list its devices and scenes.</p>`,
           );
         }
-        if (t.scenes.length) {
-          add(body, html`<h4>Scenes</h4>`);
+        if (things.scenes.length) {
+          add(body, html`<h4>${t("scenesHeading")}</h4>`);
           const g = document.createElement("div");
           g.className = "rsc";
           // the ones used last, and the way to all of them
@@ -251,18 +252,18 @@ export class RoomPanel {
             });
             g.appendChild(b);
           }
-          if (t.scenes.length > SHOW) {
-            const b = button(`All scenes (${String(t.scenes.length)})`, "all");
+          if (things.scenes.length > SHOW) {
+            const b = button(t("allScenes", { n: things.scenes.length }), "all");
             b.addEventListener("click", () => {
-              this.#allScenes(t.scenes, t.name);
+              this.#allScenes(things.scenes, things.name);
             });
             g.appendChild(b);
           }
           body.appendChild(g);
         }
         // nothing left over: no heading, and no empty state
-        if (t.list.length) add(body, html`<h4>Not on the picture</h4>`);
-        for (const x of t.list) {
+        if (things.list.length) add(body, html`<h4>${t("notOnPicture")}</h4>`);
+        for (const x of things.list) {
           const row = document.createElement("div");
           row.className = "rrow";
           const ib = document.createElement("button");
@@ -294,7 +295,11 @@ export class RoomPanel {
       }
       ib.classList.toggle("on", !!s && ON.includes(s.state));
       ib.classList.toggle("unavailable", !s || s.state === "unavailable");
-      const v = s ? (h.formatEntityState ? h.formatEntityState(s) : s.state) : "unavailable";
+      const v = s
+        ? h.formatEntityState
+          ? h.formatEntityState(s)
+          : s.state
+        : t("unavailableState");
       if (st.textContent !== v) st.textContent = v;
     }
   }

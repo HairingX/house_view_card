@@ -1209,6 +1209,14 @@ What the page does. Three places, each with one job, and nothing moves or switch
 - **Stop all music** pauses the Sonos groups (so they can be resumed: the message has **Resume**) and stops the Google speakers (through Music Assistant while it plays there).
 - A failed command shows what went wrong, with **Try again**. The wall tablet goes back to the house after `ui.idle.seconds` without a touch; a phone stays.
 
+## Language
+
+The card speaks the language Home Assistant shows: Danish for Danish, English for any other, and it changes
+when Home Assistant's does. That is its own words - buttons, headings, states it puts into words, times and
+hints. Every name written in the YAML (a tab, a room, a scene, a `label:`) is shown as written, and an
+entity's name and state come from Home Assistant in its own language. The notes about options the card does
+not know, and the position picker, stay in English, as they are about the YAML.
+
 ## Install
 
 1. Install the card through HACS: HACS → ⋮ → Custom repositories → `https://github.com/HairingX/house_view_card`, type _Dashboard_; then download _House View Card_. HACS adds the resource.

@@ -20,6 +20,7 @@ import { avatar, big, ppBtn, spinBtn, nowLine, placeNames, whoLine, whoView } fr
 import { queueHtml } from "./queue.ts";
 import { roomsHtml, volInput, volRow } from "./speakers.ts";
 import { sleepEnd, store, storedSleep } from "./store.ts";
+import { t } from "../../core/i18n.ts";
 
 /** What a transport row needs. */
 export interface Transport {
@@ -39,7 +40,7 @@ export function barHtml(page: MusicPage, md: MusicModel): TemplateResult | "" {
   const id = x.id;
   const sn = startingIn(page, x.id);
   if (sn) {
-    x.title = `Starting ${sn}…`;
+    x.title = t("startingIn", { where: sn });
     x.by = "";
     x.from = null;
     x.who = null;
@@ -51,12 +52,12 @@ export function barHtml(page: MusicPage, md: MusicModel): TemplateResult | "" {
   const kn = mark(page, `next:${x.id}`);
   const tr = !x.pp
     ? ""
-    : html`${x.skip && !C ? html`<button type="button" class="tb big${kp.c}" aria-busy=${kp.busy} data-bk=${kp.bk} data-act="prev" data-g="${id}" aria-label="Previous song">${ic("prev", 30)}</button>` : ""}${x.starting ? spinBtn("pp", C ? 28 : 32) : ppBtn(page, "pp", x.id, x.playing, x.name, C ? 28 : 32)}${x.skip && !C ? html`<button type="button" class="tb big${kn.c}" aria-busy=${kn.busy} data-bk=${kn.bk} data-act="next" data-g="${id}" aria-label="Next song">${ic("next", 30)}</button>` : ""}`;
+    : html`${x.skip && !C ? html`<button type="button" class="tb big${kp.c}" aria-busy=${kp.busy} data-bk=${kp.bk} data-act="prev" data-g="${id}" aria-label="${t("previousSong")}">${ic("prev", 30)}</button>` : ""}${x.starting ? spinBtn("pp", C ? 28 : 32) : ppBtn(page, "pp", x.id, x.playing, x.name, C ? 28 : 32)}${x.skip && !C ? html`<button type="button" class="tb big${kn.c}" aria-busy=${kn.busy} data-bk=${kn.bk} data-act="next" data-g="${id}" aria-label="${t("nextSong")}">${ic("next", 30)}</button>` : ""}`;
   let vol: TemplateResult | "" = "";
   if (!C && x.vol) {
     const v = Math.round(or(x.vol.v, 0) * 100);
     const act = x.vol.kind === "g" ? "g" : "";
-    vol = html`<div class="npv"><button type="button" class="ib${x.vol.muted ? " on" : ""}" data-act="${act}mute" data-e="${x.vol.key}" aria-label="Mute ${x.vol.name}" aria-pressed="${String(x.vol.muted)}">${ic(x.vol.muted ? "volOff" : "volHigh", 22)}</button>
+    vol = html`<div class="npv"><button type="button" class="ib${x.vol.muted ? " on" : ""}" data-act="${act}mute" data-e="${x.vol.key}" aria-label="${t("muteName", { name: x.vol.name })}" aria-pressed="${String(x.vol.muted)}">${ic(x.vol.muted ? "volOff" : "volHigh", 22)}</button>
       ${volInput(x.vol.kind, x.vol.key, v, x.vol.name)}<span class="vp" data-pct="${x.vol.key}" .textContent=${live(`${String(v)}%`)}></span></div>`;
   }
   const cover = x.pic
@@ -69,9 +70,9 @@ export function barHtml(page: MusicPage, md: MusicModel): TemplateResult | "" {
     : x.pp
       ? nowLine(x.title, x.by, x.from, x.radio)
       : html`<span class="gq none"><span class="gt">${x.title}</span></span>`;
-  return html`<button type="button" class="npi" data-act="np" aria-expanded="${String(open)}" aria-label="${open ? "Close" : "Open"} Now playing: ${x.name}"><span class="cover">${cover}</span>
+  return html`<button type="button" class="npi" data-act="np" aria-expanded="${String(open)}" aria-label="${t(open ? "closeNowPlayingOf" : "openNowPlayingOf", { name: x.name })}"><span class="cover">${cover}</span>
     <span class="gtx"><span class="gw">${placeNames(x.names, x.icons)}</span>${what}</span></button>${x.who && !x.starting ? html`<span class="who" title="${x.who.name}">${avatar(x.who)}</span>` : ""}<div class="nptr">${tr}</div>${vol}
-    <button type="button" class="ib npx" data-act="np" aria-expanded="${String(open)}" aria-label="${open ? "Close" : "Open"} Now playing" title="Now playing">${ic("chevron")}</button>`;
+    <button type="button" class="ib npx" data-act="np" aria-expanded="${String(open)}" aria-label="${t(open ? "closeNowPlaying" : "openNowPlaying")}" title="${t("nowPlaying")}">${ic("chevron")}</button>`;
 }
 
 /** Now playing, or its queue: over the Music on a tablet, its own screen on a phone. */
@@ -88,7 +89,7 @@ export function sheetHtml(
 }
 
 function closeBtn(compact: boolean): TemplateResult {
-  return html`<button type="button" class="ib${compact ? " flat" : ""} npc" data-act="npclose" aria-label="Close Now playing" title="Close">${ic("chevron")}</button>`;
+  return html`<button type="button" class="ib${compact ? " flat" : ""} npc" data-act="npclose" aria-label="${t("closeNowPlaying")}" title="${t("close")}">${ic("chevron")}</button>`;
 }
 
 function transport(page: MusicPage, g: Transport, id: string): TemplateResult {
@@ -97,24 +98,24 @@ function transport(page: MusicPage, g: Transport, id: string): TemplateResult {
   if (g.radio || g.line) return html`<div class="tr solo">${pp}</div>`;
   const rep: [MusicIcon, string] =
     g.repeat === "all"
-      ? ["repeat", "Repeat: all"]
+      ? ["repeat", t("repeatAll")]
       : g.repeat === "one"
-        ? ["repeatOne", "Repeat: one song"]
-        : ["repeat", "Repeat: off"];
+        ? ["repeatOne", t("repeatOne")]
+        : ["repeat", t("repeatOff")];
   const k = (a: string): BusyMark => mark(page, `${a}:${id}`);
   const ks = k("shuffle");
   const kp = k("prev");
   const kn = k("next");
   const kr = k("repeat");
-  return html`<div class="tr"><button type="button" class="tb${g.shuffle ? " on" : ""}${ks.c}" aria-busy=${ks.busy} data-bk=${ks.bk} data-act="shuffle" data-g="${id}" aria-label="Shuffle" aria-pressed="${String(g.shuffle)}">${ic("shuffle")}</button>
-    <button type="button" class="tb big${kp.c}" aria-busy=${kp.busy} data-bk=${kp.bk} data-act="prev" data-g="${id}" aria-label="Previous song">${ic("prev", 32)}</button>${pp}
-    <button type="button" class="tb big${kn.c}" aria-busy=${kn.busy} data-bk=${kn.bk} data-act="next" data-g="${id}" aria-label="Next song">${ic("next", 32)}</button>
+  return html`<div class="tr"><button type="button" class="tb${g.shuffle ? " on" : ""}${ks.c}" aria-busy=${ks.busy} data-bk=${ks.bk} data-act="shuffle" data-g="${id}" aria-label="${t("shuffle")}" aria-pressed="${String(g.shuffle)}">${ic("shuffle")}</button>
+    <button type="button" class="tb big${kp.c}" aria-busy=${kp.busy} data-bk=${kp.bk} data-act="prev" data-g="${id}" aria-label="${t("previousSong")}">${ic("prev", 32)}</button>${pp}
+    <button type="button" class="tb big${kn.c}" aria-busy=${kn.busy} data-bk=${kn.bk} data-act="next" data-g="${id}" aria-label="${t("nextSong")}">${ic("next", 32)}</button>
     <button type="button" class="tb${g.repeat !== "off" ? " on" : ""}${kr.c}" aria-busy=${kr.busy} data-bk=${kr.bk} data-act="repeat" data-g="${id}" aria-label="${rep[1]}">${ic(rep[0])}</button></div>`;
 }
 
 function seek(g: Unit, id: string): TemplateResult | "" {
   if (g.radio || g.line || !(g.dur > 0)) return "";
-  return html`<div class="seek"><span class="tc" data-cur="${id}" .textContent=${mmss(g.pos)}></span><input type="range" min="0" max="${Math.round(g.dur)}" step="1" data-seek="${id}" aria-label="Position in the song" aria-valuetext="${mmss(g.pos)} of ${mmss(g.dur)}"><span class="tc end">${mmss(g.dur)}</span></div>`;
+  return html`<div class="seek"><span class="tc" data-cur="${id}" .textContent=${mmss(g.pos)}></span><input type="range" min="0" max="${Math.round(g.dur)}" step="1" data-seek="${id}" aria-label="${t("positionInSong")}" aria-valuetext="${t("timeOf", { time: mmss(g.pos), of: mmss(g.dur) })}"><span class="tc end">${mmss(g.dur)}</span></div>`;
 }
 
 function groupHtml(page: MusicPage, md: MusicModel, g: Unit, compact: boolean): TemplateResult {
@@ -127,26 +128,26 @@ function groupHtml(page: MusicPage, md: MusicModel, g: Unit, compact: boolean): 
   const from = g.listed ? fromOf(g, page.ctx) : null;
   const sub = !g.listed
     ? ""
-    : html`${g.radio ? html`<div class="live"><i></i>Live radio</div>` : g.artist ? html`<div class="t2">${g.artist}</div>` : ""}${from ? html`<div class="t3">${ic(g.radio ? "radio" : "queue", 18)}<span>${from}</span></div>` : ""}`;
-  const other = g.listed ? "Play something else" : "Play music";
-  const sleepLbl = end ? `Stops ${clockTime(end, page.locale)}` : "Sleep timer";
+    : html`${g.radio ? html`<div class="live"><i></i>${t("liveRadio")}</div>` : g.artist ? html`<div class="t2">${g.artist}</div>` : ""}${from ? html`<div class="t3">${ic(g.radio ? "radio" : "queue", 18)}<span>${from}</span></div>` : ""}`;
+  const other = g.listed ? t("playSomethingElse") : t("playMusic");
+  const sleepLbl = end ? t("stopsAt", { time: clockTime(end, page.locale) }) : t("sleepTimer");
   const sleepB =
     !g.listed || g.spk
       ? ""
       : compact
-        ? html`<button type="button" class="ib${end ? " on" : " flat"}" data-act="sleep" data-g="${id}" aria-label="${end ? `Sleep timer: music stops at ${clockTime(end, page.locale)}` : "Sleep timer"}">${ic("sleep")}</button>`
+        ? html`<button type="button" class="ib${end ? " on" : " flat"}" data-act="sleep" data-g="${id}" aria-label="${end ? t("sleepTimerStops", { time: clockTime(end, page.locale) }) : t("sleepTimer")}">${ic("sleep")}</button>`
         : html`<button type="button" class="pill${end ? " on" : ""}" data-act="sleep" data-g="${id}">${ic("sleep", 22)}${sleepLbl}</button>`;
   const kc = mark(page, `clear:${g.coord}`);
   const clr = !g.listed
     ? ""
     : compact
-      ? html`<button type="button" class="ib flat${kc.c}" aria-busy=${kc.busy} data-bk=${kc.bk} data-act="clear" data-g="${id}" aria-label="Clear ${and(g.names)}" title="Clear">${ic("clear")}</button>`
-      : html`<button type="button" class="pill${kc.c}" aria-busy=${kc.busy} data-bk=${kc.bk} data-act="clear" data-g="${id}">${ic("clear", 22)}Clear</button>`;
+      ? html`<button type="button" class="ib flat${kc.c}" aria-busy=${kc.busy} data-bk=${kc.bk} data-act="clear" data-g="${id}" aria-label="${t("clearName", { name: and(g.names) })}" title="${t("clearQueue")}">${ic("clear")}</button>`
+      : html`<button type="button" class="pill${kc.c}" aria-busy=${kc.busy} data-bk=${kc.bk} data-act="clear" data-g="${id}">${ic("clear", 22)}${t("clearQueue")}</button>`;
   const head = compact
-    ? html`<div class="ph">${closeBtn(true)}<span style="flex:1"></span>${clr}${qok ? html`<button type="button" class="ib flat" data-act="queue" data-g="${id}" aria-label="Queue">${ic("queue")}</button>` : ""}${sleepB}</div>`
-    : html`<div class="ph">${closeBtn(false)}<h2 class="pt gw">${placeNames(g.names, g.icons)}</h2>${qok ? html`<button type="button" class="pill" data-act="queue" data-g="${id}">${ic("queue", 22)}Queue</button>` : ""}${sleepB}
+    ? html`<div class="ph">${closeBtn(true)}<span style="flex:1"></span>${clr}${qok ? html`<button type="button" class="ib flat" data-act="queue" data-g="${id}" aria-label="${t("queue")}">${ic("queue")}</button>` : ""}${sleepB}</div>`
+    : html`<div class="ph">${closeBtn(false)}<h2 class="pt gw">${placeNames(g.names, g.icons)}</h2>${qok ? html`<button type="button" class="pill" data-act="queue" data-g="${id}">${ic("queue", 22)}${t("queue")}</button>` : ""}${sleepB}
         ${clr}<button type="button" class="pill" data-act="else" data-g="${id}">${ic("other", 22)}${other}</button></div>`;
-  const t1 = g.listed ? g.title : "Not playing";
+  const t1 = g.listed ? g.title : t("notPlaying");
   const ctl = g.listed ? html`${seek(g, id)}${transport(page, g, id)}` : "";
   const hero = compact
     ? html`<h1 class="pt1 gw">${placeNames(g.names, g.icons)}</h1><div class="hero">${art}<div class="info"><div class="t1">${t1}</div>${sub}${whoH}</div></div>${ctl}
@@ -155,8 +156,8 @@ function groupHtml(page: MusicPage, md: MusicModel, g: Unit, compact: boolean): 
   const A: Yaml = page._h?.states[g.id]?.attributes ?? {};
   // a speaker: its own volume, as it is never grouped
   const rooms = g.spk
-    ? html`<h3 class="sh">Volume</h3><div class="vrows">${volRow(page, "r", g.id, "Volume", num(A.volume_level) ?? null, !!A.is_volume_muted, compact, g.id, false)}</div>`
-    : html`<h3 class="sh">Speakers</h3>${roomsHtml(page, md, g, compact)}`;
+    ? html`<h3 class="sh">${t("volume")}</h3><div class="vrows">${volRow(page, "r", g.id, t("volume"), num(A.volume_level) ?? null, !!A.is_volume_muted, compact, g.id, false)}</div>`
+    : html`<h3 class="sh">${t("speakers")}</h3>${roomsHtml(page, md, g, compact)}`;
   return html`${head}<div class="pb scroll${compact ? " wide" : ""}">${hero}${rooms}</div>`;
 }
 
@@ -175,29 +176,29 @@ function stereoHtml(page: MusicPage, st: Stereo, compact: boolean): TemplateResu
   const art = html`<div class="art">${st.active && st.pic ? html`<img src="${st.pic}" alt="">` : ic(st.active ? "note" : "speaker", compact ? 44 : 64)}</div>`;
   const whoH = whoLine(w);
   const src = nonEmpty(st.src) ?? (st.src ? text(st.src) : "");
-  const state = st.idle ? `On${src ? ` · ${src}` : ""}` : stereoState(st);
+  const state = st.idle ? (src ? `${t("on")} · ${src}` : t("on")) : stereoState(st);
   const sub = st.active
     ? html`${st.artist ? html`<div class="t2">${st.artist}</div>` : ""}${st.list ? html`<div class="t3">${ic("queue", 18)}<span>${st.list}</span></div>` : ""}`
     : html`<div class="t2">${state}</div>`;
-  const other = st.active ? "Play something else" : "Play music";
+  const other = st.active ? t("playSomethingElse") : t("playMusic");
   const tr = !st.active
     ? ""
     : ctl
       ? transport(page, g, "stereo")
-      : html`<div class="tr solo"><button type="button" class="pp" data-act="pp" data-g="stereo" aria-label="${st.playing ? "Pause" : "Play"}">${ic(st.playing ? "pause" : "play", 34)}</button></div>`;
+      : html`<div class="tr solo"><button type="button" class="pp" data-act="pp" data-g="stereo" aria-label="${st.playing ? t("pause") : t("play")}">${ic(st.playing ? "pause" : "play", 34)}</button></div>`;
   // Turn off: the stereo itself; the TV and its inputs stay in the receiver's window on the house
   const ko = mark(page, "stoff");
   const off = !st.on
     ? ""
     : compact
-      ? html`<button type="button" class="ib flat${ko.c}" aria-busy=${ko.busy} data-bk=${ko.bk} data-act="stoff" aria-label="Turn off ${st.name}">${ic("power")}</button>`
-      : html`<button type="button" class="pill${ko.c}" aria-busy=${ko.busy} data-bk=${ko.bk} data-act="stoff">${ic("power", 22)}Turn off</button>`;
+      ? html`<button type="button" class="ib flat${ko.c}" aria-busy=${ko.busy} data-bk=${ko.bk} data-act="stoff" aria-label="${t("turnOffName", { name: st.name })}">${ic("power")}</button>`
+      : html`<button type="button" class="pill${ko.c}" aria-busy=${ko.busy} data-bk=${ko.bk} data-act="stoff">${ic("power", 22)}${t("turnOff")}</button>`;
   const head = compact
     ? html`<div class="ph">${closeBtn(true)}<h1>${st.name}</h1>${off}</div>`
     : html`<div class="ph">${closeBtn(false)}<h2 class="pt">${st.name}</h2><button type="button" class="pill" data-act="else" data-g="stereo">${ic("other", 22)}${other}</button>${off}</div>`;
-  const hero = html`<div class="hero">${art}<div class="info"><div class="t1">${st.active ? st.title : "Not playing"}</div>${sub}${whoH}${compact ? "" : tr}</div></div>${compact ? html`${tr}<button type="button" class="full" data-act="else" data-g="stereo">${ic("other", 22)}${other}</button>` : ""}`;
+  const hero = html`<div class="hero">${art}<div class="info"><div class="t1">${st.active ? st.title : t("notPlaying")}</div>${sub}${whoH}${compact ? "" : tr}</div></div>${compact ? html`${tr}<button type="button" class="full" data-act="else" data-g="stereo">${ic("other", 22)}${other}</button>` : ""}`;
   const vol = st.on
-    ? html`<h3 class="sh">Volume</h3><div class="vrows">${volRow(page, "r", st.c.entity, "Volume", st.vol, st.muted, compact, "stereo", false)}</div>`
+    ? html`<h3 class="sh">${t("volume")}</h3><div class="vrows">${volRow(page, "r", st.c.entity, t("volume"), st.vol, st.muted, compact, "stereo", false)}</div>`
     : "";
   return html`${head}<div class="pb scroll${compact ? " wide" : ""}">${hero}${vol}</div>`;
 }
@@ -214,9 +215,9 @@ export function positions(page: MusicPage): void {
     p = Math.min(p, g.dur);
     r.value = String(Math.round(p));
     r.style.setProperty("--v", `${String((p / g.dur) * 100)}%`);
-    r.setAttribute("aria-valuetext", `${mmss(p)} of ${mmss(g.dur)}`);
-    for (const t of page.el.querySelectorAll(`[data-cur="${CSS.escape(g.id)}"]`))
-      t.textContent = mmss(p);
+    r.setAttribute("aria-valuetext", t("timeOf", { time: mmss(p), of: mmss(g.dur) }));
+    for (const el of page.el.querySelectorAll(`[data-cur="${CSS.escape(g.id)}"]`))
+      el.textContent = mmss(p);
   }
 }
 
@@ -225,20 +226,20 @@ function sleepTimer(page: MusicPage, g: Unit | null): void {
   const all = storedSleep();
   const end = sleepEnd(g.coord);
   const mins = page.m.sleep_minutes;
-  const lbl = (m: number): string => (m % 60 ? `${String(m)} min` : `${String(m / 60)} h`);
+  const lbl = (m: number): string => (m % 60 ? t("minutes", { m }) : t("hours", { h: m / 60 }));
   const sc = page.$("#scrim");
   let pick = end ? Math.round((end - Date.now()) / 60000) : 0;
   const draw = (): void => {
     const cur = (m: number): boolean => (m === 0 ? !end && !pick : pick === m);
     const status = pick
-      ? `Music stops at ${clockTime(Date.now() + pick * 60000, page.locale)}`
+      ? t("musicStopsAt", { time: clockTime(Date.now() + pick * 60000, page.locale) })
       : end
-        ? `Music stops at ${clockTime(end, page.locale)}`
-        : "No sleep timer";
+        ? t("musicStopsAt", { time: clockTime(end, page.locale) })
+        : t("noSleepTimer");
     sc.replaceChildren(
-      ...drawn(html`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="slt"><h2 id="slt">Sleep timer</h2><span class="dsub">${plus(g.names)}</span>
-      <div class="chips" role="radiogroup" aria-labelledby="slt"><button type="button" role="radio" aria-checked="${String(cur(0))}" class="chip nob${cur(0) ? " on" : ""}" data-m="0">Off</button>${mins.map((m) => html`<button type="button" role="radio" aria-checked="${String(cur(m))}" class="chip nob${cur(m) ? " on" : ""}" data-m="${m}">${lbl(m)}</button>`)}</div>
-      <div class="acts"><span class="st" role="status">${status}</span><button type="button" class="dbtn pri" data-done="1">Done</button></div></div>`)
+      ...drawn(html`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="slt"><h2 id="slt">${t("sleepTimer")}</h2><span class="dsub">${plus(g.names)}</span>
+      <div class="chips" role="radiogroup" aria-labelledby="slt"><button type="button" role="radio" aria-checked="${String(cur(0))}" class="chip nob${cur(0) ? " on" : ""}" data-m="0">${t("off")}</button>${mins.map((m) => html`<button type="button" role="radio" aria-checked="${String(cur(m))}" class="chip nob${cur(m) ? " on" : ""}" data-m="${m}">${lbl(m)}</button>`)}</div>
+      <div class="acts"><span class="st" role="status">${status}</span><button type="button" class="dbtn pri" data-done="1">${t("done")}</button></div></div>`)
         .childNodes,
     );
   };

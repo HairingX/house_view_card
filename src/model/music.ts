@@ -9,6 +9,7 @@ import type { AreaEntry, Hass, HassEntity } from "../core/hass.ts";
 import { isLive } from "../core/hass.ts";
 import { list, nonEmpty, num, or, str, strings, text, type Yaml } from "../core/values.ts";
 import type { MusicConfig, MusicPersonConfig, MusicPlayer, MusicStereo } from "../config/music.ts";
+import { t, type TextKey } from "../core/i18n.ts";
 
 /** Home Assistant's states, before it has given any. */
 export type States = Readonly<Record<string, HassEntity>> | undefined;
@@ -172,11 +173,11 @@ export const OFF = ["off", "standby", "unavailable", "unknown"];
 
 /** The Spotify library's folders offered: id, name, icon. */
 export const SP_CATS = [
-  ["current_user_playlists", "Playlists", "tile"],
-  ["current_user_saved_tracks", "Liked songs", "heart"],
-  ["current_user_recently_played", "Recently played", "history"],
-  ["current_user_saved_albums", "Albums", "album"],
-  ["current_user_top_tracks", "Top tracks", "star"],
+  ["current_user_playlists", "spPlaylists", "tile"],
+  ["current_user_saved_tracks", "spLiked", "heart"],
+  ["current_user_recently_played", "spRecent", "history"],
+  ["current_user_saved_albums", "spAlbums", "album"],
+  ["current_user_top_tracks", "spTop", "star"],
 ] as const;
 
 /** The Spotify folder of liked songs. */
@@ -184,12 +185,16 @@ export const LIKED = "current_user_saved_tracks";
 
 /** A name and its possessive: Alex' Spotify, Sam's Spotify. */
 export function poss(n: string): string {
-  return `${n}${/s$/i.test(n) ? "'" : "'s"}`;
+  return new RegExp(`[${t("possessiveBare")}]$`, "i").test(n)
+    ? t("possessiveApostrophe", { name: n })
+    : t("possessive", { name: n });
 }
 
 /** Names as a sentence lists them: a, b and c. */
 export function and(xs: readonly string[]): string {
-  return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.slice(-1).join("")}`;
+  return xs.length < 2
+    ? xs.join("")
+    : t("and", { list: xs.slice(0, -1).join(", "), last: xs.slice(-1).join("") });
 }
 
 /** Names joined with a plus. */
@@ -219,6 +224,22 @@ export function spUri(id: unknown): string {
 /** What a Spotify item is: track, playlist, album, artist, or a folder. */
 export function spType(it: { readonly media_content_type?: unknown } | null | undefined): string {
   return text(or(it?.media_content_type, "")).replace("spotify://", "");
+}
+
+const SP_TYPES: Readonly<Record<string, TextKey | undefined>> = {
+  playlist: "spPlaylist",
+  album: "spAlbum",
+  track: "spTrack",
+  artist: "spArtist",
+};
+
+/** The kind of a Spotify item in words, capitalised: Spotify's own word for a kind not known. */
+export function spTypeName(
+  it: { readonly media_content_type?: unknown } | null | undefined,
+): string {
+  const type = spType(it);
+  const key = SP_TYPES[type];
+  return key ? t(key) : type.replace(/^./, (x) => x.toUpperCase());
 }
 
 /** A Spotify URI as a share link, which Sonos and Music Assistant both play. */
@@ -327,7 +348,7 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
     nonEmpty(c.icon) ?? nonEmpty(areaOf(c.entity)?.icon) ?? null;
   const sc = m.stereo;
   const stA = sc ? A(sc.entity) : {};
-  const stereoName = sc ? (nonEmpty(sc.name) ?? s(stA, "friendly_name") ?? "Stereo") : "";
+  const stereoName = sc ? (nonEmpty(sc.name) ?? s(stA, "friendly_name") ?? t("stereo")) : "";
   // the stereo's name in Spotify's devices: spotify_name, or one with the first word of its name
   const isStereo = (sc: MusicStereo, name: unknown): boolean => {
     if (!name) return false;
@@ -524,7 +545,7 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
       paused,
       listed: playing || paused,
       active: playing || paused,
-      title: s(a, "media_title") ?? s(a, "app_name") ?? "Playing",
+      title: s(a, "media_title") ?? s(a, "app_name") ?? t("playing"),
       by: s(a, "media_artist") ?? "",
       artist: artistLine(a),
       sub: s(a, "media_artist") ?? "",

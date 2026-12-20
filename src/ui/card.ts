@@ -57,6 +57,7 @@ import type {
   TabElement,
   UiPad,
 } from "./types.ts";
+import { t } from "../core/i18n.ts";
 
 export { CARD_TAG } from "../core/log.ts";
 
@@ -449,7 +450,7 @@ export class HouseView extends ReactiveElement {
     for (const v of this.cameras.views) if (v.hass !== undefined) v.hass = h;
     this.markers.drawAppliances();
     this.ev.draw();
-    for (const { it, t, v, tg, hu, fo, co } of this.markers.climates) {
+    for (const { it, t: tile, v, tg, hu, fo, co } of this.markers.climates) {
       const r = climateReading(h, it);
       v.textContent = r.temperature;
       if (tg) tg.textContent = r.target;
@@ -460,9 +461,11 @@ export class HouseView extends ReactiveElement {
         co.parentElement?.classList.toggle("hi", r.co2High);
         co.parentElement?.classList.toggle("vhi", r.co2VeryHigh);
       }
-      t.classList.toggle("heating", r.heating);
-      t.classList.toggle("unavailable", r.unavailable);
-      t.title = `${this.markers.name(it)}${r.heating ? " · heating" : ""}`;
+      tile.classList.toggle("heating", r.heating);
+      tile.classList.toggle("unavailable", r.unavailable);
+      tile.title = r.heating
+        ? t("nameHeating", { name: this.markers.name(it) })
+        : this.markers.name(it);
     }
   }
 

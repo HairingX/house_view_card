@@ -54,6 +54,7 @@ import {
   type Ctx,
   type Draw,
 } from "./kit.ts";
+import { t } from "../../core/i18n.ts";
 
 const finite = Number.isFinite;
 
@@ -128,7 +129,7 @@ function airflow(c: Ctx, el: HTMLElement, x: VentilationHero): Draw {
     html`<div class=${cls} style="left:${((x0 - VB[0]) / VB[2]) * 100}%;top:${((y0 - VB[1]) / VB[3]) * 100}%;width:${w}px;height:${h}px">${inner}</div>`;
   paint(
     fl,
-    html`<div class="nilsv"><svg viewBox=${VB.join(" ")} role="img" aria-label="Air through the unit">
+    html`<div class="nilsv"><svg viewBox=${VB.join(" ")} role="img" aria-label="${t("airThroughUnit")}">
       ${wall ? wallSvg() : house ? svg`<path class="house" d="M172 222 V14 L344 -36 L508 14 V222 Z"/>` : ""}
       <defs><linearGradient id="nilIn" gradientUnits="userSpaceOnUse" x1="40" x2="480" y1="0" y2="0"><stop class="ga" offset="0"/><stop class="ga" offset=".38"/><stop class="gb" offset=".62"/><stop class="gb" offset="1"/></linearGradient>
         <linearGradient id="nilOut" gradientUnits="userSpaceOnUse" x1="480" x2="40" y1="0" y2="0"><stop class="gc" offset="0"/><stop class="gc" offset=".38"/><stop class="gd" offset=".62"/><stop class="gd" offset="1"/></linearGradient>
@@ -139,7 +140,7 @@ function airflow(c: Ctx, el: HTMLElement, x: VentilationHero): Draw {
           : svg`<path class="air" d="M40 78 H466 V73 L486 84 L466 95 V90 H40 A6 6 0 0 1 40 78 Z" fill="url(#nilIn)" stroke="url(#nilIn)"/><path class="run" d="M40 84 H462"/>
       <path class="air" d="M480 144 H54 V139 L34 150 L54 161 V156 H480 A6 6 0 0 0 480 144 Z" fill="url(#nilOut)" stroke="url(#nilOut)"/><path class="run" d="M480 150 H58"/>`
       }
-      <g class="ux" data-k="eff" role="button" aria-label=${wall ? "the unit" : x.efficiency_label}><rect class="unit" x="192" y="26" width="136" height="184" rx="24"/>
+      <g class="ux" data-k="eff" role="button" aria-label=${wall ? t("theUnit") : x.efficiency_label}><rect class="unit" x="192" y="26" width="136" height="184" rx="24"/>
       <path class="ring" pathLength="100" d="M260 26 H304 A24 24 0 0 1 328 50 V186 A24 24 0 0 1 304 210 H216 A24 24 0 0 1 192 186 V50 A24 24 0 0 1 216 26 Z"/>
       <g class="utx"><text class="eff" data-r=".eff" x="260" y="120" text-anchor="middle"></text><text class="effl" data-r=".effl" x="260" y="144" text-anchor="middle"></text>
       </g>
@@ -147,10 +148,10 @@ function airflow(c: Ctx, el: HTMLElement, x: VentilationHero): Draw {
       ${
         wall
           ? ""
-          : svg`<g class="tp" data-k="out" role="button"><rect x="30" y="14" width="130" height="56"/><text class="l" x="40" y="34">Outside</text><text class="t tout" x="40" y="60"></text></g>
-      <g class="tp" data-k="sup" role="button"><rect x="360" y="14" width="130" height="56"/><text class="l" x="480" y="34" text-anchor="end">To the rooms</text><text class="t tsup" x="480" y="60" text-anchor="end"></text></g>
-      <g class="tp" data-k="ext" role="button"><rect x="360" y="166" width="130" height="52"/><text class="l" x="480" y="183" text-anchor="end">From the rooms</text><text class="t text" x="480" y="209" text-anchor="end"></text></g>
-      <g class="tp" data-k="exh" role="button"><rect x="30" y="166" width="130" height="52"/><text class="l" x="40" y="183">Out</text><text class="t texh" x="40" y="209"></text></g>`
+          : svg`<g class="tp" data-k="out" role="button"><rect x="30" y="14" width="130" height="56"/><text class="l" x="40" y="34">${t("ventOutside")}</text><text class="t tout" x="40" y="60"></text></g>
+      <g class="tp" data-k="sup" role="button"><rect x="360" y="14" width="130" height="56"/><text class="l" x="480" y="34" text-anchor="end">${t("toRooms")}</text><text class="t tsup" x="480" y="60" text-anchor="end"></text></g>
+      <g class="tp" data-k="ext" role="button"><rect x="360" y="166" width="130" height="52"/><text class="l" x="480" y="183" text-anchor="end">${t("fromRooms")}</text><text class="t text" x="480" y="209" text-anchor="end"></text></g>
+      <g class="tp" data-k="exh" role="button"><rect x="30" y="166" width="130" height="52"/><text class="l" x="40" y="183">${t("ventOut")}</text><text class="t texh" x="40" y="209"></text></g>`
       }
     </svg>${over("mic", 236, 32, 48, 42, html`<ha-icon></ha-icon>`)}${over("uinfo", 198, 142, 124, 64, html`<div class="urows"></div>`)}</div>`,
   );
@@ -469,8 +470,8 @@ function timer(c: Ctx, el: HTMLElement, x: TimerHero): Draw {
   const S = { run: x.running, pause: x.paused };
   const C = x.commands;
   const PH = x.phases;
-  const hm = (t: number): string =>
-    new Date(t).toLocaleTimeString(c.L(), {
+  const hm = (at: number): string =>
+    new Date(at).toLocaleTimeString(c.L(), {
       hour: "2-digit",
       minute: "2-digit",
       hour12: c.hour12(),
@@ -500,7 +501,7 @@ function timer(c: Ctx, el: HTMLElement, x: TimerHero): Draw {
   if (canCmd) {
     paint(
       btns,
-      html`<button type="button" class="qs go"><ha-icon icon=${ic("start")}></ha-icon><span><b></b></span></button><button type="button" class="qs stop"><ha-icon icon=${ic("stop")}></ha-icon><span><b>Stop</b><small>Hold to stop</small></span></button>`,
+      html`<button type="button" class="qs go"><ha-icon icon=${ic("start")}></ha-icon><span><b></b></span></button><button type="button" class="qs stop"><ha-icon icon=${ic("stop")}></ha-icon><span><b>${t("stopAction")}</b><small>${t("holdToStop")}</small></span></button>`,
     );
     const go = pickButton(btns, ".go");
     const stop = pickButton(btns, ".stop");
@@ -547,31 +548,31 @@ function timer(c: Ctx, el: HTMLElement, x: TimerHero): Draw {
       paint(
         lt,
         run || pause
-          ? html`<b>${finite(left) && left > 0 ? dur : "–"}</b><small>${pause ? "paused" : "left"}</small>`
-          : html`${done || after || down || !x.picture ? html`<ha-icon icon=${ic(done || after ? "machine_done" : down ? "offline" : "machine_off")}></ha-icon>` : pic(x.picture, "door")}<small>${done || after ? "Done" : down ? "Unavailable" : "Off"}</small>`,
+          ? html`<b>${finite(left) && left > 0 ? dur : "–"}</b><small>${pause ? t("pausedLower") : t("left")}</small>`
+          : html`${done || after || down || !x.picture ? html`<ha-icon icon=${ic(done || after ? "machine_done" : down ? "offline" : "machine_off")}></ha-icon>` : pic(x.picture, "door")}<small>${done || after ? t("done") : down ? t("unavailable") : t("off")}</small>`,
       );
     }
     const cur = PH.findIndex((p) => among(p.states, job));
     set(
       hero.querySelector(".lninfo b"),
       run || pause
-        ? jobTxt || (pause ? "Paused" : "Running")
+        ? jobTxt || (pause ? t("paused") : t("running"))
         : after
           ? c.label({ entity: x.finishing, label: x.finishing_label })
           : done
-            ? "Done"
+            ? t("done")
             : down
-              ? "Unavailable"
-              : "Off",
+              ? t("unavailable")
+              : t("off"),
     );
     set(
       hero.querySelector(".lninfo > small"),
       (run || pause) && finite(fin) && left > 0
-        ? `Ready at ${hm(fin)}`
+        ? t("readyAtTime", { time: hm(fin) })
         : done
-          ? `Finished at ${hm(fin)}`
+          ? t("finishedAt", { time: hm(fin) })
           : !after && finite(fin) && !down
-            ? `Last run finished ${c.ago(new Date(fin).toISOString())}`
+            ? t("lastRunFinished", { ago: c.ago(new Date(fin).toISOString()) })
             : "",
     );
     const ph = pick(hero, ".lnph");
@@ -589,7 +590,7 @@ function timer(c: Ctx, el: HTMLElement, x: TimerHero): Draw {
       const go = pickButton(btns, ".go");
       const stop = pickButton(btns, ".stop");
       pick(go, "ha-icon").setAttribute("icon", ic(run ? "pause" : "start"));
-      set(go.querySelector("b"), run ? "Pause" : pause ? "Continue" : "Start");
+      set(go.querySelector("b"), run ? t("pause") : pause ? t("continue") : t("start"));
       go.disabled = down || !remote;
       stop.disabled = down || !remote || !(run || pause);
     }
@@ -635,20 +636,20 @@ function presence(c: Ctx, el: HTMLElement, x: PresenceHero): Draw {
     const up = own ? [] : ss.filter((id) => !down(id));
     const off = own ? down(main) : !up.length;
     const yes = !off && (own ? on(main) : up.some(on));
-    const t = own
+    const from = own
       ? since(main)
       : yes
         ? Math.min(...up.filter(on).map(since))
         : Math.max(...up.map(since));
     w.classList.toggle("on", yes);
     w.classList.toggle("off", off);
-    set(w.querySelector(".prs b"), off ? "Offline" : yes ? "Occupied" : "Clear");
+    set(w.querySelector(".prs b"), off ? t("offline") : yes ? t("occupied") : t("clear"));
     set(
       w.querySelector(".prs small"),
       off
-        ? "The sensor doesn't answer"
-        : finite(t)
-          ? `${yes ? "For" : "Clear for"} ${presenceDuration(Date.now() - t)}`
+        ? t("sensorDown")
+        : finite(from)
+          ? t(yes ? "occupiedFor" : "clearFor", { time: presenceDuration(Date.now() - from) })
           : "",
     );
     for (const { s, b } of rows) {
@@ -661,22 +662,22 @@ function presence(c: Ctx, el: HTMLElement, x: PresenceHero): Draw {
       set(
         b.querySelector("small"),
         d
-          ? "Offline"
+          ? t("offline")
           : o
-            ? "Sees someone"
+            ? t("seesSomeone")
             : finite(ts)
-              ? `Seen ${c.ago(st(s.entity)?.last_changed)}`
+              ? t("seen", { ago: c.ago(st(s.entity)?.last_changed) })
               : "–",
       );
     }
     // the minutes count on while the window is open: once more when the next one is up
     clearTimeout(tm);
-    if (finite(t) && w.isConnected)
+    if (finite(from) && w.isConnected)
       tm = setTimeout(
         () => {
           if (w.isConnected) c.redraw();
         },
-        60000 - ((Date.now() - t) % 60000) + 50,
+        60000 - ((Date.now() - from) % 60000) + 50,
       );
   };
 }
@@ -707,7 +708,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
     el,
     html`<div class="thero"><div class="talert"></div><div class="tin"><div class="tdial"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="tk"/><path class="tf"/><circle class="tcur" r="3.2"/><circle class="tknob" r="9"/></svg>
         <div class="tmid"><small class="tst"></small><div class="tbig"><span class="ti">–</span><span class="tu"><small class="tun"></small><small class="tdec"></small></span></div><div class="tsub"></div></div>
-        ${cl ? html`<div class="tset"><button type="button" class="tstep" data-d="-1" aria-label="Lower">−</button><button type="button" class="tstep" data-d="1" aria-label="Higher">+</button></div>` : ""}</div>
+        ${cl ? html`<div class="tset"><button type="button" class="tstep" data-d="-1" aria-label="${t("lower")}">−</button><button type="button" class="tstep" data-d="1" aria-label="${t("higher")}">+</button></div>` : ""}</div>
       <div class="tq"></div></div></div>`,
   );
   const A0 = DIAL.start;
@@ -734,7 +735,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
   // by it: humidity and CO2, each with its scale
   const Q = (
     [
-      ["humidity", ic("humidity"), "Humidity"],
+      ["humidity", ic("humidity"), t("humidity")],
       ["co2", ic("co2"), "CO₂"],
     ] as const
   ).filter(([k]) => x[k]);
@@ -846,7 +847,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
     const s = st(cl);
     const a = s?.attributes ?? {};
     const cur = air ? num(air) : cl ? Number(a.current_temperature) : num(tid);
-    const t = cl ? tgt() : NaN;
+    const setp = cl ? tgt() : NaN;
     const na = cl ? !s || s.state === "unavailable" : !st(tid) || !finite(cur);
     const heat = !!cl && holds(x.heating, a.hvac_action === "heating");
     const held = holds(x.limited, false);
@@ -874,7 +875,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
     }
     // the large number: what it is set to (a climate), else what it measures; the unit over the
     // decimal, as Home Assistant does
-    const big = cl ? t : cur;
+    const big = cl ? setp : cur;
     const u = text(
       cl ? or(a.temperature_unit, "°C") : or(attr(st(tid), "unit_of_measurement"), "°C"),
     );
@@ -892,15 +893,15 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
     set(
       ts,
       na
-        ? "Unavailable"
+        ? t("unavailable")
         : off
-          ? "Off"
+          ? t("off")
           : held
-            ? "Floor-limited"
+            ? t("heatLimited")
             : heat
-              ? "Heating"
+              ? t("heating")
               : cl
-                ? "Idle"
+                ? t("idle")
                 : x.state_text,
     );
     ts.classList.toggle("att", held);
@@ -911,7 +912,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
     }
     // the ring: to what it is set to, lit while it heats; for a sensor, to what it measures in
     // its own colour
-    const vals = [cur, t].filter(finite);
+    const vals = [cur, setp].filter(finite);
     const lo = Math.floor(
       Math.min(
         x.min ?? (cl ? Math.max(Number(a.min_temp) || 5, 10) : Math.min(...vals) - 8),
@@ -930,8 +931,8 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
     const cc = pickSvg(el, ".tcur");
     const kn = pickSvg(el, ".tknob");
     const col = off || na ? "#ffffff40" : held ? "#ffcf5c" : heat ? "#f2b45c" : "#f2b45c66";
-    if (cl && finite(t)) {
-      f.setAttribute("d", dialArc(A0, ang(t)));
+    if (cl && finite(setp)) {
+      f.setAttribute("d", dialArc(A0, ang(setp)));
       f.style.stroke = col;
     } else if (finite(cur)) {
       f.setAttribute("d", dialArc(A0, ang(cur)));
@@ -942,8 +943,8 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
       cc.setAttribute("cx", String(px));
       cc.setAttribute("cy", String(py));
     }
-    if (shown(kn, finite(t))) {
-      const [px, py] = dialPoint(ang(t));
+    if (shown(kn, finite(setp))) {
+      const [px, py] = dialPoint(ang(setp));
       kn.setAttribute("cx", String(px));
       kn.setAttribute("cy", String(py));
       kn.style.stroke = off || na ? "#8d99a8" : held ? "#ffcf5c" : "#f2b45c";
@@ -951,10 +952,10 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
     for (const b of steps)
       b.disabled =
         na ||
-        !finite(t) ||
+        !finite(setp) ||
         (Number(b.dataset.d) > 0
-          ? t >= (Number(a.max_temp) || 35)
-          : t <= (Number(a.min_temp) || 7));
+          ? setp >= (Number(a.max_temp) || 35)
+          : setp <= (Number(a.min_temp) || 7));
     // humidity with the dew point (worked out when no sensor gives it), CO2: the number in the
     // colour of what it means
     const hum = num(x.humidity);
@@ -980,7 +981,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
         0,
         "%",
         humidityLevel(hum, cLo, cHi),
-        finite(dew) ? `dew point ${nf(dew, 1)}°` : "",
+        finite(dew) ? t("dewPoint", { deg: nf(dew, 1) }) : "",
       );
       bar(qh, 0, 100, hum, [[cLo, cHi, "#4ade8066"]]);
     }
@@ -1041,12 +1042,18 @@ function rooms(c: Ctx, el: HTMLElement, x: RoomsHero): Draw {
     if (icon.getAttribute("icon") !== want) icon.setAttribute("icon", want);
     set(
       hero.querySelector("b"),
-      off ? x.off_text : x.mode && c.ok(x.mode) ? c.fmt(x.mode) : isCool ? "Cooling" : "Heating",
+      off
+        ? x.off_text
+        : x.mode && c.ok(x.mode)
+          ? c.fmt(x.mode)
+          : isCool
+            ? t("cooling")
+            : t("heating"),
     );
     set(
       hero.querySelector("small"),
       all.length
-        ? `${String(isCool ? cool : heat)} of ${String(all.length)} rooms ${isCool ? "cooling" : "heating"} now`
+        ? t(isCool ? "roomsCooling" : "roomsHeating", { n: isCool ? cool : heat, of: all.length })
         : "",
     );
     for (const { r, e } of tiles) {
@@ -1059,7 +1066,7 @@ function rooms(c: Ctx, el: HTMLElement, x: RoomsHero): Draw {
       set(e.querySelector("b"), finite(cur) ? `${nf(cur, 1)}°` : "–");
       set(
         e.querySelector("em"),
-        `${ac === "heating" ? "Heating" : ac === "cooling" ? "Cooling" : "Idle"}${finite(tg) ? ` · ${nf(tg, 1)}°` : ""}`,
+        `${ac === "heating" ? t("heating") : ac === "cooling" ? t("cooling") : t("idle")}${finite(tg) ? ` · ${nf(tg, 1)}°` : ""}`,
       );
       e.classList.toggle("on", ac === "heating" || ac === "cooling");
       e.classList.toggle("bad", !s || s.state === "unavailable");

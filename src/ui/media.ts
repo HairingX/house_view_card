@@ -13,6 +13,7 @@ import { mediaSources } from "../model/media.ts";
 import type { HouseView } from "./card.ts";
 import { answer } from "./press.ts";
 import { paint } from "./lit.ts";
+import { t } from "../core/i18n.ts";
 
 function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -59,18 +60,18 @@ export class Media {
     const tx = make("div", { class: "tx" });
     tx.append(nowTitle, nowBy, nowState);
     now.append(art, tx, tr);
-    const head = make("h4", { class: "mx-h" }, "Input");
+    const head = make("h4", { class: "mx-h" }, t("input"));
     const srcBox = make("div", { class: "mx-src" });
-    const mute = make("button", { type: "button", class: "mute", "aria-label": "Mute" });
-    const dn = make("button", { type: "button", class: "dn", "aria-label": "Volume down" }, "−");
+    const mute = make("button", { type: "button", class: "mute", "aria-label": t("mute") });
+    const dn = make("button", { type: "button", class: "dn", "aria-label": t("volumeDown") }, "−");
     const sl = make("input", {
       type: "range",
       min: "0",
       max: "100",
       step: "1",
-      "aria-label": "Volume",
+      "aria-label": t("volume"),
     });
-    const up = make("button", { type: "button", class: "up", "aria-label": "Volume up" }, "+");
+    const up = make("button", { type: "button", class: "up", "aria-label": t("volumeUp") }, "+");
     const vv = make("b", { class: "vv" });
     const snd = make("select", { class: "snd" });
     const row = make("div", { class: "mx-row" });
@@ -83,7 +84,7 @@ export class Media {
         ${sl}${up}${vv}</div>
       ${row}`,
     );
-    paint(row, html`<label>Sound${snd}</label>`);
+    paint(row, html`<label>${t("sound")}${snd}</label>`);
     const svc = (service: string, data: Record<string, unknown>): void => {
       h._svc("media_player", service, data);
     };
@@ -156,10 +157,8 @@ export class Media {
         nonEmpty(m.name) ??
         nonEmpty(h.rooms.current ? h.rooms.name(h.rooms.current) : "") ??
         nonEmpty(a.friendly_name) ??
-        "Media";
-      offLine.textContent = down
-        ? "The receiver is not reachable. Wake it with its remote, then try again."
-        : "";
+        t("media");
+      offLine.textContent = down ? t("receiverDown") : "";
       offLine.hidden = !down;
       body.classList.toggle("down", down);
       const srcs = mediaSources(a.source_list, m.hide_sources, m.sources === "renamed");
@@ -227,8 +226,8 @@ export class Media {
           pow.appendChild(b);
         };
         if (tv) pw(tv, "TV");
-        pw(R, "Receiver");
-        const all = make("button", { type: "button", class: "alloff" }, "All off");
+        pw(R, t("receiver"));
+        const all = make("button", { type: "button", class: "alloff" }, t("allOff"));
         all.addEventListener("click", () => {
           answer(h, all);
           svc("turn_off", { entity_id: tv ? [R, tv] : [R] });
@@ -254,9 +253,9 @@ export class Media {
       nowBy.textContent = by || (app && app !== pa.media_title ? app : "");
       nowState.textContent = p
         ? p.state === "playing"
-          ? "Playing"
+          ? t("playing")
           : p.state === "paused"
-            ? "Paused"
+            ? t("paused")
             : ""
         : "";
       // no picture of what plays: the input's own icon, where it has one

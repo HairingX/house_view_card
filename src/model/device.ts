@@ -7,6 +7,7 @@
 
 import { domainOf, type Hass, type HassEntity } from "../core/hass.ts";
 import { or } from "../core/values.ts";
+import { t } from "../core/i18n.ts";
 
 /** What a tap on a row does: switch it, press it, or open its details. */
 export type DeviceAction = "toggle" | "press" | null;
@@ -61,7 +62,12 @@ export function deviceOrder(id: string): number {
 
 /** The headings of the groups. */
 export function groupNames(readOnly: boolean): readonly string[] {
-  return [readOnly ? "Switches" : "Controls", "Commands", "Status", "Settings and diagnostics"];
+  return [
+    readOnly ? t("deviceSwitches") : t("deviceControls"),
+    t("deviceCommands"),
+    t("deviceStatus"),
+    t("deviceSettings"),
+  ];
 }
 
 /**
@@ -137,8 +143,8 @@ export function showsSince(id: string, st: HassEntity | undefined): st is HassEn
 
 /** What a row says: its state, or for a command what a tap does. */
 export function rowValue(id: string, st: HassEntity | undefined, hass: Hass): string {
-  if (st?.state === "unavailable") return "Unavailable";
-  if (/^(button|input_button)\./.test(id)) return new RegExp(RISKY).test(id) ? "Hold" : "Run";
+  if (st?.state === "unavailable") return t("unavailable");
+  if (/^(button|input_button)\./.test(id)) return new RegExp(RISKY).test(id) ? t("hold") : t("run");
   if (!st) return "–";
   return hass.formatEntityState ? hass.formatEntityState(st) : st.state;
 }

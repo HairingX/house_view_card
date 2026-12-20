@@ -47,6 +47,7 @@ import { range } from "./speakers.ts";
 import { ctxCheck } from "./start.ts";
 import { storedCtx } from "./store.ts";
 import { MUSIC_STYLE } from "./styles.ts";
+import { t } from "../../core/i18n.ts";
 
 /** What the model keeps between two looks, kept by the card. */
 export type { MusicMemory };
@@ -163,17 +164,17 @@ export class MusicPage {
     mu.append(
       ...drawn(html`
         <div class="top">
-          <button type="button" class="home" data-act="home" aria-label="Back to the house" title="Back to the house">${ic("home", 28)}</button>
+          <button type="button" class="home" data-act="home" aria-label="${t("backToHouse")}" title="${t("backToHouse")}">${ic("home", 28)}</button>
           <span class="sp"></span>
-          <button type="button" class="btn" data-act="stop-all">${ic("stop")}Stop all music</button>
+          <button type="button" class="btn" data-act="stop-all">${ic("stop")}${t("stopAllMusic")}</button>
         </div>
-        <div class="cols"><div class="list scroll" id="list"></div><section class="pane" id="pane" aria-label="Music"><div class="mus" id="music"></div><div class="sheet" id="sheet" role="region" aria-label="Now playing" hidden></div></section></div>
-        <div class="np" id="np" role="region" aria-label="Now playing"></div>
-        <div class="bar"><button type="button" class="btn light" data-act="play-new">${ic("play")}Play music</button><button type="button" class="btn" data-act="stop-all">${ic("stop")}Stop all music</button></div>
+        <div class="cols"><div class="list scroll" id="list"></div><section class="pane" id="pane" aria-label="${t("music")}"><div class="mus" id="music"></div><div class="sheet" id="sheet" role="region" aria-label="${t("nowPlaying")}" hidden></div></section></div>
+        <div class="np" id="np" role="region" aria-label="${t("nowPlaying")}"></div>
+        <div class="bar"><button type="button" class="btn light" data-act="play-new">${ic("play")}${t("playMusic")}</button><button type="button" class="btn" data-act="stop-all">${ic("stop")}${t("stopAllMusic")}</button></div>
         <div class="layer mlayer" id="mlayer" hidden></div>
         <div class="layer nlayer" id="layer" hidden></div>
         <div class="snack" id="snack" role="status" hidden><span></span><button type="button"></button></div>
-        <div class="banner" id="banner" role="status" hidden><span class="spin"></span><span>Reconnecting to Home Assistant… The buttons work again as soon as it is back.</span></div>
+        <div class="banner" id="banner" role="status" hidden><span class="spin"></span><span>${t("reconnecting")}</span></div>
         <div class="scrim" id="scrim" hidden></div>
 `).childNodes,
     );

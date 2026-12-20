@@ -38,6 +38,7 @@ import type { EvParts, PartFn } from "./types.ts";
 import { CarPanes } from "./car.ts";
 import { ChargerParts } from "./parts.ts";
 import { Prices } from "./prices.ts";
+import { t } from "../../core/i18n.ts";
 
 function onEnter(el: HTMLElement, open: () => void): void {
   el.addEventListener("click", open);
@@ -147,11 +148,11 @@ export class Ev {
     const icon = nonEmpty(it.icon);
     if (it.show === "charger") {
       // the status light as a ring at the charger, what it means in a label up on the wall
-      const t = own(document.createElement("div"));
-      t.className += " ent d-icon evc";
-      t.setAttribute("role", "button");
-      t.tabIndex = 0;
-      h._at(t, it.at, it.compact_at);
+      const tile = own(document.createElement("div"));
+      tile.className += " ent d-icon evc";
+      tile.setAttribute("role", "button");
+      tile.tabIndex = 0;
+      h._at(tile, it.at, it.compact_at);
       const side =
         it.label_position === "left" ||
         it.label_position === "right" ||
@@ -159,20 +160,20 @@ export class Ev {
           ? it.label_position
           : "up";
       paint(
-        t,
+        tile,
         html`<span class="ai"></span><div class="evlab ${side}"><i></i><b></b><small></small></div>`,
       );
-      h.icons.draw(one(t, ".ai"), icon ?? h.icons.of("charger"));
-      onEnter(t, open);
-      h._world.appendChild(t);
-      this.markers.push({ it, t, v: one(t, ".evlab b"), ph: one(t, ".evlab small") });
+      h.icons.draw(one(tile, ".ai"), icon ?? h.icons.of("charger"));
+      onEnter(tile, open);
+      h._world.appendChild(tile);
+      this.markers.push({ it, t: tile, v: one(tile, ".evlab b"), ph: one(tile, ".evlab small") });
       return;
     }
     if (it.style === "roof") {
       // lying in the roof's plane, along the car: heading is its direction in the house, degrees from +x
-      const t = own(document.createElement("div"));
-      t.className += " evroof";
-      h._at(t, it.at, it.compact_at);
+      const tile = own(document.createElement("div"));
+      tile.className += " evroof";
+      h._at(tile, it.at, it.compact_at);
       const P = h._m.projection ?? { ux: 1, uy: 0, vx: 0, vy: -1 };
       const W = h._m.width;
       const H = h._m.height;
@@ -190,27 +191,27 @@ export class Ev {
       }
       const L = Math.hypot(...ex);
       const m = [ex[0] / L, ex[1] / L, ey[0] / L, ey[1] / L].map((v) => v.toFixed(4));
-      t.style.transform = `matrix(${m.join(", ")}, 0, 0) translate(-50%, -50%)`;
+      tile.style.transform = `matrix(${m.join(", ")}, 0, 0) translate(-50%, -50%)`;
       // its size in metres on the roof, but never too small to read on a phone
-      t.style.fontSize = `max(9px, ${((((num(it.size) === undefined || it.size === 0 ? 0.55 : Number(it.size)) * L) / W) * 100).toFixed(3)}cqw)`;
-      paint(t, html`<span class="v">–</span>`);
-      h._world.appendChild(t);
-      this.markers.push({ it, t, v: one(t, ".v"), ph: null });
+      tile.style.fontSize = `max(9px, ${((((num(it.size) === undefined || it.size === 0 ? 0.55 : Number(it.size)) * L) / W) * 100).toFixed(3)}cqw)`;
+      paint(tile, html`<span class="v">–</span>`);
+      h._world.appendChild(tile);
+      this.markers.push({ it, t: tile, v: one(tile, ".v"), ph: null });
       return;
     }
-    const t = own(document.createElement("div"));
-    t.className += " tmp app ev";
-    t.setAttribute("role", "button");
-    t.tabIndex = 0;
-    h._at(t, it.at, it.compact_at);
+    const tile = own(document.createElement("div"));
+    tile.className += " tmp app ev";
+    tile.setAttribute("role", "button");
+    tile.tabIndex = 0;
+    h._at(tile, it.at, it.compact_at);
     paint(
-      t,
+      tile,
       html`<div class="main"><span class="ai"></span><span class="v">–</span></div><div class="sub"><span class="ph"></span></div>`,
     );
-    h.icons.draw(one(t, ".ai"), icon ?? h.icons.of("car"));
-    onEnter(t, open);
-    h._world.appendChild(t);
-    this.markers.push({ it, t, v: one(t, ".v"), ph: one(t, ".ph") });
+    h.icons.draw(one(tile, ".ai"), icon ?? h.icons.of("car"));
+    onEnter(tile, open);
+    h._world.appendChild(tile);
+    this.markers.push({ it, t: tile, v: one(tile, ".v"), ph: one(tile, ".ph") });
   }
 
   /** The charger's status light: its colour, and what it says. */
@@ -223,7 +224,7 @@ export class Ev {
     const h = this.#house;
     const ev = h._config.ev;
     if (!ev) return;
-    for (const { it, t, v, ph } of this.markers) {
+    for (const { it, t: tile, v, ph } of this.markers) {
       if (it.show === "car" || !ph) {
         const c = this.car(it.car);
         if (!c) continue;
@@ -231,8 +232,8 @@ export class Ev {
         v.textContent = Number.isFinite(n.bat) ? String(Math.round(n.bat)) + " %" : "–";
         if (it.style === "roof" || !ph) {
           const b = n.bat;
-          t.className =
-            t.className.replace(/\s*\b(lo|vlo|chg|na)\b/g, "") +
+          tile.className =
+            tile.className.replace(/\s*\b(lo|vlo|chg|na)\b/g, "") +
             (!Number.isFinite(b)
               ? " na"
               : n.charging
@@ -242,28 +243,28 @@ export class Ev {
                   : b < 40
                     ? " lo"
                     : "");
-          t.title = [c.name ?? "", v.textContent].map(String).join(" · ");
+          tile.title = [c.name ?? "", v.textContent].map(String).join(" · ");
           continue;
         }
         ph.textContent = n.charging
-          ? `⚡ ${Number.isFinite(n.pw) ? n.pw.toFixed(1) + " kW" : "Charging"}`
+          ? `⚡ ${Number.isFinite(n.pw) ? n.pw.toFixed(1) + " kW" : t("chargerCharging")}`
           : Number.isFinite(n.range)
             ? String(Math.round(n.range)) + " km"
             : "";
-        t.classList.toggle("running", n.charging);
-        t.classList.toggle("done", !n.charging && n.plug);
-        t.classList.toggle("unavailable", !Number.isFinite(n.bat));
-        t.title = [c.name, v.textContent, ph.textContent].filter(Boolean).join(" · ");
+        tile.classList.toggle("running", n.charging);
+        tile.classList.toggle("done", !n.charging && n.plug);
+        tile.classList.toggle("unavailable", !Number.isFinite(n.bat));
+        tile.title = [c.name, v.textContent, ph.textContent].filter(Boolean).join(" · ");
       } else {
         const L = this.light();
         v.textContent = L.text;
         ph.textContent = L.sub;
         ph.hidden = !L.sub;
-        t.className = t.className.replace(/\s*\bs-\w+/g, "") + " s-" + L.k;
+        tile.className = tile.className.replace(/\s*\bs-\w+/g, "") + " s-" + L.k;
         if (it.idle) {
           // idle: none is no words (the ring says it), prices the next 24 hours' prices as tiny bars
           const sp = L.k === "idle" && it.idle === "prices" ? this.prices.spark() : null;
-          const lab = one(t, ".evlab");
+          const lab = one(tile, ".evlab");
           const old = lab.querySelector(".evspk");
           if (sp) {
             if (old?.outerHTML !== sp.outerHTML) {
@@ -272,7 +273,7 @@ export class Ev {
             }
           } else old?.remove();
           lab.classList.toggle("spark", !!sp);
-          t.classList.toggle("nolab", L.k === "idle" && !sp);
+          tile.classList.toggle("nolab", L.k === "idle" && !sp);
           if (h.rooms.current)
             requestAnimationFrame(() => {
               h._labFlip();
@@ -281,11 +282,11 @@ export class Ev {
         if (it.only_active) {
           // only while something goes on at the charger itself; words only for a fault
           const bad = L.k === "err" || L.k === "off";
-          t.classList.toggle("quiet", !bad && (L.k === "idle" || L.k === "done"));
-          t.classList.toggle("nolab", !bad);
+          tile.classList.toggle("quiet", !bad && (L.k === "idle" || L.k === "done"));
+          tile.classList.toggle("nolab", !bad);
         }
-        t.title = [
-          nonEmpty(it.name) ?? nonEmpty(ev.charger?.name) ?? "Charger",
+        tile.title = [
+          nonEmpty(it.name) ?? nonEmpty(ev.charger?.name) ?? t("evCharger"),
           v.textContent,
           ph.textContent,
         ]
@@ -347,8 +348,8 @@ export class Ev {
             n.charging ? (n.w / 1000).toFixed(1) + " kW" : "",
           ];
         },
-        car: (_c, t) => {
-          const [k] = car(t.car ?? 0);
+        car: (_c, tile) => {
+          const [k] = car(tile.car ?? 0);
           if (!k) return null;
           const n = this.carNow(k);
           return [

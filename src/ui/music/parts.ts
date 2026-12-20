@@ -11,6 +11,7 @@ import { plus, poss, type MusicPerson, type Who } from "../../model/music.ts";
 import { mark } from "./busy.ts";
 import { icon as ic, type MusicIcon } from "./icons.ts";
 import type { MusicPage } from "./page.ts";
+import { t } from "../../core/i18n.ts";
 
 /** Whose music it is, as a picture, a name and a line. */
 export interface WhoView {
@@ -29,31 +30,31 @@ export function whoView(w: Who | undefined, big?: boolean): WhoView | null {
       n: p.name,
       s:
         w.why === "sonos"
-          ? `${poss(p.name)} account`
+          ? t("whoseAccount", { who: poss(p.name) })
           : w.why === "ma"
-            ? "Through Music Assistant"
-            : `${poss(p.name)} Spotify`,
+            ? t("throughMa")
+            : t("whoseSpotify", { who: poss(p.name) }),
     };
   if (w?.status === "checking")
     return {
       v: html`<span class="ring${big ? " big" : ""}" aria-hidden="true"></span>`,
-      n: big ? "Checking who is playing…" : "Checking",
-      s: "Spotify can take up to 30 s to tell",
+      n: big ? t("checkingWho") : t("checking"),
+      s: t("spotifySlow"),
       dim: 1,
     };
   if (w?.status === "unknown")
     return {
       v: html`<span class="av q${big ? " big" : ""}" aria-hidden="true">${ic("help", 28)}</span>`,
-      n: "Unknown",
+      n: t("unknownWho"),
       dim: 1,
       s:
         w.why === "radio"
-          ? "Radio isn't linked to anyone"
+          ? t("radioNotLinked")
           : w.why === "connect"
-            ? "Spotify not linked"
+            ? t("spotifyNotLinked")
             : w.why === "ma"
-              ? "Started in Music Assistant"
-              : "Not linked to anyone",
+              ? t("startedInMa")
+              : t("notLinked"),
     };
   return null;
 }
@@ -93,7 +94,7 @@ export function big(icon: string | null | undefined): TemplateResult {
 
 /** Music on its way: the ring where play/pause will be. */
 export function spinBtn(cls: string, size: number): TemplateResult {
-  return html`<button type="button" class="${cls} busy" aria-busy="true" aria-label="Starting" disabled>${ic("pause", size)}</button>`;
+  return html`<button type="button" class="${cls} busy" aria-busy="true" aria-label="${t("starting")}" disabled>${ic("pause", size)}</button>`;
 }
 
 /** Play/pause: what it will be shows at once, with the ring until the room does it. */
@@ -107,7 +108,7 @@ export function ppBtn(
 ): TemplateResult {
   const k = mark(page, `pp:${id}`);
   const on = k.b ? k.b.want : playing;
-  return html`<button type="button" class="${cls}${k.c}" aria-busy=${k.busy} data-bk=${k.bk} data-act="pp" data-g="${id}" aria-label="${on ? "Pause" : "Play"}${name ? " " + name : ""}">${ic(on ? "pause" : "play", size)}</button>`;
+  return html`<button type="button" class="${cls}${k.c}" aria-busy=${k.busy} data-bk=${k.bk} data-act="pp" data-g="${id}" aria-label="${name ? t(on ? "pauseName" : "playName", { name }) : t(on ? "pause" : "play")}">${ic(on ? "pause" : "play", size)}</button>`;
 }
 
 /** Whose music it is, as Now playing's line under the title. */
@@ -137,7 +138,11 @@ export function tile(
     : now
       ? html`<span class="tst on" aria-hidden="true"><span class="teq">${ic("eq", 22)}</span></span>`
       : "";
-  const line = k.b ? (k.b.label ?? "Starting…") : now ? `Playing in ${plus(now.names)}` : sub;
+  const line = k.b
+    ? (k.b.label ?? t("startingDots"))
+    : now
+      ? t("playingIn", { where: plus(now.names) })
+      : sub;
   const button = html`<button type="button" class="tile${k.c}${now && !k.b ? " now" : ""}" aria-busy=${k.busy} data-bk=${k.bk} data-act="${act}" data-n=${data.n ?? nothing} data-i=${data.i ?? nothing} aria-disabled=${ok ? nothing : "true"}>
     <span class="tart">${img ? html`<img src="${img}" alt="" loading="lazy">` : ic(icon, 40)}${st}</span><span class="tn">${name}</span><span class="ts">${line}</span></button>`;
   return more ? html`<div class="tw">${button}${more}</div>` : button;

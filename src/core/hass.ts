@@ -83,6 +83,8 @@ export interface Hass {
   readonly devices?: Readonly<Record<string, DeviceEntry>>;
   readonly areas?: Readonly<Record<string, AreaEntry>>;
   readonly locale?: HassLocale;
+  /** The language the frontend shows, such as `da`. */
+  readonly language?: string;
   /** The user who is logged in. */
   readonly user?: { readonly id?: string; readonly name?: string };
   readonly connection?: HassConnection;

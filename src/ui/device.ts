@@ -165,8 +165,8 @@ export class Device {
         if (sn.textContent !== since) sn.textContent = since;
         b.classList.toggle("na", st?.state === "unavailable");
         // A command shows what a tap does, not when it last ran.
-        const t = rowValue(id, st, hs);
-        if (v.textContent !== t) v.textContent = t;
+        const value = rowValue(id, st, hs);
+        if (v.textContent !== value) v.textContent = value;
       }
     };
     house.windows.onRedraw(draw);

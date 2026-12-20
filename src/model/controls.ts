@@ -9,6 +9,7 @@ import type { HassEntity } from "../core/hass.ts";
 import { domainOf } from "../core/hass.ts";
 import { isYaml, list, listOf, or, str, text, yaml, type Yaml } from "../core/values.ts";
 import { warn } from "../core/log.ts";
+import { t, type TextKey } from "../core/i18n.ts";
 
 /** Why a control cannot be shown: it has no actions, or it is a compass with no sides. */
 export type ControlProblem = "actions" | "targets";
@@ -246,12 +247,31 @@ export function ringArc(): string {
   return `M${a} 50 A${r} ${r} 0 1 1 ${b} 50 A${r} ${r} 0 1 1 ${a} 50`;
 }
 
+const SIDE_NAMES: Readonly<Record<string, TextKey | undefined>> = {
+  north: "sideNorth",
+  south: "sideSouth",
+  east: "sideEast",
+  west: "sideWest",
+};
+
+/** A side of the house in words. */
+export function sideName(side: string): string {
+  const key = Object.hasOwn(SIDE_NAMES, side) ? SIDE_NAMES[side] : undefined;
+  return key ? t(key) : t("sideOther", { side: `${side.charAt(0).toUpperCase()}${side.slice(1)}` });
+}
+
 /** What a compass panel says it acts on: a side and how many of the control's things are there. */
 export function targetText(name: string, side: string, n: number): string {
-  if (side === "all") return `All ${n > 1 ? `${String(n)} ` : ""}${name.toLowerCase()}`.trim();
-  const what = (name || "items").toLowerCase();
-  const cnt = n ? ` · ${String(n)} ${n === 1 ? what.replace(/s$/, "") : what}` : "";
-  return `${side.charAt(0).toUpperCase()}${side.slice(1)} side${cnt}`;
+  const what = name.toLowerCase();
+  if (side === "all")
+    return (n > 1 ? t("targetAllCount", { n, what }) : t("targetAll", { what })).trim();
+  // English says one of a name in the plural without its s; other languages keep the name.
+  const cnt = !n
+    ? ""
+    : what
+      ? t("targetCount", { n, what, one: what.replace(/s$/, "") })
+      : t("targetItems", { n });
+  return cnt ? `${sideName(side)} · ${cnt}` : sideName(side);
 }
 
 /** A width and a height. */

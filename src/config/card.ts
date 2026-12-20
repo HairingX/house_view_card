@@ -39,10 +39,10 @@ export type Position = (typeof POSITIONS)[number];
 
 /** What a motion sensor's sensors can be: the name each is shown by, and whether it sees movement. */
 export const MOTION_TYPES = {
-  pir: { label: "PIR", moves: true },
-  mmwave: { label: "mmWave", moves: false },
-  motion: { label: "Motion", moves: true },
-  presence: { label: "Presence", moves: false },
+  pir: { label: "motionPir", moves: true },
+  mmwave: { label: "motionMmwave", moves: false },
+  motion: { label: "motionMotion", moves: true },
+  presence: { label: "motionPresence", moves: false },
 } as const;
 
 /** A kind of motion sensor. */

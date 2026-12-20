@@ -6,6 +6,7 @@
  */
 
 import type { Yaml } from "../core/values.ts";
+import { t } from "../core/i18n.ts";
 
 /** The path a new card's configuration file is given, as the documentation sets it up. */
 export const STUB_CONFIG: Readonly<Yaml> = { config: "/local/house3d/house.yaml" };
@@ -35,9 +36,8 @@ const FORM_KEYS = new Set(["type", "config"]);
 export function configForm(): ConfigForm {
   return {
     schema: [{ name: "config", required: true, selector: { text: {} } }],
-    computeLabel: ({ name }) => (name === "config" ? "Configuration file" : undefined),
-    computeHelper: ({ name }) =>
-      name === "config" ? "The card's YAML file, such as /local/house3d/house.yaml" : undefined,
+    computeLabel: ({ name }) => (name === "config" ? t("configFile") : undefined),
+    computeHelper: ({ name }) => (name === "config" ? t("configFileHelp") : undefined),
     assertConfig(config) {
       for (const key of Object.keys(config)) {
         if (!FORM_KEYS.has(key)) throw new Error(`${key} is edited in YAML`);

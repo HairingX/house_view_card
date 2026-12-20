@@ -15,6 +15,7 @@ import {
   CAR_SIDES,
   CONTROL_LOOKS,
   PART_WORDS,
+  partWord,
   ago,
   bareName,
   carControls,
@@ -57,6 +58,7 @@ import type { Ev } from "./charger.ts";
 import type { Redraw } from "./types.ts";
 import { paint } from "../lit.ts";
 import { all, one, oneOf } from "./dom.ts";
+import { t } from "../../core/i18n.ts";
 
 const CHEV = html`<svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>`;
 
@@ -80,8 +82,8 @@ const CAR_TOP = html`<svg class="c9top" viewBox="0 0 200 330" aria-hidden="true"
       </svg>`;
 
 /** Sets an element's text only when it changes, so that nothing is laid out again for nothing. */
-function setText(e: Element | null | undefined, t: string): void {
-  if (e && e.textContent !== t) e.textContent = t;
+function setText(e: Element | null | undefined, value: string): void {
+  if (e && e.textContent !== value) e.textContent = value;
 }
 
 /** Sets an icon only when it changes. */
@@ -234,8 +236,8 @@ export class CarPanes {
       for (const e of pane.querySelectorAll(".opgo, .opok, .opbad"))
         e.classList.remove("opgo", "opok", "opbad");
       for (const e of pane.querySelectorAll(".c7l.oppend")) e.classList.remove("oppend");
-      const say = (e: Element, t: string): void => {
-        setText(e.querySelector("small, .out, .kt"), t);
+      const say = (e: Element, value: string): void => {
+        setText(e.querySelector("small, .out, .kt"), value);
       };
       const busy = ops.busyKeys;
       for (const p of [
@@ -248,12 +250,12 @@ export class CarPanes {
           say(
             e,
             p.key === "lim"
-              ? `${knobText.textContent.replace(/ ·.*/, "")} · sending`
-              : "Sending to car…",
+              ? t("sendingValue", { value: knobText.textContent.replace(/ ·.*/, "") })
+              : t("sendingToCar"),
           );
         }
-        const t = opTab(p.key);
-        if (t) pane.querySelector(`.c7l[data-t="${t}"]`)?.classList.add("oppend");
+        const tab = opTab(p.key);
+        if (tab) pane.querySelector(`.c7l[data-t="${tab}"]`)?.classList.add("oppend");
       }
       for (const f of ops.flash) {
         const e = f.key && opEl(f.key);
@@ -262,10 +264,10 @@ export class CarPanes {
           say(
             e,
             f.res === "ok"
-              ? "Done"
+              ? t("done")
               : f.res === "wait"
-                ? `Wait ${String(f.left)} s, then again`
-                : "Failed",
+                ? t("waitThenAgain", { n: String(f.left) })
+                : t("failed"),
           );
         }
       }
@@ -282,14 +284,15 @@ export class CarPanes {
       );
       up.classList.toggle("opgo", Number.isFinite(since));
       up.classList.toggle("opbad", !Number.isFinite(since) && !!bad);
-      if (Number.isFinite(since)) setText(up, `Sending to car · ${mmss(Date.now() - since)}`);
-      else if (bad) setText(up, `The car could not do it${bad.err ? ` (${bad.err})` : ""}`);
+      if (Number.isFinite(since))
+        setText(up, t("sendingToCarFor", { time: mmss(Date.now() - since) }));
+      else if (bad) setText(up, bad.err ? t("carCouldNotWhy", { why: bad.err }) : t("carCouldNot"));
     };
 
     // numbers: an icon, the number, one word
     const STAT = carStats(c, pid);
-    const statsOf = (t: string): readonly CarStat[] =>
-      t === "charging" || t === "climate" || t === "car" ? STAT[t] : [];
+    const statsOf = (tab: string): readonly CarStat[] =>
+      tab === "charging" || tab === "climate" || tab === "car" ? STAT[tab] : [];
     // the doors, from above: which sensor is which part of the drawing; the integration's own
     // status picture of the car from above when it has one, else the drawing
     const PART = carParts(c.doors, pid);
@@ -302,44 +305,44 @@ export class CarPanes {
         ? c.open.flatMap((id: unknown) => (typeof id === "string" && h.states[id] ? [id] : []))
         : [];
     const tabs = carTabs(c.tabs).filter(
-      ([t]) =>
-        CTL.some((x) => x.tab === t) ||
-        SET.some((g) => g.tab === t) ||
-        statsOf(t).length ||
-        (t === "charging" && !!c.target) ||
-        (t === "climate" && !!clim) ||
-        (t === "doors" && (!!statusPic || drawn || !!listRows.length || !!c.locked)) ||
-        (t === "car" && c.more),
+      ([tab]) =>
+        CTL.some((x) => x.tab === tab) ||
+        SET.some((g) => g.tab === tab) ||
+        statsOf(tab).length ||
+        (tab === "charging" && !!c.target) ||
+        (tab === "climate" && !!clim) ||
+        (tab === "doors" && (!!statusPic || drawn || !!listRows.length || !!c.locked)) ||
+        (tab === "car" && c.more),
     );
     const kept = this.tabs[i];
-    let cur: string | undefined = kept && tabs.some(([t]) => t === kept) ? kept : tabs[0]?.[0];
+    let cur: string | undefined = kept && tabs.some(([tab]) => tab === kept) ? kept : tabs[0]?.[0];
 
-    const ctlHtml = (t: string): TemplateResult | string =>
-      CTL.some((x) => x.tab === t)
+    const ctlHtml = (tab: string): TemplateResult | string =>
+      CTL.some((x) => x.tab === tab)
         ? html`<div class="c7ctl">${CTL.map((x, k) =>
-            x.tab === t
+            x.tab === tab
               ? html`<button type="button" class="qs" data-k="${k}" @click=${() => {
                   ctlTap(x, k);
                 }}><ha-icon></ha-icon><span><b></b><small></small></span></button>`
               : "",
-          )}</div>${CTL.some((x) => x.tab === t && kindOf(x.id) === "charging") ? html`<p class="c9hint">Normally the car and the charger start and stop charging by themselves. Use this only to control the car directly.</p>` : ""}`
+          )}</div>${CTL.some((x) => x.tab === tab && kindOf(x.id) === "charging") ? html`<p class="c9hint">${t("carChargeHint")}</p>` : ""}`
         : "";
-    const statHtml = (t: string): TemplateResult | string =>
-      statsOf(t).length
-        ? html`<div class="c9stats">${statsOf(t).map(
+    const statHtml = (tab: string): TemplateResult | string =>
+      statsOf(tab).length
+        ? html`<div class="c9stats">${statsOf(tab).map(
             (r, k) =>
-              html`<button type="button" class="c9s" data-t="${t}" data-v="${k}" @click=${() => {
+              html`<button type="button" class="c9s" data-t="${tab}" data-v="${k}" @click=${() => {
                 statTap(r);
               }}><ha-icon icon="${house.icons.of(r.ic)}"></ha-icon><b></b><small>${r.label}</small></button>`,
           )}</div>`
         : "";
     // settings change how the car behaves, not what it does now: folded away at the bottom
-    const setHtml = (t: string): TemplateResult | string =>
-      !SET.some((g) => g.tab === t)
+    const setHtml = (tab: string): TemplateResult | string =>
+      !SET.some((g) => g.tab === tab)
         ? ""
-        : html`<details class="c9adv"><summary class="cr"><ha-icon class="cri" icon="${house.icons.of("settings")}"></ha-icon><span class="crl">Settings</span><span class="crv"></span>${CHEV}</summary><div class="c9advb">${SET.map(
+        : html`<details class="c9adv"><summary class="cr"><ha-icon class="cri" icon="${house.icons.of("settings")}"></ha-icon><span class="crl">${t("settings")}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb">${SET.map(
             (g, gi) =>
-              g.tab !== t
+              g.tab !== tab
                 ? ""
                 : html`${g.title ? html`<h5>${g.title}</h5>` : ""}<div class="c9tog">${g.rows.map(
                     (r, ri) =>
@@ -351,25 +354,25 @@ export class CarPanes {
     const listName = (id: string): string =>
       bareName(or(attrStr(h.states[id], "friendly_name"), id), cname);
     const sec = (
-      t: CarTab,
-    ): TemplateResult => html`<section class="c7sec" data-t="${t}" role="tabpanel" ?hidden=${t !== cur}>
-        ${t === "charging" ? html`${ctlHtml(t)}${statHtml(t)}${setHtml(t)}` : ""}
+      tab: CarTab,
+    ): TemplateResult => html`<section class="c7sec" data-t="${tab}" role="tabpanel" ?hidden=${tab !== cur}>
+        ${tab === "charging" ? html`${ctlHtml(tab)}${statHtml(tab)}${setHtml(tab)}` : ""}
         ${
-          t === "climate"
+          tab === "climate"
             ? html`${
                 clim
-                  ? html`<div class="c9dial"><button type="button" class="c7st c9big" data-d="-1" aria-label="Colder" @click=${() => {
+                  ? html`<div class="c9dial"><button type="button" class="c7st c9big" data-d="-1" aria-label="${t("colder")}" @click=${() => {
                       dialTap(-1);
-                    }}>−</button><div><b class="tv"></b><small class="out"></small></div><button type="button" class="c7st c9big" data-d="1" aria-label="Warmer" @click=${() => {
+                    }}>−</button><div><b class="tv"></b><small class="out"></small></div><button type="button" class="c7st c9big" data-d="1" aria-label="${t("warmer")}" @click=${() => {
                       dialTap(1);
                     }}>+</button></div>`
                   : ""
-              }${ctlHtml(t)}${statHtml(t)}${setHtml(t)}`
+              }${ctlHtml(tab)}${statHtml(tab)}${setHtml(tab)}`
             : ""
         }
         ${
-          t === "doors"
-            ? html`${statusPic ? html`<div class="c9car spic"><button type="button" class="c9lock"><ha-icon></ha-icon></button><img class="c9stat" alt="The car from above"></div>` : drawn ? html`<div class="c9car"><button type="button" class="c9lock"><ha-icon></ha-icon></button>${CAR_TOP}</div>` : ""}<p class="c9say"></p>${
+          tab === "doors"
+            ? html`${statusPic ? html`<div class="c9car spic"><button type="button" class="c9lock"><ha-icon></ha-icon></button><img class="c9stat" alt="${t("carFromAbove")}"></div>` : drawn ? html`<div class="c9car"><button type="button" class="c9lock"><ha-icon></ha-icon></button>${CAR_TOP}</div>` : ""}<p class="c9say"></p>${
                 listRows.length
                   ? html`<div class="c3list c7vals">${listRows.map(
                       (id, k) =>
@@ -378,10 +381,10 @@ export class CarPanes {
                         }}><span class="crl">${listName(id)}</span><span class="crv"></span>${CHEV}</button>`,
                     )}</div>`
                   : ""
-              }${ctlHtml(t)}${setHtml(t)}`
+              }${ctlHtml(tab)}${setHtml(tab)}`
             : ""
         }
-        ${t === "car" ? html`${statHtml(t)}${ctlHtml(t)}${setHtml(t)}<p class="c9foot"></p><div class="c3list"><details class="evmore c3more"><summary class="cr"><span class="crl">More about the car</span><span class="crv"></span>${CHEV}</summary><div class="evlist"></div></details></div>` : ""}
+        ${tab === "car" ? html`${statHtml(tab)}${ctlHtml(tab)}${setHtml(tab)}<p class="c9foot"></p><div class="c3list"><details class="evmore c3more"><summary class="cr"><span class="crl">${t("moreAboutCar")}</span><span class="crv"></span>${CHEV}</summary><div class="evlist"></div></details></div>` : ""}
       </section>`;
     paint(
       pane,
@@ -389,15 +392,15 @@ export class CarPanes {
         <div class="c7head"><div class="c7t"><h3 class="c3name"></h3>
             <button type="button" class="c7sum"><span class="c7cell"><i></i></span><b></b><ha-icon class="c7bolt" icon="${house.icons.of("car_battery")}"></ha-icon></button>
             <p class="c7say"></p></div><span class="c7upd"></span></div>
-        <button type="button" class="c7car" aria-label="The car"><img class="c7pic" alt=""><ha-icon class="c3none" icon="${house.icons.of("car_picture")}" hidden></ha-icon></button>
-        <div class="c7bar" role="slider" aria-label="Charge limit" tabindex="0"><i class="f"></i><i class="k"></i><span class="kt"></span></div>
+        <button type="button" class="c7car" aria-label="${t("theCar")}"><img class="c7pic" alt=""><ha-icon class="c3none" icon="${house.icons.of("car_picture")}" hidden></ha-icon></button>
+        <div class="c7bar" role="slider" aria-label="${t("chargeLimit")}" tabindex="0"><i class="f"></i><i class="k"></i><span class="kt"></span></div>
         <div class="c7looks" role="tablist">${tabs.map(
-          ([t, n]) =>
-            html`<button type="button" class="c7l" role="tab" data-t="${t}" aria-selected="${String(t === cur)}" @click=${() => {
-              pick(t);
+          ([tab, n]) =>
+            html`<button type="button" class="c7l" role="tab" data-t="${tab}" aria-selected="${String(tab === cur)}" @click=${() => {
+              pick(tab);
             }}><span class="c7li"><ha-icon></ha-icon><em data-badge hidden></em></span><b>${n}</b><small></small></button>`,
         )}</div>
-        ${tabs.map(([t]) => sec(t))}
+        ${tabs.map(([tab]) => sec(tab))}
       </div>`,
     );
     const q = (sel: string): HTMLElement | null => pane.querySelector<HTMLElement>(sel);
@@ -408,7 +411,7 @@ export class CarPanes {
     const up = one(pane, ".c7upd");
     const img = oneOf(pane, ".c7pic", HTMLImageElement);
     const none = one(pane, ".c3none");
-    const tabEls = tabs.map(([t]) => [t, one(pane, `.c7l[data-t="${t}"]`)] as const);
+    const tabEls = tabs.map(([tab]) => [tab, one(pane, `.c7l[data-t="${tab}"]`)] as const);
     const lift = Math.max(0, Number(c.image_lift) || 0);
     if (lift) {
       root.style.setProperty("--lift", `${String(lift)}px`);
@@ -497,11 +500,12 @@ export class CarPanes {
     }
 
     // the tabs: the one chosen is kept for the car while the card lives
-    const pick = (t: CarTab): void => {
-      cur = t;
-      this.tabs[i] = t;
-      for (const x of all(pane, ".c7l")) x.setAttribute("aria-selected", String(x.dataset.t === t));
-      for (const x of all(pane, ".c7sec")) x.hidden = x.dataset.t !== t;
+    const pick = (tab: CarTab): void => {
+      cur = tab;
+      this.tabs[i] = tab;
+      for (const x of all(pane, ".c7l"))
+        x.setAttribute("aria-selected", String(x.dataset.t === tab));
+      for (const x of all(pane, ".c7sec")) x.hidden = x.dataset.t !== tab;
       draw();
     };
     const turn = (id: string, el: Element): void => {
@@ -600,10 +604,13 @@ export class CarPanes {
         (lift ? " lifted" : "") +
         (n.charging ? " on" : n.plug ? " mid" : "") +
         (Number.isFinite(n.bat) && n.bat < 20 ? " low" : "");
-      setText(q(".c3name"), cname || "Car");
+      setText(q(".c3name"), cname || t("carCar"));
       const upd = house._st(str(c.updated))?.state;
       const d = upd ? new Date(upd) : null;
-      setText(up, d && !isNaN(d.getTime()) ? `Updated ${ago(d.getTime(), Date.now(), L)}` : "");
+      setText(
+        up,
+        d && !isNaN(d.getTime()) ? t("updated", { ago: ago(d.getTime(), Date.now(), L) }) : "",
+      );
       // the charge, in one line: how full, how far; then what it is doing
       root.style.setProperty("--bat", String(bat / 100));
       if (!bar.classList.contains("drag"))
@@ -641,13 +648,13 @@ export class CarPanes {
         home: house._st(where)?.state === "home",
         carSub: where ? zone() : c.mileage ? house._fmt(str(c.mileage), "–") : "",
       };
-      for (const [t, b] of tabEls) {
-        const { icon: tic, sub, cls } = tabLook(t, look, L);
+      for (const [tab, b] of tabEls) {
+        const { icon: tic, sub, cls } = tabLook(tab, look, L);
         setIcon(b.querySelector("ha-icon"), house.icons.of(tic));
         setText(b.querySelector("small"), sub);
         for (const x of ["c3on", "c3alert", "c7go"]) b.classList.toggle(x, cls === x);
         const em = one(b, "em");
-        const cnt = t === "doors" ? opn.length + (un ? 1 : 0) : 0;
+        const cnt = tab === "doors" ? opn.length + (un ? 1 : 0) : 0;
         em.hidden = !cnt;
         setText(em, String(cnt));
       }
@@ -660,7 +667,7 @@ export class CarPanes {
         setText(dial.querySelector(".tv"), Number.isFinite(tt) ? `${nf(tt, L, 1)}°` : "–");
         setText(
           dial.querySelector(".out"),
-          Number.isFinite(out) ? `${nf(out, L, 1)}° outside` : "",
+          Number.isFinite(out) ? t("outside", { deg: nf(out, L, 1) }) : "",
         );
         dial.classList.toggle("on", clOn);
       }
@@ -675,26 +682,26 @@ export class CarPanes {
           (x.id.startsWith("climate.")
             ? !["off", "unknown"].includes(st.state)
             : st.state === "on" || (k === "charging" && n.charging));
-        const [icOn, icOff, word] = CONTROL_LOOKS[k] ?? ["control", "control_off", ""];
+        const [icOn, icOff, word] = CONTROL_LOOKS[k] ?? ["control", "control_off", null];
         const ic0 = or(x.icon, house.icons.of(icOn));
         const ic1 = or(x.icon_off, or(x.icon, house.icons.of(icOff)));
         if (k === "charging") {
           // an action, said as one: Stop / Start charging; grey while no cable is in
           const off = na || (!n.plug && !on);
           setIcon(b.querySelector("ha-icon"), on ? ic0 : ic1);
-          setText(b.querySelector("b"), on ? "Stop charging" : "Start charging");
+          setText(b.querySelector("b"), on ? t("stopCharging") : t("startCharging"));
           setText(
             b.querySelector("small"),
-            na ? "Unavailable" : !n.plug && !on ? "Not plugged in" : "Overrides the car",
+            na ? t("unavailable") : !n.plug && !on ? t("carNotPluggedIn") : t("overridesCar"),
           );
           b.classList.remove("on");
           b.disabled = off;
           b.setAttribute("aria-pressed", String(on));
           continue;
         }
-        const sub = na ? "Unavailable" : on ? "On" : "Off";
+        const sub = na ? t("unavailable") : on ? t("on") : t("off");
         setIcon(b.querySelector("ha-icon"), on ? ic0 : ic1);
-        setText(b.querySelector("b"), or(x.label, or(word, nameOf(x))));
+        setText(b.querySelector("b"), or(x.label, or(word ? t(word) : "", nameOf(x))));
         setText(b.querySelector("small"), sub);
         b.classList.toggle("on", on);
         b.disabled = na;
@@ -711,7 +718,7 @@ export class CarPanes {
         paint(one(b, "b"), html`${v}${u ? html`<span>${u}</span>` : nothing}`);
         setText(
           b.querySelector("small"),
-          ws?.last_changed ? `Since ${clock(ws.last_changed, L)}` : r.label,
+          ws?.last_changed ? t("sinceTime", { time: clock(ws.last_changed, L) }) : r.label,
         );
       }
       for (const b of sc.querySelectorAll<HTMLButtonElement>(".c9t")) {
@@ -740,14 +747,14 @@ export class CarPanes {
           setIcon(lb.querySelector("ha-icon"), house.icons.of(un ? "car_unlocked" : "car_locked"));
         }
         const words = drawn
-          ? opn.map((k) => String(PART_WORDS[k]))
+          ? opn.map((k) => partWord(k))
           : opn.map((id) => openWord(or(attrStr(house._st(id), "friendly_name"), id), cname));
         const sayEl = sc.querySelector(".c9say");
         setText(sayEl, doorsSay(un, words));
         sayEl?.classList.toggle("c3alert", !!un || !!opn.length);
         for (const r of sc.querySelectorAll<HTMLElement>("[data-o]")) {
           const o = house._st(listRows[Number(r.dataset.o)])?.state === "on";
-          setText(r.querySelector(".crv"), o ? "Open" : "Closed");
+          setText(r.querySelector(".crv"), o ? t("open") : t("closed"));
           r.classList.toggle("c3alert", o);
         }
       }
@@ -757,8 +764,8 @@ export class CarPanes {
         setText(
           sc.querySelector(".c9foot"),
           [
-            sw && `Software ${house._fmt(sw, "–")}`,
-            rc && (house._st(rc)?.state === "on" ? "Online" : "Offline"),
+            sw && t("software", { v: house._fmt(sw, "–") }),
+            rc && (house._st(rc)?.state === "on" ? t("online") : t("offline")),
           ]
             .filter(Boolean)
             .join(" · "),

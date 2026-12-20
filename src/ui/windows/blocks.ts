@@ -14,6 +14,7 @@ import { add, paint } from "../lit.ts";
 import { answer, press } from "../press.ts";
 import { history } from "./history.ts";
 import { CHEV, optText, pic, pick, pickButton, text, type Ctx, type Draw } from "./kit.ts";
+import { t } from "../../core/i18n.ts";
 
 const finite = Number.isFinite;
 
@@ -201,7 +202,7 @@ function controlRow(c: Ctx, host: HTMLElement, x: ControlRow, dflt?: string): Dr
     o.className = "lnopt row";
     paint(
       o,
-      html`<span></span><div class="stp"><button type="button" class="c7st" data-d="-1" aria-label="Less">−</button><b></b><button type="button" class="c7st" data-d="1" aria-label="More">+</button></div>`,
+      html`<span></span><div class="stp"><button type="button" class="c7st" data-d="-1" aria-label="${t("less")}">−</button><b></b><button type="button" class="c7st" data-d="1" aria-label="${t("more")}">+</button></div>`,
     );
     o.addEventListener("click", (e) => {
       const b = clicked(e, ".c7st");
@@ -349,7 +350,7 @@ const BLOCKS: Builders = {
     const off = document.createElement("button");
     off.type = "button";
     off.className = "lmpall";
-    off.textContent = "All off";
+    off.textContent = t("allOff");
     bar.appendChild(off);
     off.addEventListener("click", () => {
       const ids = its.map((x) => x.entity).filter(on);
@@ -361,7 +362,7 @@ const BLOCKS: Builders = {
       const go = document.createElement("button");
       go.type = "button";
       go.className = "lmpgo";
-      go.textContent = `Open ${card.rooms.name(room)}`;
+      go.textContent = t("openRoom", { room: card.rooms.name(room) });
       bar.appendChild(go);
       go.addEventListener("click", () => {
         card.windows.close();
@@ -371,30 +372,30 @@ const BLOCKS: Builders = {
     const g = box(el, "lmps");
     const ts = its.map((x) => {
       const id = x.entity;
-      const t = document.createElement("button");
-      t.type = "button";
-      t.className = "lmp";
-      t.dataset.entity = id;
-      paint(t, html`<span class="lmpi"></span><b></b><small></small>`);
-      g.appendChild(t);
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "lmp";
+      tile.dataset.entity = id;
+      paint(tile, html`<span class="lmpi"></span><b></b><small></small>`);
+      g.appendChild(tile);
       // the icon the plan shows: the YAML's, else the lamp's own in Home Assistant
-      const si = card.icons.item(pick(t, ".lmpi"), x.icon, "ceiling");
+      const si = card.icons.item(pick(tile, ".lmpi"), x.icon, "ceiling");
       press(
         card,
-        t,
+        tile,
         () => {
           if (!ok(id)) return;
           card._svc("homeassistant", on(id) ? "turn_off" : "turn_on", { entity_id: id });
-          answer(card, t);
+          answer(card, tile);
         },
         () => {
           card._moreInfo(id);
         },
       );
-      return { x, id, t, si };
+      return { x, id, tile, si };
     });
     return () => {
-      for (const { x, id, t, si } of ts) {
+      for (const { x, id, tile, si } of ts) {
         const s = st(id);
         const lit = on(id);
         const br = attr(s, "brightness");
@@ -402,20 +403,20 @@ const BLOCKS: Builders = {
           si.hass = card._hass;
           si.stateObj = s;
         }
-        c.set(t.querySelector("b"), c.label(x));
+        c.set(tile.querySelector("b"), c.label(x));
         c.set(
-          t.querySelector("small"),
+          tile.querySelector("small"),
           !ok(id)
-            ? "Unavailable"
+            ? t("unavailable")
             : lit
               ? br != null
-                ? `On · ${String(Math.round(Number(br) / 2.55))} %`
-                : "On"
-              : "Off",
+                ? t("onBrightness", { p: Math.round(Number(br) / 2.55) })
+                : t("on")
+              : t("off"),
         );
-        t.classList.toggle("on", lit);
-        t.classList.toggle("dis", !ok(id));
-        t.setAttribute("aria-pressed", String(lit));
+        tile.classList.toggle("on", lit);
+        tile.classList.toggle("dis", !ok(id));
+        tile.setAttribute("aria-pressed", String(lit));
       }
       off.disabled = !its.some((x) => on(x.entity));
     };
@@ -438,32 +439,32 @@ const BLOCKS: Builders = {
     const w = box(el, "wbtns");
     const bs = b.items.map((x) => {
       const id = x.entity;
-      const t = document.createElement("button");
-      t.type = "button";
-      t.className = "qs" + (x.protect ? " hold" : "");
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "qs" + (x.protect ? " hold" : "");
       paint(
-        t,
-        html`${pic(or(x.icon, card.icons.of("button")))}<span><b></b>${x.protect ? html`<small>Hold</small>` : nothing}</span>`,
+        tile,
+        html`${pic(or(x.icon, card.icons.of("button")))}<span><b></b>${x.protect ? html`<small>${t("hold")}</small>` : nothing}</span>`,
       );
-      w.appendChild(t);
+      w.appendChild(tile);
       const dom = id.replace(/\..*/s, "");
       const go = (): void => {
         if (dom.includes("button")) card._svc(dom, "press", { entity_id: id });
         else if (dom === "script" || dom === "scene") card._svc(dom, "turn_on", { entity_id: id });
         else card._svc("homeassistant", on(id) ? "turn_off" : "turn_on", { entity_id: id });
-        answer(card, t);
+        answer(card, tile);
       };
       if (x.protect)
         press(
           card,
-          t,
+          tile,
           () => {
-            answer(card, t);
+            answer(card, tile);
           },
           go,
         );
-      else t.addEventListener("click", go);
-      return { x, id, t };
+      else tile.addEventListener("click", go);
+      return { x, id, t: tile };
     });
     return () => {
       for (const { x, id, t } of bs) {
@@ -518,7 +519,7 @@ const BLOCKS: Builders = {
       r.className = "cr" + (isSw ? " c7sw" : isBtn ? " tap hold" : " tap");
       paint(
         r,
-        html`<span class="crl"><em></em><small class="sn"></small></span>${isNum ? html`<button type="button" class="c7st" data-d="-1" aria-label="Less">−</button><b></b><button type="button" class="c7st" data-d="1" aria-label="More">+</button>` : isSw ? html`<i class="tg"></i>` : html`<span class="crv"></span>`}`,
+        html`<span class="crl"><em></em><small class="sn"></small></span>${isNum ? html`<button type="button" class="c7st" data-d="-1" aria-label="${t("less")}">−</button><b></b><button type="button" class="c7st" data-d="1" aria-label="${t("more")}">+</button>` : isSw ? html`<i class="tg"></i>` : html`<span class="crv"></span>`}`,
       );
       list0.appendChild(r);
       if (isNum)
@@ -589,7 +590,7 @@ const BLOCKS: Builders = {
         } else
           set(
             r.querySelector(".crv"),
-            isBtn ? (st(id)?.state === "unavailable" ? "Unavailable" : "Hold") : c.show(id),
+            isBtn ? (st(id)?.state === "unavailable" ? t("unavailable") : t("hold")) : c.show(id),
           );
       }
     };

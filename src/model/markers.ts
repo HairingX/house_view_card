@@ -23,6 +23,7 @@ import {
   type MotionItem,
   type Tab,
 } from "../config/card.ts";
+import { t } from "../core/i18n.ts";
 
 /** The entities of a washer or a dryer: its machine state, its job's phase and its finish time. */
 export interface ApplianceIds {
@@ -82,25 +83,32 @@ export function applianceView(it: ApplianceItem, hass: Hass, now: number): Appli
   const fin = done ? Date.parse(done.state) : NaN;
   const left = Number.isFinite(fin) ? Math.round((fin - now) / 60000) : NaN;
   const jobDone = !!job && ["finish", "finished", "none", "off"].includes(job.state);
+  const isDone =
+    !down && !run && !pause && jobDone && Number.isFinite(fin) && now - fin < 3 * 3600e3;
   const value = down
-    ? "Unavailable"
+    ? t("unavailable")
     : run
       ? Number.isFinite(left) && left > 0
         ? left >= 60
           ? `${String(Math.floor(left / 60))}:${String(left % 60).padStart(2, "0")}`
-          : `${String(left)} min`
-        : "Running"
+          : t("minutes", { m: left })
+        : t("running")
       : pause
-        ? "Paused"
-        : jobDone && Number.isFinite(fin) && now - fin < 3 * 3600e3
-          ? "Done"
-          : "Off";
+        ? t("paused")
+        : isDone
+          ? t("done")
+          : t("off");
   const phase = (run || pause) && job && !jobDone ? stateText(hass, job) : or(it.name, "");
   const ready =
     run && Number.isFinite(fin) && left > 0
-      ? `Ready ${new Date(fin).toLocaleTimeString(or(hass.locale?.language, []), { hour: "2-digit", minute: "2-digit" })}`
+      ? t("readyAt", {
+          time: new Date(fin).toLocaleTimeString(or(hass.locale?.language, []), {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        })
       : "";
-  return { value, phase, ready, running: run || pause, done: value === "Done", down };
+  return { value, phase, ready, running: run || pause, done: isDone, down };
 }
 
 /** The entities an item shows, its main one first. */
@@ -164,12 +172,12 @@ export function sinceText(
   locale: HassLocale | undefined,
   now: number,
 ): string {
-  const t = Date.parse(String(s?.last_changed));
-  if (!Number.isFinite(t) || !isLive(s)) return "";
+  const at = Date.parse(String(s?.last_changed));
+  if (!Number.isFinite(at) || !isLive(s)) return "";
   const lang = or(locale?.language, []);
   const f = locale?.time_format;
   const h12 = f === "12" ? true : f === "24" ? false : undefined;
-  const d = new Date(t);
+  const d = new Date(at);
   const day = (x: Date): number => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const n = Math.round((day(new Date(now)) - day(d)) / 864e5);
   const hm = d.toLocaleTimeString(lang, {
@@ -178,12 +186,12 @@ export function sinceText(
     ...(h12 === undefined ? {} : { hour12: h12 }),
   });
   return n <= 0
-    ? `since ${hm}`
+    ? t("since", { when: hm })
     : n === 1
-      ? `since yesterday ${hm}`
+      ? t("sinceYesterday", { time: hm })
       : n < 7
-        ? `since ${d.toLocaleDateString(lang, { weekday: "short" })} ${hm}`
-        : `since ${d.toLocaleDateString(lang, { day: "numeric", month: "short" })}`;
+        ? t("since", { when: `${d.toLocaleDateString(lang, { weekday: "short" })} ${hm}` })
+        : t("since", { when: d.toLocaleDateString(lang, { day: "numeric", month: "short" }) });
 }
 
 /** The entity of these that changed last. */
@@ -250,16 +258,17 @@ export function climateWindow(it: ClimateItem, hass: Hass | undefined, name: str
     const air: unknown = cl ? or(h.air, null) : or(it.temperature[i], null);
     const co2 = it.co2[i] ?? (it.co2.length === 1 ? it.co2[0] : null);
     const lines: Yaml[] = [];
-    if (air) lines.push({ entity: air, label: cl ? "Air" : "Temperature", color: "#eef2f6" });
-    if (it.floor[i]) lines.push({ entity: it.floor[i], label: "Floor", color: "#ff9f6b" });
-    if (h.target) lines.push({ entity: h.target, label: "Set to", step: true, color: "#8d99a8" });
-    if (it.humidity[i]) lines.push({ entity: it.humidity[i], label: "Humidity", color: "#5cc8ff" });
+    if (air) lines.push({ entity: air, label: cl ? t("air") : t("temperature"), color: "#eef2f6" });
+    if (it.floor[i]) lines.push({ entity: it.floor[i], label: t("floor"), color: "#ff9f6b" });
+    if (h.target) lines.push({ entity: h.target, label: t("setTo"), step: true, color: "#8d99a8" });
+    if (it.humidity[i])
+      lines.push({ entity: it.humidity[i], label: t("humidity"), color: "#5cc8ff" });
     const hs = h.state;
     const shade =
       hs && typeof hs === "object"
-        ? { entity: yaml(hs).entity, is: yaml(hs).is, label: "Heating" }
+        ? { entity: yaml(hs).entity, is: yaml(hs).is, label: t("heating") }
         : hs
-          ? { entity: hs, label: "Heating" }
+          ? { entity: hs, label: t("heating") }
           : null;
     return {
       title: cl ? or(attrStr(hass?.states[cl], "friendly_name"), cl) : name,
@@ -282,7 +291,7 @@ export function climateWindow(it: ClimateItem, hass: Hass | undefined, name: str
       blocks: [
         ...(lines.length ? [{ type: "history", entities: lines, shade }] : []),
         ...listOf(per(it.blocks, i)),
-        { type: "device", entity: or(cl, air), label: "All values" },
+        { type: "device", entity: or(cl, air), label: t("allValues") },
       ],
     };
   };
@@ -306,7 +315,7 @@ export function motionWindow(mo: MotionItem, hass: Hass | undefined, name: strin
   const id = motionId(mo);
   const sensors = mo.sensors.map((x) => ({
     entity: x.entity,
-    label: or(x.name, MOTION_TYPES[x.type].label),
+    label: or(x.name, t(MOTION_TYPES[x.type].label)),
     kind: x.type,
   }));
   const autos = mo.automation
@@ -318,10 +327,10 @@ export function motionWindow(mo: MotionItem, hass: Hass | undefined, name: strin
     hero: { type: "presence", occupancy: or(mo.occupancy, null), sensors, icon: mo.icon },
     blocks: [
       ...(autos.length
-        ? [{ type: "group", title: autos.length > 1 ? "Automations" : "Automation", items: autos }]
+        ? [{ type: "group", title: t("automations", { n: autos.length }), items: autos }]
         : []),
       ...listOf(mo.blocks),
-      { type: "device", entity: id, label: "All values" },
+      { type: "device", entity: id, label: t("allValues") },
     ],
   };
 }

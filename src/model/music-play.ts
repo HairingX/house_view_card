@@ -7,6 +7,7 @@
 
 import { isYaml, num, str, text, yaml, type Yaml } from "../core/values.ts";
 import { and, type Group, type MusicModel, type States, type Unit } from "./music.ts";
+import { t } from "../core/i18n.ts";
 
 /** A folder of the Spotify library, opened. */
 export interface SpPath {
@@ -156,8 +157,10 @@ export function busyText(rs: readonly { readonly name: string; readonly busy: Un
   const ws = [...new Set(rs.map((r) => r.busy?.who.p?.name).filter((x): x is string => !!x))];
   const titles = [...new Set(rs.map((r) => r.busy?.title).filter((x): x is string => !!x))];
   return {
-    title: `Take ${and(rs.map((r) => r.name))}${ws.length ? ` from ${and(ws)}` : ""}?`,
-    text: titles.length ? `${and(titles)} stops playing there.` : "What plays there stops.",
+    title: ws.length
+      ? t("takeFrom", { rooms: and(rs.map((r) => r.name)), who: and(ws) })
+      : t("take", { rooms: and(rs.map((r) => r.name)) }),
+    text: titles.length ? t("stopsPlayingThere", { titles: and(titles) }) : t("whatPlaysStops"),
   };
 }
 
@@ -223,6 +226,6 @@ export function isStarted(states: States, coord: string, before: StartSnap, now:
 export function failText(e: unknown, name: string): string {
   const msg = isYaml(e) && e.message ? text(e.message) : e ? text(e) : "";
   return /unavailable|timed? ?out|timeout|connect|refused|unreachable/i.test(msg) || !msg
-    ? `Couldn't reach ${name}. Check that it has power.`
+    ? t("couldNotReach", { name })
     : `${name}: ${msg.split("\n", 1).join("").slice(0, 120)}`;
 }

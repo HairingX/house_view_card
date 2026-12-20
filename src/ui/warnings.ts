@@ -23,6 +23,7 @@ import type { HouseView } from "./card.ts";
 import { answer } from "./press.ts";
 import { keepPlace } from "./fit.ts";
 import { add, paint } from "./lit.ts";
+import { t } from "../core/i18n.ts";
 
 const FOLD = html`<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6z"/></svg>`;
 
@@ -170,7 +171,7 @@ export class Warnings {
     const b = button("donebtn" + (on ? " on" : ""));
     h.icons.draw(b, h.icons.of(on ? "undo" : "mark_done"));
     const l = document.createElement("span");
-    l.textContent = on ? "Not done after all" : "Mark as done";
+    l.textContent = on ? t("notDone") : t("markDone");
     b.appendChild(l);
     b.addEventListener("click", () => {
       answer(h, b);
@@ -180,7 +181,7 @@ export class Warnings {
       }, 700);
     });
     const more = button("room");
-    more.textContent = "Details ›";
+    more.textContent = t("details");
     more.addEventListener("click", () => {
       this.open(w);
     });
@@ -218,7 +219,10 @@ export class Warnings {
     rooms.panel.warnKey = key;
     box.textContent = "";
     if (!list.length) return;
-    add(box, html`<h4>${list.length === 1 ? "Warning" : `Warnings (${String(list.length)})`}</h4>`);
+    add(
+      box,
+      html`<h4>${list.length === 1 ? t("warning") : t("warningsCount", { n: list.length })}</h4>`,
+    );
     const g = document.createElement("div");
     g.className = "warnall";
     g.append(...list.map((w) => this.button(w)));
@@ -288,7 +292,7 @@ export class Warnings {
       const b = button(
         "wbadge " + (list.some((w) => w.crit) ? "crit" : list.every((w) => w.off) ? "off" : ""),
       );
-      b.setAttribute("aria-label", `${String(list.length)} warnings`);
+      b.setAttribute("aria-label", t("nWarnings", { n: list.length }));
       b.title = list.map((w) => w.text).join("\n");
       if (!haIcon(b, h.icons.of("warnings"))) b.append("!");
       const c = document.createElement("span");
@@ -307,7 +311,7 @@ export class Warnings {
     if (!folded && list.length > max) {
       const more = document.createElement("button");
       more.type = "button";
-      more.textContent = `+${String(list.length - max)} more`;
+      more.textContent = t("plusMore", { n: list.length - max });
       more.addEventListener("click", () => {
         this.sheet();
       });
@@ -315,8 +319,8 @@ export class Warnings {
     }
     if (!folded && list.length) {
       const f = button("wfold");
-      f.setAttribute("aria-label", "Fold warnings");
-      f.title = "Fold";
+      f.setAttribute("aria-label", t("foldWarnings"));
+      f.title = t("fold");
       paint(f, FOLD);
       f.addEventListener("click", () => {
         this.#fold = true;
@@ -354,7 +358,7 @@ export class Warnings {
             this.#act(w);
             return;
           }
-          const body = h.windows.open(`Here (${String(ws.length)})`);
+          const body = h.windows.open(t("here", { n: ws.length }));
           const g = document.createElement("div");
           g.className = "warnall";
           g.append(...ws.map((x) => this.button(x)));
@@ -374,7 +378,7 @@ export class Warnings {
   sheet(): void {
     const h = this.#house;
     const list = this.list;
-    const body = h.windows.open(`Warnings (${String(list.length)})`, "warnings");
+    const body = h.windows.open(t("warningsCount", { n: list.length }), "warnings");
     const g = document.createElement("div");
     g.className = "warnall";
     g.append(...list.map((w) => this.button(w)));

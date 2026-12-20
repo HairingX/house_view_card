@@ -17,6 +17,7 @@ import { big, ppBtn, spinBtn, nowLine, placeNames, whoView } from "./parts.ts";
 import { loadFav, newPl, syncPl } from "./play.ts";
 import { store } from "./store.ts";
 import { spkCard } from "./through.ts";
+import { t } from "../../core/i18n.ts";
 
 /** The room the page works with: a tap chooses it; on opening, what plays, else the room used last. */
 export function pick(page: MusicPage, md: MusicModel): void {
@@ -52,7 +53,7 @@ export function pick(page: MusicPage, md: MusicModel): void {
 }
 
 function offCard(name: string): TemplateResult {
-  return html`<div class="grow idle off"><span class="gmain" role="img" aria-label="${name}: unavailable"><span class="cover">${ic("offline", 22)}</span><span class="gtx"><span class="gw"><span class="rmn"><span>${name}</span></span></span><span class="gq"><span class="gt">Unavailable</span></span></span></span></div>`;
+  return html`<div class="grow idle off"><span class="gmain" role="img" aria-label="${name}: ${t("unavailableState")}"><span class="cover">${ic("offline", 22)}</span><span class="gtx"><span class="gw"><span class="rmn"><span>${name}</span></span></span><span class="gq"><span class="gt">${t("unavailable")}</span></span></span></span></div>`;
 }
 
 /** Rooms: every room, the stereo, and the speakers that are places to play or play now. */
@@ -81,8 +82,8 @@ export function listHtml(page: MusicPage, md: MusicModel): TemplateResult {
     .map((x) => {
       const k = mark(page, `spk:${x.id}`);
       return html`<div class="srow"><button type="button" class="smain" data-act="info" data-e="${x.id}" aria-label="${x.name}: ${x.title}">
-    <span class="sico">${big(x.icon)}</span><span class="stx"><b>${x.name}</b><span>${x.paused ? "Paused · " : ""}${x.title}</span></span></button>
-    <button type="button" class="pill${k.c}" aria-busy=${k.busy} data-bk=${k.bk} data-act="stop-spk" data-e="${x.id}" aria-label="Stop ${x.name}">${ic("stop", 20)}Stop</button></div>`;
+    <span class="sico">${big(x.icon)}</span><span class="stx"><b>${x.name}</b><span>${x.paused ? `${t("paused")} · ` : ""}${x.title}</span></span></button>
+    <button type="button" class="pill${k.c}" aria-busy=${k.busy} data-bk=${k.bk} data-act="stop-spk" data-e="${x.id}" aria-label="${t("stopName", { name: x.name })}">${ic("stop", 20)}${t("stopAction")}</button></div>`;
     });
   const spk = [...mas, ...rows];
   return html`<h2 class="lh">Sonos</h2>${cards}${spk.length ? html`<h2 class="lh more">Google</h2>${spk}` : ""}`;
@@ -96,12 +97,12 @@ function card(page: MusicPage, g: Unit, cur: boolean): TemplateResult {
   const cls = `grow${g.listed || sn ? "" : " idle"}${cur ? " sel" : ""}`;
   const current = cur ? "true" : nothing;
   if (sn)
-    return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="${id}" aria-current=${current} aria-label="${txt}: starting ${sn}" aria-busy="true"><span class="cover">${ic("note", 28)}</span><span class="gtx"><span class="gw">${placeNames(g.names, g.icons)}</span><span class="gq"><span class="gt sti">Starting ${sn}…</span></span></span></button>${spinBtn("rb", 28)}</div>`;
+    return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="${id}" aria-current=${current} aria-label="${txt}: ${t("startingLower", { where: sn })}" aria-busy="true"><span class="cover">${ic("note", 28)}</span><span class="gtx"><span class="gw">${placeNames(g.names, g.icons)}</span><span class="gq"><span class="gt sti">${t("startingIn", { where: sn })}</span></span></span></button>${spinBtn("rb", 28)}</div>`;
   if (!g.listed)
-    return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="${id}" aria-current=${current} aria-label="${txt}: not playing"><span class="cover">${big(g.icons[0])}</span><span class="gtx"><span class="gw">${g.names.map((n) => html`<span class="rmn"><span>${n}</span></span>`)}</span><span class="gq"><span class="gt">Not playing</span></span></span></button></div>`;
+    return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="${id}" aria-current=${current} aria-label="${txt}: ${t("notPlayingLower")}"><span class="cover">${big(g.icons[0])}</span><span class="gtx"><span class="gw">${g.names.map((n) => html`<span class="rmn"><span>${n}</span></span>`)}</span><span class="gq"><span class="gt">${t("notPlaying")}</span></span></span></button></div>`;
   // paused: whose it was, when that is known (no "Checking" on old music)
   const w = g.playing || g.who.status === "known" ? whoView(g.who) : null;
-  return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="${id}" aria-current=${current} aria-label="${txt}: ${g.title}${w ? ", " + w.n : ""}${g.playing ? "" : ", paused"}">
+  return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="${id}" aria-current=${current} aria-label="${txt}: ${g.title}${w ? ", " + w.n : ""}${g.playing ? "" : `, ${t("pausedLower")}`}">
     <span class="cover">${g.pic ? html`<img src="${g.pic}" alt="" loading="lazy">` : ic("note", 28)}</span>
     <span class="gtx"><span class="gw">${placeNames(g.names, g.icons)}</span>${nowLine(g.title, g.by, fromOf(g, page.ctx), g.radio)}</span>
     ${w ? html`<span class="who" title="${w.n}">${w.v}</span>` : ""}</button>
@@ -113,12 +114,12 @@ function stereoCard(page: MusicPage, st: Stereo, cur: boolean): TemplateResult {
   const sel = cur ? " sel" : "";
   const sn = startingIn(page, "stereo");
   if (sn)
-    return html`<div class="grow${sel}"><button type="button" class="gmain" data-act="sel" data-g="stereo" aria-current=${current} aria-label="${st.name}: starting" aria-busy="true"><span class="cover">${ic("note", 28)}</span><span class="gtx"><span class="gw">${placeNames([st.name], [st.icon])}</span><span class="gq"><span class="gt sti">Starting ${sn}…</span></span></span></button>${spinBtn("rb", 28)}</div>`;
+    return html`<div class="grow${sel}"><button type="button" class="gmain" data-act="sel" data-g="stereo" aria-current=${current} aria-label="${st.name}: ${t("startingAlone")}" aria-busy="true"><span class="cover">${ic("note", 28)}</span><span class="gtx"><span class="gw">${placeNames([st.name], [st.icon])}</span><span class="gq"><span class="gt sti">${t("startingIn", { where: sn })}</span></span></span></button>${spinBtn("rb", 28)}</div>`;
   const cls = `grow${st.active ? "" : " idle"}${sel}`;
   if (st.active) {
     // music plays there, or is paused: like a room
     const w = st.playing || st.who.status === "known" ? whoView(st.who) : null;
-    return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="stereo" aria-current=${current} aria-label="${st.name}: ${st.title}${w ? ", " + w.n : ""}${st.playing ? "" : ", paused"}">
+    return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="stereo" aria-current=${current} aria-label="${st.name}: ${st.title}${w ? ", " + w.n : ""}${st.playing ? "" : `, ${t("pausedLower")}`}">
       <span class="cover">${st.pic ? html`<img src="${st.pic}" alt="" loading="lazy">` : ic("note", 28)}</span>
       <span class="gtx"><span class="gw">${placeNames([st.name], [st.icon])}</span>${nowLine(st.title, st.by, st.list, false)}</span>
       ${w ? html`<span class="who" title="${w.n}">${w.v}</span>` : ""}</button>
@@ -128,7 +129,7 @@ function stereoCard(page: MusicPage, st: Stereo, cur: boolean): TemplateResult {
   const ko = mark(page, "stoff");
   // on, with nothing playing: one tap switches it off
   const pw = st.idle
-    ? html`<button type="button" class="rb${ko.c}" aria-busy=${ko.busy} data-bk=${ko.bk} data-act="stoff" aria-label="Turn off ${st.name}" title="Turn off">${ic("power", 26)}</button>`
+    ? html`<button type="button" class="rb${ko.c}" aria-busy=${ko.busy} data-bk=${ko.bk} data-act="stoff" aria-label="${t("turnOffName", { name: st.name })}" title="${t("turnOff")}">${ic("power", 26)}</button>`
     : "";
   return html`<div class="${cls}"><button type="button" class="gmain" data-act="sel" data-g="stereo" aria-current=${current} aria-label="${st.name}: ${s.toLowerCase()}"><span class="cover">${big(st.icon)}</span><span class="gtx"><span class="gw"><span class="rmn"><span>${st.name}</span></span></span><span class="gq"><span class="gt">${s}</span></span></span></button>${pw}</div>`;
 }

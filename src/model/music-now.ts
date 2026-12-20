@@ -18,6 +18,7 @@ import {
   type Unit,
 } from "./music.ts";
 import type { CtxEntry } from "./music-play.ts";
+import { t } from "../core/i18n.ts";
 
 /** A volume control: one room's (`r`), or a group's (`g`), which moves its rooms together. */
 export interface Volume {
@@ -62,9 +63,9 @@ export function unitAt(md: MusicModel, id: string | undefined): Unit | null {
 
 /** The stereo's name, or a group's rooms. */
 export function unitName(md: MusicModel | undefined, id: string): string {
-  if (id === "stereo") return md?.stereo?.name ?? "the stereo";
+  if (id === "stereo") return md?.stereo?.name ?? t("theStereo");
   const g = md?.unit(id);
-  return g ? and(g.names) : "the group";
+  return g ? and(g.names) : t("theGroup");
 }
 
 /** Players' names, for a message: a room's, a speaker's, Home Assistant's, else the id. */
@@ -89,14 +90,14 @@ export function playerName(
 /** The stereo's state in words. */
 export function stereoState(st: Stereo): string {
   return !st.ok
-    ? "Unavailable"
+    ? t("unavailable")
     : st.idle
-      ? "On · not playing"
+      ? t("stereoIdle")
       : st.tv
-        ? "On · the TV is using it"
+        ? t("stereoTv")
         : st.on
-          ? "On"
-          : "Off";
+          ? t("on")
+          : t("off");
 }
 
 /** The playlist or station, else what was started here. */
@@ -184,7 +185,7 @@ export function selInfo(
     name: and(g.names),
     names: g.names,
     icons: g.icons,
-    title: g.listed ? g.title : "Not playing",
+    title: g.listed ? g.title : t("notPlaying"),
     by: g.listed ? g.by : "",
     from: g.listed ? fromOf(g, ctx) : null,
     radio: g.radio,
@@ -196,7 +197,7 @@ export function selInfo(
     skip: g.listed && !g.radio && !g.line,
     vol:
       g.members.length > 1
-        ? { kind: "g", key: g.id, v: gv.v, muted: gv.muted, name: "the group" }
+        ? { kind: "g", key: g.id, v: gv.v, muted: gv.muted, name: t("theGroup") }
         : {
             kind: "r",
             key: g.id,

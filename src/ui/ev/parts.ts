@@ -19,6 +19,7 @@ import type { Ctx } from "../windows.ts";
 import type { Ev } from "./charger.ts";
 import { all, one, oneOf } from "./dom.ts";
 import type { ModeOption, Pending, Redraw, Shared } from "./types.ts";
+import { t } from "../../core/i18n.ts";
 
 function none(v: string | undefined): boolean {
   return v !== undefined && /^-?none-?$/i.test(v);
@@ -150,7 +151,7 @@ export class ChargerParts {
       if (rest.length) {
         const dn = (x: string): string => shown(attr(st[x], "friendly_name")) || x;
         parts.push(
-          html`<details class="rest" ?open=${this.#restOpen}><summary>All other values (${rest.length})</summary><div class="grp">${rest.map((x) => html`<div class="r" data-id="${x}"><span>${dn(x)}</span><b>${String(this.#ev.value(x))}</b></div>`)}</div></details>`,
+          html`<details class="rest" ?open=${this.#restOpen}><summary>${t("allOtherValues", { n: rest.length })}</summary><div class="grp">${rest.map((x) => html`<div class="r" data-id="${x}"><span>${dn(x)}</span><b>${String(this.#ev.value(x))}</b></div>`)}</div></details>`,
         );
       }
       const holder = document.createElement("div");
@@ -235,7 +236,7 @@ export class ChargerParts {
     paint(
       el,
       html`<div class="evhero"><div class="evtop"><div class="evbig"><span class="evico"></span><div><b class="st"></b><small class="why"></small></div></div><div class="evkw"><b></b></div></div>
-        <div class="evovr" hidden><div class="seg3"><button type="button" data-f="neutral">Normal</button><button type="button" data-f="on">⚡ Force</button><button type="button" data-f="off">⏸ Pause</button></div><small class="ovn"></small></div></div>
+        <div class="evovr" hidden><div class="seg3"><button type="button" data-f="neutral">${t("normal")}</button><button type="button" data-f="on">⚡ ${t("force")}</button><button type="button" data-f="off">⏸ ${t("pause")}</button></div><small class="ovn"></small></div></div>
       <div class="everr" hidden></div>`,
     );
     // an icon, or a picture: a logo, an entity's picture
@@ -252,12 +253,12 @@ export class ChargerParts {
       });
     return () => {
       const n = this.#ev.chargerNow();
-      const st = n.st || "unavailable";
+      const st = n.st || t("unavailableState");
       const down = S.down();
       one(el, ".st").textContent = st.replace(/_/g, " ");
       const reason = nonEmpty(g.reason);
       one(el, ".why").textContent = down
-        ? "The charger cannot be reached"
+        ? t("chargerDown")
         : h._fmt(reason) && !none(h._st(reason)?.state)
           ? h._fmt(reason)
           : "";
@@ -269,12 +270,7 @@ export class ChargerParts {
         b.classList.toggle("cur", F[String(b.dataset.f)] === (fs ?? F.neutral));
       ovr.className =
         "evovr" + (fs === F.on ? " on" : fs === F.off ? " pause" : "") + (down ? " off" : "");
-      one(ovr, ".ovn").textContent =
-        fs === F.on
-          ? "Charging now, whatever the charge mode says. Tap Normal to follow it again."
-          : fs === F.off
-            ? "No charging until you tap Normal (or Force)."
-            : "";
+      one(ovr, ".ovn").textContent = fs === F.on ? t("forceOn") : fs === F.off ? t("forceOff") : "";
       const errId = nonEmpty(g.error);
       const err = h._st(errId)?.state;
       const eb = one(el, ".everr");
@@ -290,9 +286,9 @@ export class ChargerParts {
     const sess = document.createElement("div");
     sess.className = "evsess";
     el.appendChild(sess);
-    const sE = this.#ev.tile(sess, "This session", "", "", nonEmpty(g.session_energy));
-    const sC = this.#ev.tile(sess, "Session cost", "", "", nonEmpty(g.cost_total));
-    const sT = this.#ev.tile(sess, "Started", "", "", nonEmpty(g.session_start));
+    const sE = this.#ev.tile(sess, t("thisSession"), "", "", nonEmpty(g.session_energy));
+    const sC = this.#ev.tile(sess, t("sessionCost"), "", "", nonEmpty(g.cost_total));
+    const sT = this.#ev.tile(sess, t("started"), "", "", nonEmpty(g.session_start));
     return () => {
       const n = this.#ev.chargerNow();
       sess.hidden = !n.connected;
@@ -351,11 +347,11 @@ export class ChargerParts {
     const setNum = S.num;
     paint(
       el,
-      html`<div class="evmc" hidden><h4>Charge mode</h4><div class="card">
-        <div class="seg"><button type="button" data-m="now"><b>Now</b><small>Full power</small></button><button type="button" data-m="ready"><b>Ready by</b><small class="vr">–</small></button><button type="button" data-m="price"><b>Below price</b><small class="vp">–</small></button><button type="button" data-m="auto"><b>Auto</b><small>Coming soon</small></button></div>
-        <div class="opt now"><span>Charges at full power as soon as a car is connected.</span></div>
-        <div class="opt ready"><div class="rrow"><label>Ready at <input type="time" class="rt"></label><div class="rto rgo"><span>Charge to<small class="rgs"></small></span><div class="rga"><b class="rgav"></b><button type="button" class="rset">Change</button></div><div class="rgo2"><button type="button" class="c7st" data-d="-1" aria-label="Less">−</button><b class="rgv"></b><button type="button" class="c7st" data-d="1" aria-label="More">+</button><button type="button" class="rclr" aria-label="Back to automatic">×</button></div></div></div><span class="rinfo"></span></div>
-        <div class="opt price"><label>Charge while the spot price is below <input type="number" class="mp" step="0.5"> <i class="mpu"></i></label><span>Compared with the charger's own price, not the chart above</span></div>
+      html`<div class="evmc" hidden><h4>${t("chargeMode")}</h4><div class="card">
+        <div class="seg"><button type="button" data-m="now"><b>${t("modeNow")}</b><small>${t("fullPower")}</small></button><button type="button" data-m="ready"><b>${t("readyBy")}</b><small class="vr">–</small></button><button type="button" data-m="price"><b>${t("belowPrice")}</b><small class="vp">–</small></button><button type="button" data-m="auto"><b>${t("auto")}</b><small>${t("comingSoon")}</small></button></div>
+        <div class="opt now"><span>${t("modeNowHint")}</span></div>
+        <div class="opt ready"><div class="rrow"><label>${t("readyAt2")} <input type="time" class="rt"></label><div class="rto rgo"><span>${t("chargeTo")}<small class="rgs"></small></span><div class="rga"><b class="rgav"></b><button type="button" class="rset">${t("change")}</button></div><div class="rgo2"><button type="button" class="c7st" data-d="-1" aria-label="${t("less")}">−</button><b class="rgv"></b><button type="button" class="c7st" data-d="1" aria-label="${t("more")}">+</button><button type="button" class="rclr" aria-label="${t("backToAutomatic")}">×</button></div></div></div><span class="rinfo"></span></div>
+        <div class="opt price"><label>${t("chargeBelow")} <input type="number" class="mp" step="0.5"> <i class="mpu"></i></label><span>${t("comparedWith")}</span></div>
       </div></div>`,
     );
     const mc = one(el, ".evmc");
@@ -427,7 +423,7 @@ export class ChargerParts {
       const n = goNow();
       if (ovOk()) {
         // set at any time: how long it holds is the automation's
-        const t = ov();
+        const over = ov();
         const setOv = (v: number, b: Element | null): void => {
           setNum(ovId, v);
           setP("ov", v);
@@ -437,19 +433,19 @@ export class ChargerParts {
         const rset = target?.closest(".rset") ?? null;
         if (rset) {
           if (!Number.isFinite(n.pct)) return;
-          const from = Math.round(n.pct / t.step) * t.step;
-          setOv(Math.max(t.lo, Math.min(t.hi, from)), rset);
+          const from = Math.round(n.pct / over.step) * over.step;
+          setOv(Math.max(over.lo, Math.min(over.hi, from)), rset);
           return;
         }
         const rclr = target?.closest(".rclr") ?? null;
         if (rclr) {
-          if (t.v > 0) setOv(0, rclr);
+          if (over.v > 0) setOv(0, rclr);
           return;
         }
         const b = target?.closest<HTMLElement>(".c7st") ?? null;
-        if (!b || !(t.v > 0)) return;
-        const v = Math.max(t.lo, Math.min(t.hi, t.v + t.step * Number(b.dataset.d)));
-        if (v !== t.v) setOv(v, b);
+        if (!b || !(over.v > 0)) return;
+        const v = Math.max(over.lo, Math.min(over.hi, over.v + over.step * Number(b.dataset.d)));
+        if (v !== over.v) setOv(v, b);
         return;
       }
       const b = target?.closest<HTMLElement>(".c7st") ?? null;
@@ -571,19 +567,27 @@ export class ChargerParts {
         .filter(Number.isFinite);
       let until = "";
       if (isOv && ends.length) {
-        const t = Math.min(...ends);
-        const d = new Date(t);
+        const endAt = Math.min(...ends);
+        const d = new Date(endAt);
         const td = new Date();
-        const dd = Math.round((new Date(t).setHours(0, 0, 0, 0) - td.setHours(0, 0, 0, 0)) / 864e5);
-        until = ` until ${
+        const dd = Math.round(
+          (new Date(endAt).setHours(0, 0, 0, 0) - td.setHours(0, 0, 0, 0)) / 864e5,
+        );
+        until = `${
           dd === 0
             ? ""
             : dd === 1
-              ? "tomorrow "
+              ? t("tomorrow") + " "
               : d.toLocaleDateString(this.#ev.lang, { weekday: "short" }) + " "
         }${d.toLocaleTimeString(this.#ev.lang, { hour: "2-digit", minute: "2-digit" })}`;
       }
-      one(go, ".rgs").textContent = !hasOv ? "" : isOv ? `override${until}` : "automatic";
+      one(go, ".rgs").textContent = !hasOv
+        ? ""
+        : isOv
+          ? until
+            ? t("overrideUntil", { when: until })
+            : t("override")
+          : t("automatic");
       oneOf(go, ".rset", HTMLButtonElement).disabled = !Number.isFinite(n0.pct);
       one(go, ".rga").hidden = !hasOv || isOv;
       one(go, ".rgo2").hidden = hasOv && !isOv;
@@ -625,7 +629,7 @@ export class ChargerParts {
           ? nothing
           : html`<div class="rbar"><i class="r0" style="width:${b0}%"></i><i class="r1" style="left:${b0}%;width:${b1 - b0}%"></i><i class="r2" style="left:${b1}%;width:${room > 0.05 ? b2 - b1 : 0}%"></i>
           ${tick(b0, `${String(Math.round(n.bat))} %`, "now")}${b1 - b0 >= 1 ? tick(b1, `${String(Math.round(b1))} %`, "to") : nothing}${b2 - b1 >= 4 ? tick(b2, `${String(Math.round(b2))} %`, "lim") : nothing}</div>
-        <div class="rsum"><span>${kwh !== undefined && Number.isFinite(kwh) ? `${kwh.toFixed(1)} kWh${kw !== undefined && kw > 0 && kwh > 0.05 ? ` · ${duration((kwh / kw) * 60)}` : ""}` : ""}${stops ? " · the car stops at its limit" : ""}</span>${room > 0.05 ? html`<span class="rc">+${room.toFixed(1)} kWh ${Number.isFinite(awp) ? `below ${String(awp)} ${unitWord}` : "when cheap"}</span>` : nothing}</div>`,
+        <div class="rsum"><span>${kwh !== undefined && Number.isFinite(kwh) ? `${kwh.toFixed(1)} kWh${kw !== undefined && kw > 0 && kwh > 0.05 ? ` · ${duration((kwh / kw) * 60)}` : ""}` : ""}${stops ? ` · ${t("carStopsAtLimit")}` : ""}</span>${room > 0.05 ? html`<span class="rc">+${room.toFixed(1)} kWh ${Number.isFinite(awp) ? t("belowPriceOf", { p: awp, unit: unitWord }) : t("whenCheap")}</span>` : nothing}</div>`,
       );
       // without an automation of one's own: the target moved elsewhere, the charger's energy follows
       const p = plan();
@@ -645,7 +649,7 @@ export class ChargerParts {
     if (!costs.length) return null;
     paint(
       el,
-      html`<details class="evmore evcost"><summary>Charging cost</summary><div class="evgrid cost"></div></details>`,
+      html`<details class="evmore evcost"><summary>${t("chargingCost")}</summary><div class="evgrid cost"></div></details>`,
     );
     const cd = oneOf(el, ".evcost", HTMLDetailsElement);
     const cg = one(el, ".cost");
@@ -729,10 +733,10 @@ export class ChargerParts {
     const { g, eff, setP } = S;
     paint(
       el,
-      html`<details class="evmore evset" hidden><summary>Settings</summary><div class="evsetb">
-        <button type="button" class="cr c7sw evtop" role="switch"><span class="crl">Top up below price after Ready by<small>Charges on to the car's limit while the price is below the price limit</small></span><i class="tg"></i></button>
-        <label class="rrow evprl"><span>Price limit<small>For Below price, and the top-up after Ready by</small></span><span class="evpin"><input type="number" class="mp2" step="0.5"> <i class="mpu2"></i></span></label>
-        <label class="rrow evday"><span>Charge to every day<small class="evdays"></small></span><span class="evpin"><input type="number" class="rp2" min="0" max="100"> <i>%</i></span></label></div></details>`,
+      html`<details class="evmore evset" hidden><summary>${t("settings")}</summary><div class="evsetb">
+        <button type="button" class="cr c7sw evtop" role="switch"><span class="crl">${t("topUp")}<small>${t("topUpHint")}</small></span><i class="tg"></i></button>
+        <label class="rrow evprl"><span>${t("priceLimit")}<small>${t("priceLimitHint")}</small></span><span class="evpin"><input type="number" class="mp2" step="0.5"> <i class="mpu2"></i></span></label>
+        <label class="rrow evday"><span>${t("chargeToDaily")}<small class="evdays"></small></span><span class="evpin"><input type="number" class="rp2" min="0" max="100"> <i>%</i></span></label></div></details>`,
     );
     const set = one(el, ".evset");
     const mp2 = oneOf(el, ".mp2", HTMLInputElement);
@@ -778,8 +782,9 @@ export class ChargerParts {
           const car = h._config.ev?.cars[this.#ev.planCar()];
           const lim = car ? this.#ev.carNow(car).target : NaN;
           rp2.step = String(Number(attr(rp, "step")) || 5);
-          one(set, ".evdays").textContent =
-            `0 = the car's limit${Number.isFinite(lim) ? ` (${String(Math.round(lim))} %)` : ""}`;
+          one(set, ".evdays").textContent = Number.isFinite(lim)
+            ? t("zeroCarLimitOf", { p: Math.round(lim) })
+            : t("zeroCarLimit");
           if (active !== rp2 && Number.isFinite(v)) rp2.value = String(v);
         }
       }
@@ -807,7 +812,7 @@ export class ChargerParts {
     const g = h._config.ev?.charger ?? {};
     paint(
       el,
-      html`<details class="evmore"><summary>More about the charger</summary><div class="evlist"></div></details>`,
+      html`<details class="evmore"><summary>${t("moreAboutCharger")}</summary><div class="evlist"></div></details>`,
     );
     const more = oneOf(el, ".evmore", HTMLDetailsElement);
     const draw = this.list(more, or(g.device, g.status), groups(g.more), []);

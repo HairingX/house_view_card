@@ -16,6 +16,7 @@ const ROOM = {
     "scene.living_cosy",
     { name: "Evening", icon: "mdi:weather-night", items: ["cover.roller"], do: "close" },
     { items: [{ entity: "cover.pane", do: "open" }] },
+    { items: ["cover.pane"], do: "open" },
     5,
   ],
 };
@@ -84,7 +85,8 @@ describe("a room's window", () => {
     h.card.covers.sceneSheet(chip(h.card));
     const s = sheet(h.card);
     const favs = buttons(s, ".favs button");
-    expect(favs.map((b) => b.textContent.trim())).toEqual(["Cosy", "Evening", "Scene"]);
+    // a list without a name of its own is named by its do:, else just a scene
+    expect(favs.map((b) => b.textContent.trim())).toEqual(["Cosy", "Evening", "Scene", "Open"]);
     expect(favs[0]?.classList.contains("cur")).toBe(true);
     expect(favs[1]?.classList.contains("cur")).toBe(false);
     expect(q(s, "h3 span .sub").textContent).toBe("· Cosy");

@@ -52,7 +52,14 @@ export function serve(files: Readonly<Record<string, unknown>>): void {
  * does, with these options not known.
  */
 export function rebuild(card: HouseView, issues: readonly string[] = []): void {
-  card.show({ kind: "house", config: card._config, manifest: card._m, base: "/local/", issues });
+  card.show({
+    kind: "house",
+    yaml: {},
+    config: card._config,
+    manifest: card._m,
+    base: "/local/",
+    issues,
+  });
 }
 
 /** Lets the card's promises and timers of zero settle. */

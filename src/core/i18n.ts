@@ -1,7 +1,8 @@
 /**
  * The card's own texts in English and Danish, in Home Assistant's language. Each text is one
  * template with `{name}` placeholders; a text with plural forms picks one by `{n}` with
- * `Intl.PluralRules`. Names from the YAML and states Home Assistant words are not texts of the card.
+ * `Intl.PluralRules`. States Home Assistant words are not texts of the card. A text written in the
+ * YAML may be one text per language: it is said in Home Assistant's language, whatever that is.
  *
  * @packageDocumentation
  */
@@ -242,6 +243,11 @@ const TEXTS = {
   openAction: ["Open", "Åbn"],
   closeAction: ["Close", "Luk"],
   stopAction: ["Stop", "Stop"],
+  turnOnAction: ["Turn on", "Tænd"],
+  turnOffAction: ["Turn off", "Sluk"],
+  toggleAction: ["Toggle", "Skift"],
+  pressAction: ["Press", "Tryk"],
+  brightnessAction: ["Light {p} %", "Lys {p} %"],
   holdHint: ["hold", "hold inde"],
   scene: ["Scene", "Scene"],
   scenes: ["Scenes ({n})", "Scener ({n})"],
@@ -708,25 +714,32 @@ export function cardLanguage(language: string | undefined): Language {
 }
 
 let current: Language = "en";
+let spoken = "en";
 
 /**
  * Speaks the language Home Assistant's frontend uses, English without one.
  *
- * @returns Whether the language changed.
+ * @returns Whether Home Assistant's language changed.
  */
 export function useLanguage(
   hass:
     { readonly language?: string; readonly locale?: { readonly language?: string } } | undefined,
 ): boolean {
-  const next = cardLanguage(hass?.language ?? hass?.locale?.language);
-  const changed = next !== current;
-  current = next;
+  const next = hass?.language ?? hass?.locale?.language ?? "en";
+  const changed = next !== spoken;
+  spoken = next;
+  current = cardLanguage(next);
   return changed;
 }
 
 /** The language the card speaks. */
 export function language(): Language {
   return current;
+}
+
+/** Home Assistant's language code, as its frontend gives it: `da`, `en`, `pt-BR`. */
+export function haLanguage(): string {
+  return spoken;
 }
 
 const plurals: Readonly<Record<Language, Intl.PluralRules>> = {
@@ -746,6 +759,52 @@ export function t(key: TextKey, values: Readonly<Record<string, string | number>
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in values ? String(values[name]) : match,
   );
+}
+
+/**
+ * A text written in the YAML: one text, or one text per language, keyed by Home Assistant's
+ * language codes such as `en`, `da` or `pt-BR`.
+ */
+export type Phrase = string | Readonly<Record<string, string>>;
+
+/** Whether a key is written as a language code: `da`, `en`, `pt-BR`, `zh-Hans`. */
+export function isLanguageCode(key: string): boolean {
+  return /^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(key);
+}
+
+/**
+ * A value of the YAML as a phrase: a text, a number as its text, or a map of them by language
+ * codes; anything else, an empty map and a map holding anything else, is none.
+ */
+export function readPhrase(value: unknown): Phrase | undefined {
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value);
+  const texts = entries.flatMap(([k, v]: [string, unknown]): [string, string][] =>
+    isLanguageCode(k) && (typeof v === "string" || typeof v === "number") ? [[k, String(v)]] : [],
+  );
+  return texts.length && texts.length === entries.length ? Object.fromEntries(texts) : undefined;
+}
+
+/** Whether a value is written as a phrase, or not written at all. */
+export function isPhrase(value: unknown): boolean {
+  return value === null || value === undefined || readPhrase(value) !== undefined;
+}
+
+/**
+ * A phrase in a language: its text for that language, else for the language's main part (`pt`
+ * for `pt-BR`), else the English one, else the first one written.
+ *
+ * @param lang - Home Assistant's language code; without one, the language Home Assistant shows.
+ */
+export function say(phrase: Phrase, lang: string = spoken): string {
+  if (typeof phrase === "string") return phrase;
+  const entries = Object.entries(phrase);
+  const find = (code: string): string | undefined =>
+    entries.find(([k]) => k.toLowerCase() === code.toLowerCase())?.[1];
+  const main = lang.replace(/-.*/, "");
+  return find(lang) ?? find(main) ?? find("en") ?? entries[0]?.[1] ?? "";
 }
 
 /** Every text, by its key, in both languages; for the tests. */

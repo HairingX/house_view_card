@@ -286,7 +286,7 @@ A picture written as `tint:<picture>` (`tint:/local/house3d/go-e.svg`, `tint:bra
 **`ev`** is the car or the charger. The car shows battery and range on a small card; put `at` on the middle of the car. `style: roof` paints only the battery % on the car's roof instead, laid in the roof's plane along the car (amber under 40 %, red under 20 %, green while charging): put `at` on the middle of the roof, `heading` is the car's direction in the house (degrees from the house's x axis, default 0), `size` the letters' height in metres (default 0.55). The charger is a round icon on the charger itself with its status light as a ring around it (grey idle, yellow waiting for the car, blue turning while charging, green done, red error), and what the light means in a label beside it, joined by a thin line. `label_position: up | down | left | right` (default `up`) puts the label where it covers nothing. `idle: none` leaves the words out while the charger is idle (the ring says it); `idle: prices` shows the next 24 hours' prices as tiny bars instead, with the cheapest window for the car in green and this hour in white, and the window's hours (24 h clock) with its average price under its bars, e.g. 22–00 · 1,40 kr. Every price on the card is said in one unit: `ev.prices.unit` when the YAML names one (`unit: øre`), else the price sensor's own, without its /kWh (DKK becomes kr, EUR €; øre stays øre), else none. `only_active: true` (for the overview) shows the charger only while something goes on at the charger: waiting for the car, charging, or a fault. It goes by the charger alone; the car's card goes by the car alone. Idle and done hide it. The label is then shown only for a fault (error, unavailable); otherwise the ring says it. A tap opens the charging window, with a tab for the charger and one for each car: the charger's status, power, this session (energy, cost, start), every car and the cost today / month / year / total; a car's page: its picture (`image:`), battery and range, the charge as a bar whose knob is the charge limit (drag it, or the arrow keys; it snaps to the car's steps and is set when let go), and four tabs that each say how that part is - Charging (start/stop, power, time to the limit, kWh, speed), Climate (a temperature dial, climate and defrost), Doors (the status picture of the car from above, `status_image:`, or the car drawn from above from `doors:`: open doors swing out, open windows, boot, bonnet and sunroof turn yellow, the lock in the middle; the tab counts what is open) and Car (where, odometer, km per year, service, More about the car).
 
 ```yaml
-- { type: ev, show: car, car: 0, at: [0.61, 0.40] }   # car: index in ev.cars (or its name)
+- { type: ev, show: car, car: 0, at: [0.61, 0.40] }   # car: index in ev.cars (or its name; a car named per language by its index)
 - { type: ev, show: charger, at: [0.47, 0.11], label_position: right }
 - { type: ev, show: charger, at: [0.70, 0.22], label_position: right, only_active: true }   # overview: only when it matters
 ```
@@ -506,7 +506,8 @@ each. The window's address is `climate:<its first entity>[:<tab>]`.
   favorites:                           # big buttons at the top; the last one run is highlighted
     - { scene: scene.living_room_curtains_open, name: Open, icon: shade-open }
     - { scene: scene.living_room_curtains_privacy, name: Privacy, icon: shade-privacy }
-    # or just a scene id, or { items: [...], name, icon } for a list of actions (same items as in controls)
+    # or just a scene id, or { items: [...], name, icon, do } for a list of actions (same items as in controls);
+    # a list without a name is named by its do: (Open, Close, ...), a scene by its name in HA
 ```
 
 Icons: `shade-open`, `shade-closed`, `shade-floor`, `shade-privacy`, `shades` or any `mdi:` icon.
@@ -661,7 +662,7 @@ status:
 
 - A rule without `state`, `state_not`, `above` or `below` holds while its entity is `on`. `conditions:` adds Home Assistant conditions that must hold too (a rule may have only those).
 - `text` and `value` (an entity shown as HA shows it) make the line. `level`: `critical` (red), `warning` (yellow, the default), `ok` (green), `info` (grey).
-- `button` with `tap_action` shows a button beside the line that carries out the action; `protect: true` makes it need a hold, for what can't be undone.
+- `button` with `tap_action` shows a button beside the line that carries out the action; `protect: true` makes it need a hold, for what can't be undone. Without `button`, the card names the button itself where it knows what the action does: `toggle`, or a `perform-action` of a `turn_on`, `turn_off`, `toggle`, `open_cover`, `close_cover`, `stop_cover`, `open_valve`, `close_valve` or `press` (Turn on, Turn off, Toggle, Open, Close, Stop, Press); for any other action it shows no button.
 - `append: true` adds the rule's words to the line instead of replacing it.
 
 **Heroes** are ready-made pictures (modules) that are worth more than a list; new ones can be added to the card over time.
@@ -991,7 +992,8 @@ A list may mix:
 - **`{ action: domain.service, target, data }`** for any HA action, written as a step of a Home Assistant script.
 - **`{ delay: N }`** pauses N seconds, as `delay:` in a Home Assistant script. Lists run in order.
 
-A direction with nothing for an action shows that button greyed out.
+A direction with nothing for an action shows that button greyed out. An action without a `name` is named by its `do:`
+(Open, Close, Turn on, Turn off, Toggle, Stop, 40 % open, Light 10 %), else by its `id`.
 
 ### Heating history (`type: history`)
 
@@ -1213,9 +1215,41 @@ What the page does. Three places, each with one job, and nothing moves or switch
 
 The card speaks the language Home Assistant shows: Danish for Danish, English for any other, and it changes
 when Home Assistant's does. That is its own words - buttons, headings, states it puts into words, times and
-hints. Every name written in the YAML (a tab, a room, a scene, a `label:`) is shown as written, and an
-entity's name and state come from Home Assistant in its own language. The notes about options the card does
-not know, and the position picker, stay in English, as they are about the YAML.
+hints. Every text written in the YAML that the card shows (a tab, a room, a window's title, a `label:`, a
+favorite, a control and its actions, a status rule's `text:` and `button:`, ...) is shown as written, in one
+language or in each of several, as _Texts in several languages_ below says. An entity's name and state come
+from Home Assistant in its own language. The notes about options the card does not know, and the position
+picker, stay in English, as they are about the YAML.
+
+### Texts in several languages
+
+Every text the card shows from the YAML - every `name:`, `title:`, `label:`, `text:`, `button:`, `default:`,
+and the words a block gives values (`names:`, `options:`) - may be one text, or one text per language:
+
+```yaml
+favorites:
+  - { scene: scene.den_floor_draft, name: { en: Floor draft, da: Gulvtræk }, icon: shade-floor }
+```
+
+The card shows the text for Home Assistant's language; without one, the English one; without that, the first
+one written. The languages are Home Assistant's codes (`en`, `da`, `de`, `pt-BR`, ...): a code matches the
+language exactly, else its main part (`pt` for `pt-BR`). Any language may be given, not only those the card
+speaks itself, and a change of Home Assistant's language changes them too. A map that holds no text, or
+anything but texts by language, is said in the console as an option not known is. A curtain room's name is
+also taken off the front of its scenes' names in Home Assistant; where those are in one language, put the
+room's name in that language in `strip:` as well (`strip: [Den Gateway, Den]`). A car named per language is
+referred to by its number in `ev.cars`.
+
+Where the card knows what a button does, it needs no name: it names it in its own words, in Home Assistant's
+language. That is an action of a control or a favorite with a `do:` it knows, and a status rule's button whose
+action it knows:
+
+```yaml
+actions:
+  - { id: open, icon: shade-open, do: open }   # Open, in Danish Åbn
+```
+
+A scene's meaning is not known: a favorite scene without a name shows its name in Home Assistant.
 
 ## Install
 

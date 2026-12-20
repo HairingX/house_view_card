@@ -31,7 +31,7 @@ import {
   skyStatus,
   type Fabric,
 } from "../model/covers.ts";
-import { controlItems } from "../model/controls.ts";
+import { controlItems, doName } from "../model/controls.ts";
 import type { HouseView } from "./card.ts";
 import { answer, press } from "./press.ts";
 import { HV, SVGNS } from "./glyphs.ts";
@@ -251,7 +251,8 @@ export class Covers {
         this.#house.icons.draw(b, nonEmpty(fv.icon) ?? this.#house.icons.of("favorite"));
         const l = document.createElement("span");
         const scene = str(fv.scene);
-        l.textContent = nonEmpty(fv.name) ?? (scene ? this.sceneName(scene, r) : t("scene"));
+        l.textContent =
+          nonEmpty(fv.name) ?? (scene ? this.sceneName(scene, r) : (doName(fv.do) ?? t("scene")));
         b.appendChild(l);
         b.addEventListener("click", () => {
           answer(this.#house, b);

@@ -1,17 +1,24 @@
 /**
- * The options a house pack may hold, and the keys in a configuration that are none of them.
+ * The options a house pack may hold, the keys in a configuration that are none of them, and the
+ * texts it shows, which may be written in several languages.
  *
  * @packageDocumentation
  */
 
+import { isPhrase, readPhrase, say } from "../core/i18n.ts";
 import { isYaml, type Yaml } from "../core/values.ts";
 
-/** What a value may hold: anything, a map of known keys, a list, or a map of free keys. */
-export type Shape = AnyShape | KeysShape | ListShape | MapShape;
+/** What a value may hold: anything, a text, a map of known keys, a list, or a map of free keys. */
+export type Shape = AnyShape | TextShape | KeysShape | ListShape | MapShape;
 
 /** A value not looked into: a scalar, an entity, a template, or a map the card passes on. */
 export interface AnyShape {
   readonly any: true;
+}
+
+/** A text the card shows: one text, or one text per language by Home Assistant's language codes. */
+export interface TextShape {
+  readonly text: true;
 }
 
 /** A map of known keys; with `by`, which further keys it takes depends on one of its values. */
@@ -46,10 +53,15 @@ export interface ConfigIssue {
   readonly hint?: string;
   /** Whether the hint is the new name of a renamed key. */
   readonly renamed?: boolean;
+  /** Whether the key is known but its value is no text, nor one text per language. */
+  readonly text?: boolean;
 }
 
 /** Anything. */
 export const ANY: AnyShape = { any: true };
+
+/** A text. */
+export const TEXT: TextShape = { text: true };
 
 /** The number of letters added, removed, changed or swapped with the next to make one word the other. */
 export function distance(a: string, b: string): number {
@@ -104,17 +116,25 @@ function keysOf(shape: KeysShape, value: Yaml): KeysShape {
   };
 }
 
-/** Every key in a value that its shape does not have, but those starting with `x-` or `_`. */
+/** What is wrong under a key of a map: a value that is no text where one is shown, or its own keys. */
+function keyIssues(value: unknown, shape: Shape, path: string, key: string): ConfigIssue[] {
+  if ("text" in shape) return isPhrase(value) ? [] : [{ path, key, text: true }];
+  return unknownKeys(value, shape, path ? `${path}.${key}` : key);
+}
+
+/**
+ * Every key in a value that its shape does not have, but those starting with `x-` or `_`, and
+ * every key whose value is no text where one is shown.
+ */
 export function unknownKeys(value: unknown, shape: Shape, path = ""): ConfigIssue[] {
-  if ("any" in shape) return [];
+  if ("any" in shape || "text" in shape) return [];
   if ("list" in shape) {
     if (!Array.isArray(value)) return unknownKeys(value, shape.list, path);
     return value.flatMap((v, i) => unknownKeys(v, shape.list, `${path}[${String(i)}]`));
   }
   if (!isYaml(value)) return [];
-  const at = (k: string): string => (path ? `${path}.${k}` : k);
   if ("map" in shape)
-    return Object.entries(value).flatMap(([k, v]) => unknownKeys(v, shape.map, at(k)));
+    return Object.entries(value).flatMap(([k, v]) => keyIssues(v, shape.map, path, k));
   const { keys, renamed } = keysOf(shape, value);
   const out: ConfigIssue[] = [];
   for (const [k, v] of Object.entries(value)) {
@@ -122,7 +142,7 @@ export function unknownKeys(value: unknown, shape: Shape, path = ""): ConfigIssu
     if (k.startsWith("x-") || k.startsWith("_")) continue;
     const known = keys[k];
     if (known) {
-      out.push(...unknownKeys(v, known, at(k)));
+      out.push(...keyIssues(v, known, path, k));
       continue;
     }
     const now = renamed?.[k];
@@ -141,11 +161,16 @@ export function unknownKeys(value: unknown, shape: Shape, path = ""): ConfigIssu
 export function issueText(i: ConfigIssue): string {
   const where = i.path ? `${i.path}: ` : "";
   if (i.renamed) return `${where}${i.key} is now called ${String(i.hint)}`;
+  if (i.text)
+    return `${where}${i.key} must be a text, or one text per language: { en: Open, da: Åbn }`;
   return `${where}${i.key} is not an option${i.hint ? `; did you mean ${i.hint}?` : ""}`;
 }
 
 /** A JSON Schema, as plain data. */
 export type JsonSchema = Readonly<Record<string, unknown>>;
+
+/** A language code as Home Assistant writes it: `da`, `en`, `pt-BR`. */
+const LANGUAGE_CODE = "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]+)*$";
 
 /** Keys a configuration may add for itself: YAML anchors. */
 const OWN_KEYS = { "^(x-|_)": {} };
@@ -161,6 +186,7 @@ function shared(root: Shape): Map<Shape, string> {
       return;
     }
     seen.add(s);
+    if ("text" in s) return;
     if ("list" in s) walk(s.list);
     else if ("map" in s) walk(s.map);
     else
@@ -176,6 +202,18 @@ function schemaOf(shape: Shape, names: ReadonlyMap<Shape, string>, top = false):
   const name = names.get(shape);
   if (name && !top) return { $ref: `#/definitions/${name}` };
   if ("any" in shape) return {};
+  if ("text" in shape)
+    return {
+      anyOf: [
+        { type: ["string", "number", "null"] },
+        {
+          type: "object",
+          minProperties: 1,
+          propertyNames: { pattern: LANGUAGE_CODE },
+          additionalProperties: { type: ["string", "number"] },
+        },
+      ],
+    };
   if ("list" in shape) {
     const one = schemaOf(shape.list, names);
     return { if: { type: "array" }, then: { items: one }, else: one };
@@ -232,4 +270,35 @@ export function toJsonSchema(shape: Shape): JsonSchema {
     [...names].map(([s, n]) => [n, s === shape ? { $ref: "#" } : schemaOf(s, names, true)]),
   );
   return { ...body, definitions };
+}
+
+/**
+ * A value with every text its shape shows in one language: a text written per language becomes
+ * the one for that language, a map that is no text is left out, and the rest stays as written.
+ *
+ * @param lang - Home Assistant's language code; without one, the language Home Assistant shows.
+ */
+export function speak(value: unknown, shape: Shape, lang?: string): unknown {
+  if ("any" in shape) return value;
+  if ("text" in shape) {
+    if (!isYaml(value)) return value;
+    const phrase = readPhrase(value);
+    return phrase === undefined ? undefined : say(phrase, lang);
+  }
+  if ("list" in shape)
+    return Array.isArray(value)
+      ? value.map((v: unknown) => speak(v, shape.list, lang))
+      : speak(value, shape.list, lang);
+  if (!isYaml(value)) return value;
+  if ("map" in shape)
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, speak(v, shape.map, lang)]),
+    );
+  const { keys, renamed } = keysOf(shape, value);
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => {
+      const known = keys[k] ?? keys[renamed?.[k] ?? ""];
+      return [k, known ? speak(v, known, lang) : v];
+    }),
+  );
 }

@@ -1,7 +1,18 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { allTexts, cardLanguage, language, t, useLanguage } from "../../src/core/i18n.ts";
+import {
+  allTexts,
+  cardLanguage,
+  haLanguage,
+  isLanguageCode,
+  isPhrase,
+  language,
+  readPhrase,
+  say,
+  t,
+  useLanguage,
+} from "../../src/core/i18n.ts";
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -41,6 +52,15 @@ describe("the language", () => {
     expect(language()).toBe("da");
     expect(useLanguage(undefined)).toBe(true);
     expect(language()).toBe("en");
+  });
+
+  it("says a change of Home Assistant's language the card does not speak, for the names written in it", () => {
+    expect(useLanguage({ language: "de" })).toBe(true);
+    expect(haLanguage()).toBe("de");
+    expect(language()).toBe("en");
+    expect(useLanguage({ language: "fr" })).toBe(true);
+    expect(useLanguage({ language: "fr" })).toBe(false);
+    expect(haLanguage()).toBe("fr");
   });
 });
 
@@ -97,5 +117,66 @@ describe("every text", () => {
       .join("\n");
     const unused = texts.map(([key]) => key).filter((key) => !code.includes(`"${key}"`));
     expect(unused).toEqual([]);
+  });
+});
+
+describe("a text written in the YAML", () => {
+  const FLOOR = { en: "Floor draft", da: "Gulvtræk", "pt-BR": "Corrente de ar" };
+
+  it("is the one text written, in every language", () => {
+    expect(say("Floor draft", "da")).toBe("Floor draft");
+  });
+
+  it("is the text for the language exactly, whatever the letters' case", () => {
+    expect(say(FLOOR, "da")).toBe("Gulvtræk");
+    expect(say(FLOOR, "pt-BR")).toBe("Corrente de ar");
+    expect(say(FLOOR, "PT-br")).toBe("Corrente de ar");
+  });
+
+  it("is the text for the language's main part where the language has none of its own", () => {
+    expect(say({ en: "Open", pt: "Abrir" }, "pt-BR")).toBe("Abrir");
+    expect(say({ en: "Open", da: "Åbn" }, "da-DK")).toBe("Åbn");
+  });
+
+  it("is the English text where the language has none, else the first written", () => {
+    expect(say(FLOOR, "de")).toBe("Floor draft");
+    expect(say({ da: "Gulvtræk", sv: "Golvdrag" }, "de")).toBe("Gulvtræk");
+    expect(say({}, "de")).toBe("");
+  });
+
+  it("is in the language Home Assistant shows when none is given", () => {
+    expect(say(FLOOR)).toBe("Floor draft");
+    useLanguage({ language: "da" });
+    expect(say(FLOOR)).toBe("Gulvtræk");
+    useLanguage({ language: "pt-BR" });
+    expect(say(FLOOR)).toBe("Corrente de ar");
+  });
+
+  it("is read as one text, a number as its text, or a text per language code", () => {
+    expect(readPhrase("Open")).toBe("Open");
+    expect(readPhrase(2)).toBe("2");
+    expect(readPhrase({ en: "Room 2", da: 2 })).toEqual({ en: "Room 2", da: "2" });
+    expect(readPhrase(undefined)).toBeUndefined();
+    expect(readPhrase(null)).toBeUndefined();
+    expect(readPhrase(true)).toBeUndefined();
+    expect(readPhrase(["Open"])).toBeUndefined();
+    expect(readPhrase({})).toBeUndefined();
+    expect(readPhrase({ en: "Open", da: ["Åbn"] })).toBeUndefined();
+    expect(readPhrase({ en: "Open", "not a language": "x" })).toBeUndefined();
+  });
+
+  it("may be left out, but is otherwise one text or a text per language", () => {
+    expect(isPhrase(undefined)).toBe(true);
+    expect(isPhrase(null)).toBe(true);
+    expect(isPhrase("Open")).toBe(true);
+    expect(isPhrase({ en: "Open" })).toBe(true);
+    expect(isPhrase({})).toBe(false);
+    expect(isPhrase(false)).toBe(false);
+  });
+
+  it("is keyed by language codes as Home Assistant writes them", () => {
+    for (const code of ["da", "en", "pt-BR", "zh-Hans", "fil"])
+      expect(isLanguageCode(code)).toBe(true);
+    for (const code of ["", "d", "dansk", "en_GB", "pt-"]) expect(isLanguageCode(code)).toBe(false);
   });
 });

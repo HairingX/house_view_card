@@ -18,7 +18,7 @@ import type {
   WindowTab,
 } from "../config/windows.ts";
 import { signalBars, statusOf } from "../model/windows.ts";
-import { readAction } from "../config/actions.ts";
+import { actionName, readAction } from "../config/actions.ts";
 import type { HouseView } from "./card.ts";
 import { answer, press } from "./press.ts";
 import { add, nodes, paint } from "./lit.ts";
@@ -185,11 +185,12 @@ function statusLine(c: Ctx, host: HTMLElement, rules: readonly Yaml[]): Draw {
     s.hidden = !st.text;
     s.className = st.cls;
     set(s.querySelector("span"), st.text);
-    const act = r && readAction(r.tap_action) ? r.button : null;
-    al.hidden = !act;
-    if (r && act) {
+    const action = r ? readAction(r.tap_action) : undefined;
+    const label = r && action ? or(r.button, actionName(action)) : undefined;
+    al.hidden = !label;
+    if (r && label) {
       set(al.querySelector("b"), st.text);
-      set(btn, r.button);
+      set(btn, label);
       al.classList.toggle("pnoff", r.level === "info");
     }
   };

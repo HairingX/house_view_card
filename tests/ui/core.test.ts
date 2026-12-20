@@ -8,6 +8,8 @@ import { ScreenFit } from "../../src/ui/fit.ts";
 import type { EntityItem, LightItem } from "../../src/config/card.ts";
 import { CONFIG, mountRooms } from "../fixtures/rooms.ts";
 import type { RoomChip, StateIcon } from "../../src/ui/types.ts";
+import { controlActions } from "../../src/model/controls.ts";
+import { yaml } from "../../src/core/values.ts";
 
 /** One tab with nothing on it: a configuration needs a tab. */
 const ONE = [{ id: "a", name: "A", items: [] }];
@@ -321,6 +323,54 @@ describe("loading the configuration", () => {
     expect(errorOf(failed)).toContain("/local/gone.json");
   });
 
+  it("shows each text written per language in Home Assistant's language, and switches with it", async () => {
+    const card = await loaded(
+      {
+        tabs: [
+          { id: "a", name: { en: "Curtains", da: "Gardiner", "pt-BR": "Cortinas" }, items: [] },
+        ],
+        windows: { w: { title: { en: "Ventilation", da: "Ventilation" } } },
+        controls: [
+          {
+            name: { en: "Evening", da: "Aften" },
+            type: "buttons",
+            actions: [{ id: "x", name: { en: "Floor draft", da: "Gulvtræk" }, items: [] }],
+          },
+        ],
+        background: { manifest: "/local/m.json" },
+      },
+      { "/local/m.json": MANIFEST },
+    );
+    const said = (): unknown[] => {
+      const c = houseOf(card)._config;
+      return [
+        c.tabs[0]?.name,
+        c.controls[0]?.name,
+        yaml(controlActions(c.controls[0] ?? {})[0]).name,
+      ];
+    };
+    expect(said()).toEqual(["Curtains", "Evening", "Floor draft"]);
+    card.hass = { ...fakeHass(), language: "da" };
+    await settle();
+    expect(said()).toEqual(["Gardiner", "Aften", "Gulvtræk"]);
+    card.hass = { ...fakeHass(), language: "pt-BR" };
+    await settle();
+    expect(said()).toEqual(["Cortinas", "Evening", "Floor draft"]);
+  });
+
+  it("shows the texts in the language Home Assistant gave while the configuration loaded", async () => {
+    serve({ "/local/m.json": MANIFEST });
+    const card = new HouseViewCard();
+    card.setConfig({
+      tabs: [{ id: "a", name: { en: "Curtains", da: "Gardiner" }, items: [] }],
+      background: { manifest: "/local/m.json" },
+    });
+    document.body.append(card);
+    card.hass = { ...fakeHass(), language: "da" };
+    await settle();
+    expect(houseOf(card)._config.tabs[0]?.name).toBe("Gardiner");
+  });
+
   it("asks for the whole width of the dashboard and eight rows", () => {
     const card = new HouseViewCard();
     expect(card.getCardSize()).toBe(8);
@@ -354,6 +404,21 @@ describe("the music page", () => {
     await settle();
     expect(card.musicPage).toBeDefined();
     expect(card.musicPage?._h).toBeUndefined();
+  });
+
+  it("names its stereo in Home Assistant's language, and switches with it", async () => {
+    const card = await loaded(
+      {
+        page: "music",
+        tabs: ONE,
+        music: { stereo: { entity: "media_player.receiver", name: { en: "Stereo", da: "Anlæg" } } },
+      },
+      {},
+    );
+    expect(card.musicPage?.m.stereo?.name).toBe("Stereo");
+    card.hass = { ...fakeHass(), language: "da" };
+    await settle();
+    expect(card.musicPage?.m.stereo?.name).toBe("Anlæg");
   });
 
   it("pauses while off the page and goes on once back, and stops for a new configuration", async () => {

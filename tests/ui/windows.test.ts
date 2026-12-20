@@ -310,6 +310,25 @@ describe("a window's status line", () => {
   });
 });
 
+describe("a window's status button without words of its own", () => {
+  it("is named by what its action does, and not shown where the card does not know", async () => {
+    const turnOn = {
+      action: "perform-action",
+      perform_action: "switch.turn_on",
+      target: { entity_id: "switch.unit" },
+    };
+    const r = [
+      { entity: "binary_sensor.a", text: "Off", tap_action: turnOn },
+      { entity: "binary_sensor.b", text: "B", tap_action: { action: "navigate" } },
+    ];
+    const { q, set } = await open({ w: { status: r } }, { "binary_sensor.a": "on" });
+    expect(q(".pnal").hidden).toBe(false);
+    expect(q(".pnbtn").textContent).toBe("Turn on");
+    set({ "binary_sensor.a": "off", "binary_sensor.b": "on" });
+    expect(q(".pnal").hidden).toBe(true);
+  });
+});
+
 describe("a window's signal", () => {
   it("is hidden without an entity, and opens nothing", async () => {
     const { q, card } = await open({ w: {} });

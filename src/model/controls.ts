@@ -32,6 +32,28 @@ export function controlName(ctl: Yaml): string {
   return ctl.name ? text(ctl.name) : "";
 }
 
+/** The words the card names a `do:` with: open, close, on, off, toggle, stop, a position or a brightness. */
+const DO_NAMES: Readonly<Record<string, TextKey>> = {
+  open: "openAction",
+  close: "closeAction",
+  on: "turnOnAction",
+  off: "turnOffAction",
+  toggle: "toggleAction",
+  stop: "stopAction",
+};
+
+/** The card's own name of what a `do:` does, or undefined for one it does not know. */
+export function doName(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    const key = DO_NAMES[value];
+    return key && t(key);
+  }
+  const o = yaml(value);
+  if (typeof o.position === "number") return t("percentOpen", { p: o.position });
+  if (typeof o.brightness === "number") return t("brightnessAction", { p: o.brightness });
+  return undefined;
+}
+
 /** The control's actions. */
 export function controlActions(ctl: Yaml): Yaml[] {
   return list(ctl.actions).map(yaml);

@@ -27,7 +27,7 @@ const COMPASS = {
   position: "top-right",
   actions: [
     { id: "close", name: "Close", do: "close" },
-    { id: "open", icon: "mdi:sun", color: "#fff", do: "open" },
+    { id: "open", icon: "mdi:sun", color: "#fff", do: "open" }, // named by its do:
     { id: "nothing" },
   ],
   targets: {
@@ -174,7 +174,7 @@ describe("a compass's panel", () => {
     expect(c.covers.markers[2]?.door?.svg.classList.contains("dim")).toBe(true);
     expect(byLabel(p, "nothing").disabled).toBe(true);
     expect(byLabel(p, "Close").disabled).toBe(false);
-    expect(byLabel(p, "open").disabled).toBe(true);
+    expect(byLabel(p, "Open").disabled).toBe(true);
     fab(c, 0).click();
     expect(c.controls.panel).toBeNull();
     expect(p.isConnected).toBe(false);
@@ -192,13 +192,13 @@ describe("a compass's panel", () => {
     expect(south?.classList.contains("sel")).toBe(true);
     expect(q(p, ".mh").classList.contains("sel")).toBe(false);
     expect(q(p, ".tgt").textContent).toBe("South side · 1 curtain");
-    expect(byLabel(p, "open").disabled).toBe(false);
+    expect(byLabel(p, "Open").disabled).toBe(false);
     qb(p, ".mh").click();
     expect(q(p, ".tgt").textContent).toBe("All 2 curtains");
     south?.click();
     vi.useFakeTimers();
     byLabel(p, "nothing").click();
-    byLabel(p, "open").click();
+    byLabel(p, "Open").click();
     expect(calls().at(-1)).toEqual({
       domain: "cover",
       service: "open_cover",

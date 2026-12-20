@@ -11,12 +11,15 @@ import { idleUi, normalize, type CardConfig } from "../config/card.ts";
 import { HOUSE, MANIFEST } from "../config/house-schema.ts";
 import { readManifest, type Manifest } from "../config/manifest.ts";
 import { normMusic } from "../config/music.ts";
-import { issueText, unknownKeys } from "../config/schema.ts";
+import { issueText, speak, unknownKeys } from "../config/schema.ts";
 import type { MusicPageOptions } from "./music/page.ts";
 
 /** A house, read: its configuration and its pack. */
 export interface LoadedHouse {
   readonly kind: "house";
+  /** The configuration as written, every text in each of its languages. */
+  readonly yaml: Yaml;
+  /** The configuration read, its texts in the language Home Assistant showed. */
   readonly config: CardConfig;
   /** The pack's manifest, with the pictures' size. */
   readonly manifest: Manifest & { readonly width: number; readonly height: number };
@@ -29,6 +32,9 @@ export interface LoadedHouse {
 /** The Music page, read. */
 export interface LoadedMusic {
   readonly kind: "music";
+  /** The configuration as written, every text in each of its languages. */
+  readonly yaml: Yaml;
+  /** The page's options, their texts in the language Home Assistant showed. */
   readonly options: MusicPageOptions;
 }
 
@@ -40,6 +46,30 @@ export function firstLine(e: unknown): string {
   const message = e instanceof Error ? e.message : String(e);
   const end = message.indexOf("\n");
   return end < 0 ? message : message.slice(0, end);
+}
+
+/** The configuration with every text in the language Home Assistant shows. */
+function spoken(raw: Yaml): Yaml {
+  return yaml(speak(raw, HOUSE));
+}
+
+/**
+ * The Music page's options from a configuration in one language.
+ *
+ * @throws An error when the configuration has no `music:`.
+ */
+function musicOptions(said: Yaml): MusicPageOptions {
+  const music = normMusic(said.music);
+  if (!music) throw new Error("page: music needs music: in the configuration");
+  return { music, idle: idleUi(yaml(said.ui).idle) };
+}
+
+/** What was loaded, read again in the language Home Assistant shows now. */
+export function inLanguage(loaded: Loaded): Loaded {
+  const said = spoken(loaded.yaml);
+  return loaded.kind === "house"
+    ? { ...loaded, config: normalize(said) }
+    : { ...loaded, options: musicOptions(said) };
 }
 
 /** Reads a configuration file of the house: YAML, or nothing. */
@@ -74,12 +104,9 @@ export async function loadCard(inline: Yaml): Promise<Loaded> {
   };
   const issues = unknownKeys(raw, HOUSE).map(issueText);
   if (issues.length) warn(`options not known\n${issues.join("\n")}`);
-  if (raw.page === "music") {
-    const music = normMusic(raw.music);
-    if (!music) throw new Error("page: music needs music: in the configuration");
-    return { kind: "music", options: { music, idle: idleUi(yaml(raw.ui).idle) } };
-  }
-  const config = normalize(raw);
+  const said = spoken(raw);
+  if (raw.page === "music") return { kind: "music", yaml: raw, options: musicOptions(said) };
+  const config = normalize(said);
   const man = config.background.manifest;
   if (!man) throw new Error("background.manifest is required");
   const base = man.replace(/[^/]*$/, "");
@@ -100,6 +127,7 @@ export async function loadCard(inline: Yaml): Promise<Loaded> {
   }
   return {
     kind: "house",
+    yaml: raw,
     config,
     manifest: { ...read, width, height },
     base,

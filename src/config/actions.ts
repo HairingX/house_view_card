@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 
+import { t, type TextKey } from "../core/i18n.ts";
 import { isYaml, type Yaml } from "../core/values.ts";
 
 /** Home Assistant's actions, as its dashboards take them in `tap_action` and `hold_action`. */
@@ -42,4 +43,26 @@ export function readAction(value: unknown): ActionConfig | undefined {
 /** Whether the card carries the action out itself rather than Home Assistant. */
 export function isCardAction(action: ActionConfig): boolean {
   return CARD.has(action.action);
+}
+
+/** The card's words for the services whose meaning it knows, by the service's own name. */
+const SERVICE_NAMES: Readonly<Record<string, TextKey>> = {
+  turn_on: "turnOnAction",
+  turn_off: "turnOffAction",
+  toggle: "toggleAction",
+  open_cover: "openAction",
+  close_cover: "closeAction",
+  stop_cover: "stopAction",
+  open_valve: "openAction",
+  close_valve: "closeAction",
+  press: "pressAction",
+};
+
+/** The card's own name of what an action does, or undefined when it does not know. */
+export function actionName(action: ActionConfig): string | undefined {
+  if (action.action === "toggle") return t("toggleAction");
+  if (action.action !== "perform-action" || typeof action.perform_action !== "string")
+    return undefined;
+  const key = SERVICE_NAMES[action.perform_action.replace(/^[^.]*\./, "")];
+  return key && t(key);
 }

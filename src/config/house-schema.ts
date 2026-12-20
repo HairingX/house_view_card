@@ -7,12 +7,20 @@
 
 import { itemType } from "./card.ts";
 import { DEFAULT_ICONS } from "./icons.ts";
-import { ANY, type KeysShape, type Shape } from "./schema.ts";
+import { ANY, TEXT, type KeysShape, type Shape } from "./schema.ts";
 
 /** Keys whose values are not looked into. */
 function keys(...names: readonly string[]): Record<string, Shape> {
   return Object.fromEntries(names.map((k) => [k, ANY]));
 }
+
+/** Keys whose values are texts the card shows: one text, or one per language. */
+function texts(...names: readonly string[]): Record<string, Shape> {
+  return Object.fromEntries(names.map((k) => [k, TEXT]));
+}
+
+/** Texts by the value they name. */
+const TEXTS: Shape = { map: TEXT };
 
 const conditionKeys: Record<string, Shape> = keys(
   "condition",
@@ -64,13 +72,13 @@ export const ACTION: KeysShape = {
 };
 
 /** A row of a window: an entity, or an entity with its label. */
-const ROW: KeysShape = { keys: keys("entity", "label") };
+const ROW: KeysShape = { keys: { ...keys("entity"), ...texts("label") } };
 
 /** A row with its icon too. */
-const ICON_ROW: KeysShape = { keys: keys("entity", "label", "icon") };
+const ICON_ROW: KeysShape = { keys: { ...keys("entity", "icon"), ...texts("label") } };
 
 /** A value with its own precision, as the ventilation's speeds and the levels list them. */
-const SPEED: KeysShape = { keys: keys("entity", "label", "precision") };
+const SPEED: KeysShape = { keys: { ...keys("entity", "precision"), ...texts("label") } };
 
 /** How well a device is heard: an entity, or its range and the sensor that says it is lost. */
 const SIGNAL: KeysShape = { keys: keys("entity", "min", "max", "lost") };
@@ -79,12 +87,14 @@ const SIGNAL: KeysShape = { keys: keys("entity", "min", "max", "lost") };
 const SOURCE: KeysShape = { keys: keys("entity", "attribute", "is") };
 
 /** A thermostat's alert: an entity that is on while something is wrong. */
-const ALERT: KeysShape = { keys: keys("entity", "label", "icon", "level") };
+const ALERT: KeysShape = { keys: { ...keys("entity", "icon", "level"), ...texts("label") } };
 
 /** A row that switches, chooses or steps, as its entity's domain suits or `as` says. */
 const CONTROL_ROW: KeysShape = {
   keys: {
-    ...keys("entity", "label", "as", "options", "quiet"),
+    ...keys("entity", "as", "quiet"),
+    ...texts("label"),
+    options: TEXTS,
     disabled_if: CONDITIONS,
   },
 };
@@ -99,10 +109,12 @@ const CONTROL_ITEM: KeysShape = {
 };
 
 /** A line of a history chart. */
-const HISTORY_LINE: KeysShape = { keys: keys("entity", "label", "color", "step", "dash", "unit") };
+const HISTORY_LINE: KeysShape = {
+  keys: { ...keys("entity", "color", "step", "dash", "unit"), ...texts("label") },
+};
 
 /** A choice that means the speed set by hand, and the number it sets. */
-const MANUAL: KeysShape = { keys: keys("option", "entity", "label") };
+const MANUAL: KeysShape = { keys: { ...keys("option", "entity"), ...texts("label") } };
 
 /** A ventilation mode, shown while its entity is on and its conditions hold. */
 const MODE: KeysShape = {
@@ -112,7 +124,6 @@ const MODE: KeysShape = {
       "state",
       "above",
       "below",
-      "label",
       "icon",
       "value",
       "value_icon",
@@ -124,9 +135,9 @@ const MODE: KeysShape = {
       "duration",
       "max",
       "after_limit",
-      "detail",
       "bypass",
     ),
+    ...texts("label", "detail"),
     conditions: CONDITIONS,
   },
 };
@@ -141,20 +152,19 @@ const HVAC: KeysShape = {
       "exhaust",
       "inside",
       "efficiency",
-      "efficiency_label",
       "efficiency_precision",
       "house",
       "direction",
       "default_direction",
       "level",
-      "level_label",
       "temp_colors",
       "icon",
     ),
+    ...texts("efficiency_label", "level_label"),
     speeds: { list: SPEED },
-    fans: { list: { keys: keys("name", "rpm") } },
+    fans: { list: { keys: { ...keys("rpm"), ...texts("name") } } },
     modes: { list: MODE },
-    readings: { list: { keys: keys("entity", "icon", "label", "precision") } },
+    readings: { list: { keys: { ...keys("entity", "icon", "precision"), ...texts("label") } } },
     // a state's way the fans blow, or that and its icon
     directions: { map: { keys: keys("flow", "icon") } },
     level_manual: MANUAL,
@@ -172,15 +182,14 @@ const TIMER: KeysShape = {
       "running",
       "paused",
       "remote",
-      "remote_off_text",
       "finishing",
-      "finishing_label",
       "done_hours",
       "picture",
     ),
+    ...texts("remote_off_text", "finishing_label"),
     commands: { keys: keys("start", "pause", "stop") },
     buttons: { keys: keys("start", "pause", "stop", "resume") },
-    phases: { list: { keys: keys("name", "states") } },
+    phases: { list: { keys: { ...keys("states"), ...texts("name") } } },
   },
 };
 
@@ -198,9 +207,9 @@ const THERMOSTAT: KeysShape = {
       "dew_point",
       "min",
       "max",
-      "state_text",
       "temp_colors",
     ),
+    ...texts("state_text"),
     alerts: { list: ALERT },
     heating: SOURCE,
     limited: SOURCE,
@@ -216,23 +225,21 @@ export const HERO: KeysShape = {
       hvac: HVAC,
       wall: HVAC,
       tank: {
-        keys: keys(
-          "entity",
-          "label",
-          "low",
-          "low_text",
-          "detail",
-          "detail_label",
-          "from",
-          "to",
-          "from_to_label",
-        ),
+        keys: {
+          ...keys("entity", "low", "detail", "from", "to"),
+          ...texts("label", "low_text", "detail_label", "from_to_label"),
+        },
       },
       timer: TIMER,
       presence: { keys: { ...keys("occupancy", "icon"), sensors: { list: ROW } } },
       thermostat: THERMOSTAT,
       rooms: {
-        keys: { ...keys("mode", "off_text"), entities: { list: ROW }, off_if: CONDITIONS },
+        keys: {
+          ...keys("mode"),
+          ...texts("off_text"),
+          entities: { list: ROW },
+          off_if: CONDITIONS,
+        },
       },
       charger: { keys: {} },
       car: { keys: keys("car") },
@@ -248,28 +255,31 @@ export const HERO: KeysShape = {
 
 /** A big button of a buttons block; `protect` needs a hold. */
 const BUTTON: KeysShape = {
-  keys: { ...keys("entity", "label", "icon", "protect"), disabled_if: CONDITIONS },
+  keys: { ...keys("entity", "icon", "protect"), ...texts("label"), disabled_if: CONDITIONS },
   renamed: { hold: "protect" },
 };
 
 /** A tile: an entity's icon, value and label, and a second value under it. */
 const TILE: KeysShape = {
   keys: {
-    ...keys("entity", "icon", "label", "precision", "secondary", "secondary_label"),
+    ...keys("entity", "icon", "precision", "secondary"),
+    ...texts("label", "secondary_label"),
     warn_if: CONDITIONS,
   },
 };
 
 /** A block of a window, by its `type`. */
 export const BLOCK: KeysShape = {
-  keys: { ...keys("type", "title", "icon", "collapse"), visibility: CONDITIONS },
+  keys: { ...keys("type", "icon", "collapse"), ...texts("title"), visibility: CONDITIONS },
   by: {
     key: "type",
     shapes: {
       tiles: { keys: { items: { list: TILE }, entities: { list: TILE } } },
       levels: {
         keys: {
-          ...keys("entity", "label", "names"),
+          ...keys("entity"),
+          ...texts("label"),
+          names: TEXTS,
           speeds: { list: SPEED },
           manual: MANUAL,
           disabled_if: CONDITIONS,
@@ -299,10 +309,10 @@ export const BLOCK: KeysShape = {
         keys: {
           ...keys("hours", "periods"),
           entities: { list: HISTORY_LINE },
-          shade: { keys: keys("entity", "is", "label", "color", "list") },
+          shade: { keys: { ...keys("entity", "is", "color", "list"), ...texts("label") } },
         },
       },
-      device: { keys: keys("entity", "label", "read_only") },
+      device: { keys: { ...keys("entity", "read_only"), ...texts("label") } },
       charger_session: { keys: {} },
       prices: { keys: keys("entity", "unit", "cheapest") },
       charge_mode: { keys: {} },
@@ -323,14 +333,12 @@ const STATUS_RULE: KeysShape = {
       "state_not",
       "above",
       "below",
-      "text",
       "value",
       "level",
       "protect",
-      "button",
       "append",
-      "default",
     ),
+    ...texts("text", "button", "default"),
     conditions: CONDITIONS,
     tap_action: ACTION,
   },
@@ -348,9 +356,10 @@ const PANE: Record<string, Shape> = {
 /** A window put together in the YAML: a status line, a hero and blocks, or tabs of them. */
 export const WINDOW: KeysShape = {
   keys: {
-    ...keys("title", "picture"),
+    ...keys("picture"),
+    ...texts("title"),
     ...PANE,
-    tabs: { list: { keys: { ...keys("title", "key", "car", "badge"), ...PANE } } },
+    tabs: { list: { keys: { ...keys("key", "car", "badge"), ...texts("title"), ...PANE } } },
   },
 };
 
@@ -367,7 +376,6 @@ const ITEM_BASE: Record<string, Shape> = {
     "at",
     "compact_at",
     "room_at",
-    "name",
     "icon",
     "window",
     "show",
@@ -384,11 +392,12 @@ const ITEM_BASE: Record<string, Shape> = {
     "z",
     "hide_unavailable",
   ),
+  ...texts("name"),
   tap_action: ACTION,
   hold_action: ACTION,
   history: ITEM_HISTORY,
   automation: { list: CONTROL_ROW },
-  bins: { list: { keys: keys("entity", "out", "icon", "color", "name") } },
+  bins: { list: { keys: { ...keys("entity", "out", "icon", "color"), ...texts("name") } } },
 };
 
 /** The heating of one climate entity, as its history and its window read it. */
@@ -417,22 +426,15 @@ export const ITEM: KeysShape = {
       climate: item({
         ...keys("co2_high", "co2_very_high", "comfort", "dew_point", "rooms", "picture"),
         signal: { list: SIGNAL },
-        alerts: { list: ALERT },
-        blocks: { list: BLOCK },
+        // a list, or a list for each climate entity
+        alerts: { list: { list: ALERT } },
+        blocks: { list: { list: BLOCK } },
         heating: { list: HEATING },
       }),
       cover: {
         ...item({
-          ...keys(
-            "kind",
-            "cover_room",
-            "protect",
-            "door",
-            "room_door",
-            "door_room",
-            "group",
-            "group_name",
-          ),
+          ...keys("kind", "cover_room", "protect", "door", "room_door", "door_room", "group"),
+          ...texts("group_name"),
           open: { list: CONTROL_ITEM },
           close: { list: CONTROL_ITEM },
         }),
@@ -441,9 +443,15 @@ export const ITEM: KeysShape = {
       cover_room: item({
         ...keys("id", "scenes", "strip"),
         favorites: {
-          list: { keys: { ...keys("scene", "name", "icon", "do"), items: { list: CONTROL_ITEM } } },
+          list: {
+            keys: {
+              ...keys("scene", "icon", "do"),
+              ...texts("name"),
+              items: { list: CONTROL_ITEM },
+            },
+          },
         },
-        groups: { list: { keys: keys("name", "covers") } },
+        groups: { list: { keys: { ...keys("covers"), ...texts("name") } } },
       }),
       camera: item({
         ...keys("full", "show_name"),
@@ -458,7 +466,7 @@ export const ITEM: KeysShape = {
       }),
       motion: item({
         picture: ANY,
-        sensors: { list: { keys: keys("entity", "type", "name") } },
+        sensors: { list: { keys: { ...keys("entity", "type"), ...texts("name") } } },
         blocks: { list: BLOCK },
       }),
       warning_pins: { keys: keys("type") },
@@ -486,8 +494,6 @@ const WARNING_RULE: KeysShape = {
       "below",
       "above",
       "for",
-      "name",
-      "text",
       "icon",
       "critical",
       "info",
@@ -496,6 +502,7 @@ const WARNING_RULE: KeysShape = {
       "at",
       "window",
     ),
+    ...texts("name", "text"),
     tap_action: ACTION,
   },
   renamed: { not_state: "state_not", tap: "tap_action" },
@@ -523,7 +530,8 @@ const TARGET: Shape = {
 /** An action of a control: a button that runs its items, or each side's. */
 const CONTROL_ACTION: KeysShape = {
   keys: {
-    ...keys("id", "name", "icon", "color"),
+    ...keys("id", "icon", "color"),
+    ...texts("name"),
     do: DO,
     items: { list: CONTROL_ITEM },
   },
@@ -531,7 +539,7 @@ const CONTROL_ACTION: KeysShape = {
 
 /** A control in a corner of the card, by its `type`. */
 const CONTROL: KeysShape = {
-  keys: keys("type", "name", "icon", "position", "tab"),
+  keys: { ...keys("type", "icon", "position", "tab"), ...texts("name") },
   by: {
     key: "type",
     shapes: {
@@ -551,19 +559,22 @@ const CONTROL: KeysShape = {
 /** A room opened by a tap on its floor. */
 const ROOM: KeysShape = {
   keys: {
-    ...keys("id", "area", "name", "outline", "crop"),
+    ...keys("id", "area", "outline", "crop"),
+    ...texts("name"),
     items: { list: ITEM },
     media: {
-      keys: keys(
-        "receiver",
-        "tv",
-        "name",
-        "sources",
-        "hide_sources",
-        // free names: the receiver's inputs
-        "now_playing",
-        "source_icons",
-      ),
+      keys: {
+        ...keys(
+          "receiver",
+          "tv",
+          "sources",
+          "hide_sources",
+          // free names: the receiver's inputs
+          "now_playing",
+          "source_icons",
+        ),
+        ...texts("name"),
+      },
     },
   },
 };
@@ -571,16 +582,21 @@ const ROOM: KeysShape = {
 /** A group of the "More about" rows of the charger or a car. */
 const MORE: KeysShape = {
   keys: {
-    title: ANY,
-    rows: { list: { keys: keys("entity", "label", "map", "kind") } },
-    phases: { keys: { cols: ANY, rows: { list: { keys: keys("label", "entities", "kind") } } } },
+    title: TEXT,
+    rows: { list: { keys: { ...keys("entity", "map", "kind"), ...texts("label") } } },
+    phases: {
+      keys: {
+        cols: ANY,
+        rows: { list: { keys: { ...keys("entities", "kind"), ...texts("label") } } },
+      },
+    },
   },
 };
 
 const CHARGER: KeysShape = {
   keys: {
+    ...texts("name"),
     ...keys(
-      "name",
       "status",
       "connected",
       "power",
@@ -611,7 +627,9 @@ const CHARGER: KeysShape = {
     states: { keys: keys("charging", "wait", "done", "idle", "error") },
     modes: { keys: keys("now", "price", "ready", "auto") },
     force_states: { keys: keys("neutral", "off", "on") },
-    costs: { list: { keys: keys("name", "cost", "energy", "price", "last_year") } },
+    costs: {
+      list: { keys: { ...keys("cost", "energy", "price", "last_year"), ...texts("name") } },
+    },
     more: { list: MORE },
   },
 };
@@ -620,8 +638,8 @@ const CAR_SIDES = ["front_left", "front_right", "rear_left", "rear_right"];
 
 const CAR: KeysShape = {
   keys: {
+    ...texts("name"),
     ...keys(
-      "name",
       "battery",
       "range",
       "target",
@@ -664,8 +682,10 @@ const CAR: KeysShape = {
         ...CAR_SIDES.flatMap((s) => [`door_${s}`, `window_${s}`]),
       ),
     },
-    controls: { list: { keys: keys("entity", "kind", "label", "icon", "icon_off", "tab") } },
-    settings: { list: { keys: { ...keys("title", "tab"), rows: { list: ICON_ROW } } } },
+    controls: {
+      list: { keys: { ...keys("entity", "kind", "icon", "icon_off", "tab"), ...texts("label") } },
+    },
+    settings: { list: { keys: { ...keys("tab"), ...texts("title"), rows: { list: ICON_ROW } } } },
     operation: {
       keys: keys("entity", "busy", "done", "failed", "throttle", "while_unavailable", "entities"),
     },
@@ -676,7 +696,8 @@ const CAR: KeysShape = {
 /** The charger, the cars and the prices. */
 const EV: KeysShape = {
   keys: {
-    ...keys("title", "picture", "window"),
+    ...keys("picture", "window"),
+    ...texts("title"),
     charger: CHARGER,
     cars: { list: CAR },
     prices: { keys: keys("entity", "unit") },
@@ -684,7 +705,7 @@ const EV: KeysShape = {
 };
 
 /** A Sonos room of the Music page. */
-const PLAYER: KeysShape = { keys: keys("entity", "name", "icon", "assistant") };
+const PLAYER: KeysShape = { keys: { ...keys("entity", "icon", "assistant"), ...texts("name") } };
 
 /** A speaker of the Music page; `group` lets it join others. */
 const SPEAKER: KeysShape = { keys: { ...PLAYER.keys, group: ANY } };
@@ -709,11 +730,17 @@ const MUSIC: KeysShape = {
     rooms: { list: PLAYER },
     speakers: { list: SPEAKER },
     stereo: {
-      keys: keys("entity", "name", "icon", "music_sources", "spotify_source", "spotify_name", "tv"),
+      keys: {
+        ...keys("entity", "icon", "music_sources", "spotify_source", "spotify_name", "tv"),
+        ...texts("name"),
+      },
     },
     people: {
       list: {
-        keys: keys("person", "sonos_account", "spotify", "spotify_entry", "liked_songs", "name"),
+        keys: {
+          ...keys("person", "sonos_account", "spotify", "spotify_entry", "liked_songs"),
+          ...texts("name"),
+        },
       },
     },
   },
@@ -767,7 +794,9 @@ export const HOUSE: KeysShape = {
     ui: UI,
     warnings: WARNINGS,
     tabs: {
-      list: { keys: { ...keys("id", "name", "icon", "indicators"), items: { list: ITEM } } },
+      list: {
+        keys: { ...keys("id", "icon", "indicators"), ...texts("name"), items: { list: ITEM } },
+      },
     },
     rooms: { list: ROOM },
     controls: { list: CONTROL },

@@ -29,6 +29,7 @@ import {
   sunVector,
   sideName,
   targetText,
+  doName,
   type Box,
 } from "../model/controls.ts";
 import type { HouseView } from "./card.ts";
@@ -307,7 +308,7 @@ export class Controls {
         nonEmpty(a.color) ?? undefined,
       );
       const l = document.createElement("span");
-      l.textContent = text(or(a.name, or(a.id, "")));
+      l.textContent = text(or(a.name, or(doName(a.do), or(a.id, ""))));
       b.appendChild(l);
       b.addEventListener("click", () => {
         const items = controlItems(ctl, side, a);

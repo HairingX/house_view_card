@@ -1,3 +1,4 @@
+import { useLanguage } from "../../src/core/i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HassEntity } from "../../src/core/hass.ts";
 import {
@@ -9,6 +10,7 @@ import {
   controlProblem,
   controlShown,
   controlSteps,
+  doName,
   isCompass,
   itemEntity,
   panelKind,
@@ -402,5 +404,31 @@ describe("slideAway", () => {
 
   it("slides left and up too", () => {
     expect(slideAway(box(600, 0, 400, 800), [box(610, 400, 20, 20)], card)).toEqual([-31, 0]);
+  });
+});
+
+describe("the card's own name of a do:", () => {
+  it("is the card's word for each do: it knows, a position and a brightness", () => {
+    expect(["open", "close", "on", "off", "toggle", "stop"].map(doName)).toEqual([
+      "Open",
+      "Close",
+      "Turn on",
+      "Turn off",
+      "Toggle",
+      "Stop",
+    ]);
+    expect(doName({ position: 40 })).toBe("40 % open");
+    expect(doName({ brightness: 10 })).toBe("Light 10 %");
+  });
+
+  it("is in Home Assistant's language", () => {
+    useLanguage({ language: "da" });
+    expect(["open", "close", "on", "off"].map(doName)).toEqual(["Åbn", "Luk", "Tænd", "Sluk"]);
+  });
+
+  it("is none for a do: it does not know, or none", () => {
+    expect(doName("dance")).toBeUndefined();
+    expect(doName(undefined)).toBeUndefined();
+    expect(doName({ position: "half" })).toBeUndefined();
   });
 });

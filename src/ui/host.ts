@@ -10,10 +10,10 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import type { Hass } from "../core/hass.ts";
 import type { Yaml } from "../core/values.ts";
 import { CARD_TAG } from "../core/log.ts";
-import { useLanguage } from "../core/i18n.ts";
+import { haLanguage, useLanguage } from "../core/i18n.ts";
 import { DEFAULT_ICONS, type IconMap } from "../config/icons.ts";
 import { configForm, STUB_CONFIG, type ConfigForm } from "./editor.ts";
-import { loadCard, type Loaded } from "./load.ts";
+import { inLanguage, loadCard, type Loaded } from "./load.ts";
 import { MusicPage } from "./music/page.ts";
 import { HouseView } from "./card.ts";
 
@@ -86,7 +86,7 @@ export class HouseViewCard extends LitElement {
     this.#hass = hass;
     const shown = this.#shown;
     if (useLanguage(hass) && shown && shown.config === this.#config) {
-      this.#done(shown.config, shown.loaded, undefined);
+      this.#done(shown.config, inLanguage(shown.loaded), undefined);
       return;
     }
     if (this.#house) this.#house.hass = hass;
@@ -127,9 +127,11 @@ export class HouseViewCard extends LitElement {
     if (!config || this.#loading || this.#tried === config) return;
     this.#loading = config;
     this.#tried = config;
+    const lang = haLanguage();
     loadCard(config).then(
       (loaded) => {
-        this.#done(config, loaded, undefined);
+        // Home Assistant may have given its language only while the configuration loaded.
+        this.#done(config, haLanguage() === lang ? loaded : inLanguage(loaded), undefined);
       },
       (e: unknown) => {
         this.#done(config, undefined, e instanceof Error ? e.message : String(e));

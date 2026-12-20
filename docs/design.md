@@ -75,9 +75,16 @@ elements finds them at once. lit escapes every value, so no text is put together
 
 The card's own words are texts in `src/core/i18n.ts`, each in English and Danish; the code asks for a text
 by its key and gets it in the language Home Assistant shows. The card follows Home Assistant's language
-as each state arrives, and draws what it shows anew when the language changes. Names from the YAML,
-Home Assistant's words for entities and states, the console's messages and the notes about the YAML are not
-texts of the card.
+as each state arrives, and draws what it shows anew when the language changes. Home Assistant's words for
+entities and states, the console's messages and the notes about the YAML are not texts of the card.
+
+A text written in the YAML may be one text or one per language. The schema in
+`src/config/house-schema.ts` marks every key that holds such a text, so the check of the options, the
+JSON Schema and the reading of the configuration agree on them. The card keeps the configuration as
+written and reads it again for each language: first every text it shows is put in Home Assistant's
+language, by the schema, then the configuration is read as one written in that language. So no reader
+and no drawing code knows that a text may have languages, and a new key only needs its place in the
+schema.
 
 ## Where the code is
 

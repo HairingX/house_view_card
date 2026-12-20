@@ -1,4 +1,5 @@
 {
   "name": "House View Card",
-  "filename": "house_view_card.js"
+  "filename": "house_view_card.js",
+  "homeassistant": "2026.12.2"
 }

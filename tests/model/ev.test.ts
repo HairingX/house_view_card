@@ -213,6 +213,17 @@ describe("what a car and the charger are doing", () => {
     expect(plugged).toMatchObject({ charging: false, plug: true });
   });
 
+  it("reads the charger's power in the unit its sensor gives, W or kW", () => {
+    const g = { power: "sensor.w", status: "sensor.st" };
+    const kw = states(ent("sensor.w", "7.4", { unit_of_measurement: "kW" }));
+    expect(chargerNow(kw, g)).toMatchObject({ w: 7400, charging: true });
+    const w = states(ent("sensor.w", "7400", { unit_of_measurement: "W" }));
+    expect(chargerNow(w, g).w).toBe(7400);
+    expect(
+      chargerNow(states(ent("sensor.w", "0.02", { unit_of_measurement: "kW" })), g).charging,
+    ).toBe(false);
+  });
+
   it("reads the charger charging by its state or its power, and connected", () => {
     const g = { power: "sensor.w", status: "sensor.st", connected: "binary_sensor.c" };
     expect(chargerNow(states(ent("sensor.st", "charging")), g)).toMatchObject({
@@ -419,13 +430,19 @@ describe("the charger's light", () => {
   it("shows charging with its power, waiting, done and idle", () => {
     expect(chargerLight(n({ charging: true, w: 7400 }), {}, fmt).sub).toBe("7.4 kW");
     expect(chargerLight(n({ charging: true }), {}, fmt).sub).toBe("");
-    expect(chargerLight(n({ k: "wait" }), {}, fmt).text).toBe("Waiting for car");
+    for (const st of ["wait", "Waiting", "waiting_for_car", "Wait for car"])
+      expect(chargerLight(n({ k: "wait", st }), {}, fmt).text).toBe("Waiting for car");
     expect(chargerLight(n({ k: "done" }), {}, fmt)).toMatchObject({
       text: "Done",
       sub: "<sensor.e>",
     });
     expect(chargerLight(n({}), {}, fmt).text).toBe("Idle");
-    expect(chargerLight(n({ k: "", st: "eco_mode" }), {}, fmt).text).toBe("eco mode");
+    expect(chargerLight(n({ k: "", st: "eco_mode" }), {}, fmt).text).toBe("Eco mode");
+  });
+
+  it("says what the charger waits for when that is not the car", () => {
+    const light = chargerLight(n({ k: "wait", st: "waiting_for_cheaper_power" }), {}, fmt);
+    expect(light).toMatchObject({ k: "wait", text: "Waiting for cheaper power" });
   });
 });
 
@@ -477,6 +494,7 @@ describe("values as a person reads them", () => {
       ent("sensor.zero", "0"),
       ent("sensor.n", "450"),
       ent("sensor.k", "1500"),
+      ent("sensor.kilo", "1.5", { unit_of_measurement: "kW" }),
       ent("sensor.h", "50"),
       ent("sensor.h2", "5"),
     ]);
@@ -510,6 +528,7 @@ describe("values as a person reads them", () => {
     expect(valueText("sensor.word", "uptime", x)).toBe("soon");
     expect(valueText("sensor.k", "kw", x)).toBe("1.50 kW");
     expect(valueText("sensor.word", "kw", x)).toBe("soon");
+    expect(valueText("sensor.kilo", "kw", x)).toBe("1.50 kW");
     expect(valueText("sensor.h", "pct", x)).toBe("50 %");
     expect(valueText("sensor.word", "pct", x)).toBe("soon");
   });

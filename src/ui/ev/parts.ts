@@ -11,7 +11,7 @@ import { attr, domainOf } from "../../core/hass.ts";
 import type { HassEntity } from "../../core/hass.ts";
 import type { Yaml } from "../../core/values.ts";
 import { isYaml, list, nonEmpty, num, or, yaml } from "../../core/values.ts";
-import { duration, groups, scalar, shown, type Group } from "../../model/ev.ts";
+import { duration, groups, scalar, shown, words, type Group } from "../../model/ev.ts";
 import type { HouseView } from "../card.ts";
 import { answer } from "../press.ts";
 import { nodes, paint } from "../lit.ts";
@@ -255,7 +255,7 @@ export class ChargerParts {
       const n = this.#ev.chargerNow();
       const st = n.st || t("unavailableState");
       const down = S.down();
-      one(el, ".st").textContent = st.replace(/_/g, " ");
+      one(el, ".st").textContent = words(st);
       const reason = nonEmpty(g.reason);
       one(el, ".why").textContent = down
         ? t("chargerDown")

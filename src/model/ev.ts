@@ -132,6 +132,17 @@ function unit(s: HassEntity | undefined, fallback: string): string {
   return shown(u, fallback).toLowerCase();
 }
 
+/** An entity's power in watts, read as W or kW by its unit. */
+export function wattsOf(states: States, id: unknown): number {
+  const v = numOf(states, id);
+  return unit(stateOf(states, id), "w") === "kw" ? v * 1000 : v;
+}
+
+/** A state's word as a person reads it: `waiting_for_car` is "Waiting for car". */
+export function words(state: string): string {
+  return upper(state.replace(/_/g, " "));
+}
+
 function squash(x: unknown): string {
   return scalar(x)
     .toLowerCase()
@@ -250,7 +261,7 @@ export function carNow(states: States, c: Yaml, now: number): CarNow {
 
 /** What the charger is doing now. */
 export function chargerNow(states: States, g: Yaml): ChargerNow {
-  const w = numOf(states, g.power);
+  const w = wattsOf(states, g.power);
   const st = stateOf(states, g.status)?.state ?? "";
   const k = chargerKind(g, st);
   const charging = k === "charging" || w > 50;
@@ -419,10 +430,14 @@ export function chargerLight(
       text: t("chargerCharging"),
       sub: Number.isFinite(n.w) ? (n.w / 1000).toFixed(1) + " kW" : "",
     };
-  if (k === "wait") return { n, k: "wait", text: t("chargerWaiting"), sub: "" };
+  if (k === "wait") {
+    // Only a plain wait is for the car; any other says what it waits for.
+    const forCar = /^wait(ing)?(for)?(car)?$/.test(st);
+    return { n, k: "wait", text: forCar ? t("chargerWaiting") : words(n.st), sub: "" };
+  }
   if (k === "done")
     return { n, k: "done", text: t("chargerDone"), sub: fmt(nonEmpty(n.g.session_energy)) };
-  return { n, k: "idle", text: k === "idle" ? t("chargerIdle") : n.st.replace(/_/g, " "), sub: "" };
+  return { n, k: "idle", text: k === "idle" ? t("chargerIdle") : words(n.st), sub: "" };
 }
 
 /** Whether a lock is open: a lock entity, or a binary sensor of class lock; null when not known. */
@@ -502,7 +517,7 @@ export function valueText(id: string, kind: unknown, x: ValueContext): string | 
           : t("hours", { h: Math.round(n) })
         : v;
     case "kw":
-      return Number.isFinite(n) ? (n / 1000).toFixed(2) + " kW" : v;
+      return Number.isFinite(n) ? (wattsOf(x.states, id) / 1000).toFixed(2) + " kW" : v;
     case "pct":
       return Number.isFinite(n) ? String(Math.round(n)) + " %" : v;
     default: {
@@ -525,7 +540,7 @@ export function valueText(id: string, kind: unknown, x: ValueContext): string | 
       if (Number.isFinite(n) && u && !x.formats)
         return (Math.round(n * 100) / 100).toLocaleString(lang) + " " + scalar(u);
       const f = x.fmt(id) || v;
-      return /^[a-z][a-z_]*$/.test(f) ? upper(f).replace(/_/g, " ") : f;
+      return /^[a-z][a-z_]*$/.test(f) ? words(f) : f;
     }
   }
 }

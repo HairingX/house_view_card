@@ -59,7 +59,7 @@ describe("the charger's hero", () => {
       },
     );
     run(card.ev.charger.hero(c, el));
-    expect(text(el, ".st")).toBe("charging normal");
+    expect(text(el, ".st")).toBe("Charging normal");
     expect(text(el, ".why")).toBe("Scheduled");
     expect(q(el, ".evhero").className).toBe("evhero on");
     expect(text(el, ".evkw b")).toBe("7.4 kW");
@@ -115,13 +115,13 @@ describe("the charger's hero", () => {
       "sensor.wb_reason": "Scheduled",
     });
     const draw = run(card.ev.charger.hero(c, el));
-    expect(text(el, ".st")).toBe("unavailable");
+    expect(text(el, ".st")).toBe("Unavailable");
     expect(text(el, ".why")).toBe("The charger cannot be reached");
     expect(q(el, ".evovr").className).toBe("evovr off");
     expect(text(el, ".evkw b")).toBe("–");
     m.set({ "sensor.wb_status": "" });
     draw();
-    expect(text(el, ".st")).toBe("unavailable");
+    expect(text(el, ".st")).toBe("Unavailable");
   });
 
   it("leaves out a reason of none, and shows a connected charger as waiting", async () => {

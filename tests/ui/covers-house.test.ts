@@ -47,6 +47,20 @@ describe("curtains on the house", () => {
     expect(calls().at(-1)).toMatchObject({ data: { entity_id: "cover.roller", position: 100 } });
   });
 
+  it("open and close a curtain that takes no position", async () => {
+    const { marker, calls, set } = await house();
+    set({ "cover.roller": ["open", { supported_features: 11 }] });
+    tap(marker(0));
+    expect(calls().at(-1)).toEqual({
+      domain: "cover",
+      service: "close_cover",
+      data: { entity_id: "cover.roller" },
+    });
+    set({ "cover.roller": ["closed", { supported_features: 11 }] });
+    tap(marker(0));
+    expect(calls().at(-1)).toMatchObject({ service: "open_cover" });
+  });
+
   it("run a curtain's own open and close lists", async () => {
     const { marker, calls, set } = await house();
     tap(marker(4));

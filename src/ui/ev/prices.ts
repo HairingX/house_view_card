@@ -163,8 +163,8 @@ export class Prices {
       if (!geo) return;
       const r = wrap.getBoundingClientRect();
       const x = Math.min(Math.max(e.clientX - r.left, 0), r.width);
-      const t = geo.t0 + ((x - geo.G) / (r.width - geo.G)) * (geo.t1 - geo.t0);
-      const p = geo.ser.find((s) => t >= s.t && t < s.t + HOUR);
+      const when = geo.t0 + ((x - geo.G) / (r.width - geo.G)) * (geo.t1 - geo.t0);
+      const p = geo.ser.find((s) => when >= s.t && when < s.t + HOUR);
       if (!p) return;
       const cx = geo.G + ((p.t + 1800e3 - geo.t0) / (geo.t1 - geo.t0)) * (r.width - geo.G);
       const d = new Date(p.t);
@@ -176,7 +176,7 @@ export class Prices {
         v.toLocaleTimeString(lang(), { hour: "2-digit", minute: "2-digit" });
       paint(
         tip,
-        html`<div><b>${p.p.toFixed(2)}</b> ${geo.unit}</div><small>${d.toLocaleDateString(lang(), { weekday: "short" })} ${time(d)}–${time(new Date(p.t + HOUR))}${p.fc ? " · forecast" : ""}</small>`,
+        html`<div><b>${p.p.toFixed(2)}</b> ${geo.unit}</div><small>${d.toLocaleDateString(lang(), { weekday: "short" })} ${time(d)}–${time(new Date(p.t + HOUR))}${p.fc ? ` · ${t("forecast").toLowerCase()}` : ""}</small>`,
       );
       const w = tip.offsetWidth;
       tip.style.left = String(Math.min(Math.max(cx - w / 2, 0), r.width - w)) + "px";

@@ -200,6 +200,40 @@ describe("loading the configuration", () => {
     expect(errorOf(card)).toBe("house-view-card: /local/house.yaml: HTTP 404");
   });
 
+  it("tries a load that failed again until it loads, and not while it is off the page", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      serve({});
+      const card = new HouseViewCard();
+      card.setConfig({ tabs: ONE, background: { manifest: "/local/m.json" } });
+      document.body.append(card);
+      await vi.advanceTimersByTimeAsync(100);
+      const asked = (): number => vi.mocked(globalThis.fetch).mock.calls.length;
+      expect(asked()).toBe(1);
+      expect(errorOf(card)).toContain("/local/m.json");
+      await vi.advanceTimersByTimeAsync(15000);
+      expect(asked()).toBe(2);
+      card.remove();
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(asked()).toBe(2);
+      // back on the page: at once; taken off again before the answer, it waits until it is back
+      document.body.append(card);
+      expect(asked()).toBe(3);
+      card.remove();
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(asked()).toBe(3);
+      serve({ "/local/m.json": MANIFEST });
+      document.body.append(card);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(errorOf(card)).toBeUndefined();
+      expect(builtOf(card)).toBe(true);
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(asked()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("loads a configuration before Home Assistant is there, and only once", async () => {
     serve({ "/local/m.json": MANIFEST });
     const card = new HouseViewCard();

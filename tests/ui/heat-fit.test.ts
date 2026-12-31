@@ -79,7 +79,7 @@ describe("an element kept to the screen's height", () => {
     // Within a pixel: left alone.
     fit.set(569);
     expect(fit.h).toBe(568);
-    fit.destroy();
+    fit.stop();
   });
 
   it("never goes below its least height, nor takes off a long page", () => {
@@ -95,7 +95,7 @@ describe("an element kept to the screen's height", () => {
     fit.fit();
     vi.advanceTimersToNextFrame();
     expect(el.style.height).toBe("300px");
-    fit.destroy();
+    fit.stop();
   });
 
   it("measures from the view's top, not where the view is scrolled to, and fits again as it scrolls", () => {
@@ -125,7 +125,7 @@ describe("an element kept to the screen's height", () => {
     vi.advanceTimersToNextFrame();
     expect(run).toHaveBeenCalledTimes(1);
     const remove = vi.spyOn(view, "removeEventListener");
-    fit.destroy();
+    fit.stop();
     expect(remove).toHaveBeenCalledWith("scroll", fit.req);
     expect(fit.sc).toBeNull();
     // Stopped: no more fits.
@@ -145,7 +145,7 @@ describe("an element kept to the screen's height", () => {
     const fit = new ScreenFit(el, 100);
     fit.fit();
     expect(el.style.height).toBe("700px");
-    fit.destroy();
+    fit.stop();
   });
 
   it("fits without a page to scroll", () => {
@@ -159,7 +159,7 @@ describe("an element kept to the screen's height", () => {
     expect(el.style.height).toBe("700px");
     expect(fit.t).toBe(window);
     fit.stop();
-    fit.destroy();
+    fit.stop();
   });
 
   it("does nothing while it is not on the page", () => {
@@ -167,7 +167,7 @@ describe("an element kept to the screen's height", () => {
     const fit = new ScreenFit(el, 100);
     fit.fit();
     expect(el.style.height).toBe("");
-    fit.destroy();
+    fit.stop();
   });
 });
 
@@ -199,7 +199,7 @@ describe("a finger dragged on an element kept to the screen's height", () => {
     box.scrollTop = 900;
     expect(touch(row, "touchmove", 350)).toBe(false);
     expect(touch(row, "touchmove", 300)).toBe(true);
-    fit.destroy();
+    fit.stop();
   });
 
   it("leaves a sideways drag, two fingers, a field and a drag with no touch alone", () => {
@@ -215,7 +215,7 @@ describe("a finger dragged on an element kept to the screen's height", () => {
     el.appendChild(field);
     touch(field, "touchstart", 300);
     expect(touch(field, "touchmove", 200)).toBe(false);
-    fit.destroy();
+    fit.stop();
   });
 });
 

@@ -381,7 +381,7 @@ describe("the history block", () => {
   it("reads the moment under a finger or the mouse", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     vi.setSystemTime(NOW);
-    const p = chart({ entities: ["sensor.t"] }, { "sensor.t": "21" });
+    const p = chart({ entities: ["sensor.t", "sensor.gone"] }, { "sensor.t": "21" });
     await vi.runAllTimersAsync();
     const w = await p;
     const hw = w.q(".hw");
@@ -400,6 +400,8 @@ describe("the history block", () => {
     expect(cur.hidden).toBe(false);
     expect(cur.style.left).toBe("275px");
     expect(tip.textContent).toMatch(/\d/);
+    // no value before the line's first
+    expect(tip.querySelector("div")).toBeNull();
     ev("pointermove", 0);
     expect(cur.style.left).toBe("275px");
     ev("pointermove", 0, "touch", 1);
@@ -408,6 +410,7 @@ describe("the history block", () => {
     expect(tip.hidden).toBe(false);
     ev("pointerdown", 1000);
     expect(cur.style.left).toBe("520px");
+    expect(tip.querySelector("div")?.textContent).toMatch(/^2[01](\.0)? /);
     vi.advanceTimersByTime(2000);
     expect(tip.hidden).toBe(false);
     ev("pointerup", 0);

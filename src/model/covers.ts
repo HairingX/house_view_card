@@ -35,17 +35,42 @@ function stateOf(states: States | undefined, id: string | undefined): HassEntity
   return id === undefined ? undefined : states?.[id];
 }
 
-/** A cover's position in percent open, 0 when it reports none. */
+/** Home Assistant's bit in `supported_features` for a cover that can be sent to a position. */
+const SET_POSITION = 4;
+
+/** A cover's position in percent open; one that reports none is all open or shut, as its state says. */
 export function position(states: States | undefined, id: string | undefined): number {
-  const v = attrNum(stateOf(states, id), "current_position");
-  return Number.isFinite(v) ? v : 0;
+  const s = stateOf(states, id);
+  const v = attrNum(s, "current_position");
+  if (Number.isFinite(v)) return v;
+  return s?.state === "open" || s?.state === "closing" ? 100 : 0;
 }
 
-/** Where a cover is going: its target position, or where it is when it reports no target. */
+/** Whether a cover only opens and closes: Home Assistant says it takes no position. */
+export function onlyOpens(states: States | undefined, id: string | undefined): boolean {
+  const f = attrNum(stateOf(states, id), "supported_features");
+  return Number.isFinite(f) && (f & SET_POSITION) === 0;
+}
+
+/** Whether Home Assistant cannot reach a cover, or does not have it. */
+export function unreachable(s: HassEntity | undefined): boolean {
+  return !s || s.state === "unavailable";
+}
+
+/**
+ * Where a cover is going: its target position, or where it is when it reports no target. One that
+ * reports no position at all goes all the way its state says.
+ */
 function target(states: States | undefined, id: string | undefined): number {
   const v = attr(stateOf(states, id), "target_position");
   const n = v === "" || v === null || v === undefined ? NaN : Number(v);
-  return Number.isFinite(n) ? n : position(states, id);
+  if (Number.isFinite(n)) return n;
+  const s = stateOf(states, id);
+  if (!Number.isFinite(attrNum(s, "current_position"))) {
+    if (s?.state === "opening") return 100;
+    if (s?.state === "closing") return 0;
+  }
+  return position(states, id);
 }
 
 /** Where the fabric is now. */
@@ -242,7 +267,8 @@ export function curtainName(states: States, stateId: string | undefined, fallbac
 
 /** What a roof window's, a roof shade's or a garage door's tile says about it. */
 export function skyStatus(s: HassEntity | undefined): string {
-  if (!s) return t("unavailable");
+  if (!s || s.state === "unavailable") return t("unavailable");
+  if (s.state === "unknown") return cap(t("unknown"));
   const p = attrNum(s, "current_position");
   if (s.state === "opening") return t("opening");
   if (s.state === "closing") return t("closing");

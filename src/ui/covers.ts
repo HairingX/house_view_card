@@ -23,12 +23,14 @@ import {
   favorites,
   lastScene,
   moving,
+  onlyOpens,
   pointsAttr,
   roomCurtains,
   roomScenes,
   roomState,
   sceneName,
   skyStatus,
+  unreachable,
   type Fabric,
 } from "../model/covers.ts";
 import { controlItems, doName } from "../model/controls.ts";
@@ -326,7 +328,7 @@ export class Covers {
     else this.winControls(body, [c]);
     const chip = r ? this.chips.find((x) => x === r) : undefined;
     if (chip) {
-      const b = button(`${chip.name}: scenes and all curtains ›`, "room");
+      const b = button(`${t("allCurtainsOf", { name: chip.name })} ›`, "room");
       b.addEventListener("click", () => {
         this.sceneSheet(chip);
       });
@@ -380,6 +382,7 @@ export class Covers {
         open.classList.add("holding");
         tm = setTimeout(() => {
           end();
+          if (open.disabled) return;
           answer(this.#house, open);
           this.#house._svc("cover", "open_cover", { entity_id: c.entity });
         }, OPEN_HOLD_MS);
@@ -395,6 +398,7 @@ export class Covers {
         const s = this.#house._hass?.states[c.entity ?? ""];
         const isMoving = moving(s);
         stop.hidden = !isMoving;
+        close.disabled = open.disabled = unreachable(s);
         st.textContent = skyStatus(s);
         const since = isMoving ? "" : this.#house.markers.since(s);
         if (sn.textContent !== since) sn.textContent = since;
@@ -429,10 +433,15 @@ export class Covers {
     const delay = this.#house._config.background.tdbu_delay * 1000;
     for (const m of fabricMoves(c, a, b, this.#house._hass?.states)) {
       const send = (): void => {
-        this.#house._svc("cover", "set_cover_position", {
-          entity_id: m.entity,
-          position: m.position,
-        });
+        if (onlyOpens(this.#house._hass?.states, m.entity))
+          this.#house._svc("cover", m.position >= 50 ? "open_cover" : "close_cover", {
+            entity_id: m.entity,
+          });
+        else
+          this.#house._svc("cover", "set_cover_position", {
+            entity_id: m.entity,
+            position: m.position,
+          });
       };
       if (m.when === "now") send();
       else setTimeout(send, m.when === "later" ? delay : 0);
@@ -601,9 +610,11 @@ export class Covers {
         w.append(pane, label, row);
         dest(c).appendChild(w);
         return () => {
-          const op = states()?.states[c.entity ?? ""]?.state === "open";
+          const s = states()?.states[c.entity ?? ""];
+          const op = s?.state === "open";
+          for (const b of row.querySelectorAll("button")) b.disabled = unreachable(s);
           pane.classList.toggle("open", op);
-          const since = this.#house.markers.since(c.entity);
+          const since = unreachable(s) ? t("unavailable") : this.#house.markers.since(c.entity);
           if (wsn.textContent !== since) wsn.textContent = since;
         };
       }
@@ -678,7 +689,9 @@ export class Covers {
           }
           const now = this.fabricNow(c);
           const away = Math.abs(now[0] - cur[0]) > 0.03 || Math.abs(now[1] - cur[1]) > 0.03;
-          const sn = this.#house.markers.sinceOf(ids);
+          const gone = now0.every(unreachable);
+          for (const b of row.querySelectorAll("button")) b.disabled = gone;
+          const sn = gone ? t("unavailable") : this.#house.markers.sinceOf(ids);
           if (fsn.textContent !== sn) fsn.textContent = sn;
           nowF = now;
           draw();
@@ -693,6 +706,7 @@ export class Covers {
       let lp: ReturnType<typeof setTimeout> | null = null;
       let lpY = 0;
       fr.addEventListener("pointerdown", (e) => {
+        if (ids.every((id) => unreachable(states()?.states[id]))) return;
         // a long press without moving picks this curtain and starts selecting
         if (fabrics > 1) {
           lpY = e.clientY;

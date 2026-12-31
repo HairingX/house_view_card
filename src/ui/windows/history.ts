@@ -135,7 +135,10 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
   const hide = (): void => {
     cur.hidden = tip.hidden = true;
   };
-  // drag (or hover): the moment under the finger
+  // the last value a line had by a moment, or none
+  const valueAt = (id: unknown, t: number): number =>
+    parseFloat(String((data.get(text(id)) ?? []).filter((p) => p.t <= t).at(-1)?.v));
+  // drag (or hover): the moment under the finger, and every line's value then
   const at = (e: PointerEvent): void => {
     const g = geo[0];
     if (!g) return;
@@ -145,7 +148,14 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
     // over days: the date too
     paint(
       tip,
-      html`<small>${H > 24 ? new Date(t).toLocaleString(c.L(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: c.hour12() }) : `${new Date(t).toLocaleDateString(c.L(), { weekday: "short" })} ${hm(t)}`}</small>`,
+      html`<small>${H > 24 ? new Date(t).toLocaleString(c.L(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: c.hour12() }) : `${new Date(t).toLocaleDateString(c.L(), { weekday: "short" })} ${hm(t)}`}</small>${ln.map(
+        (x) => {
+          const v = valueAt(x.entity, t);
+          return finite(v)
+            ? html`<div><b style="color:${x.color}">${nf(v, 1)}</b> ${unit(x)} · ${c.label(x)}</div>`
+            : nothing;
+        },
+      )}`,
     );
     cur.hidden = tip.hidden = false;
     cur.style.left = `${String(x)}px`;

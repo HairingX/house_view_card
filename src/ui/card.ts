@@ -222,12 +222,27 @@ export class HouseView extends ReactiveElement {
       });
     this._page = location.pathname;
     if (this.rooms.list) this.address.follow(true);
+    if (this.#built) {
+      this.#release();
+      // A warning's time may have come meanwhile: its timer was stopped.
+      this.warnings.redraw();
+    }
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._sf?.stop();
     this.warnings.stop();
+    // A finger still down, as on a hold that opens another view, lifts where the house cannot see.
+    this.#down = false;
+  }
+
+  /** Draws the updates that waited for a finger to lift. */
+  #release(): void {
+    this.#down = false;
+    const o = this.#held;
+    this.#held = null;
+    if (o && this._hass) this.#update(o === true ? null : o, this._hass);
   }
 
   /**
@@ -704,10 +719,7 @@ export class HouseView extends ReactiveElement {
     );
     const lift = (this.#lift ??= () => {
       setTimeout(() => {
-        this.#down = false;
-        const o = this.#held;
-        this.#held = null;
-        if (o && this._hass) this.#update(o === true ? null : o, this._hass);
+        this.#release();
       }, 60);
     });
     // Also when it lifts off the card.

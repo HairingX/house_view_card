@@ -20,6 +20,9 @@ import { HouseView } from "./card.ts";
 /** The tag of the house the card shows. */
 export const HOUSE_TAG = "hv-house";
 
+/** How long a load that failed waits before the next try. */
+const RETRY_MS = 15000;
+
 /** Whether two configurations say the same. */
 function same(a: Yaml | undefined, b: Yaml): boolean {
   return a !== undefined && JSON.stringify(a) === JSON.stringify(b);
@@ -48,6 +51,8 @@ export class HouseViewCard extends LitElement {
   /** What the card shows, as loaded, to show anew in another language. */
   #shown: { readonly config: Yaml; readonly loaded: Loaded } | undefined;
   #error: string | undefined;
+  /** The next try, while a load that failed waits for it. */
+  #retry: ReturnType<typeof setTimeout> | undefined;
 
   /** The icons the card picks by itself, by name. */
   static get icons(): IconMap {
@@ -114,17 +119,26 @@ export class HouseViewCard extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#music?.page.resume();
+    if (this.#error !== undefined) this.#again();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#music?.page.pause();
+    clearTimeout(this.#retry);
+  }
+
+  /** Tries a configuration that failed to load once more. */
+  #again(): void {
+    this.#tried = undefined;
+    this.#load();
   }
 
   /** Loads the configuration given last, unless it is loading, loaded or was tried already. */
   #load(): void {
     const config = this.#config;
     if (!config || this.#loading || this.#tried === config) return;
+    clearTimeout(this.#retry);
     this.#loading = config;
     this.#tried = config;
     const lang = haLanguage();
@@ -146,11 +160,17 @@ export class HouseViewCard extends LitElement {
       this.#load();
       return;
     }
-    this.#music?.page.pause();
+    this.#music?.page.destroy();
     this.#music = undefined;
     this.#house = undefined;
     this.#shown = loaded && { config, loaded };
     this.#error = error;
+    // Home Assistant may be restarting, or the network gone for a moment: it is tried again until
+    // it loads, so a tablet on a wall needs nobody to load the page again.
+    if (error !== undefined && this.isConnected)
+      this.#retry = setTimeout(() => {
+        this.#again();
+      }, RETRY_MS);
     if (loaded?.kind === "music") {
       const el = document.createElement("div");
       el.className = "music-page";

@@ -422,18 +422,20 @@ export class HeatHistory {
             const v = this._val(x);
             const s = sc(v);
             const sub = [
-              x.share != null ? `${pct(x.share)} of the time` : null,
+              x.share != null ? `${pct(x.share)} ${t("ofTheTime").toLowerCase()}` : null,
               this.metric !== "limited" && x.limited != null
-                ? `floor-limited ${hrs(x.limited)}`
+                ? `${t("heatLimited").toLowerCase()} ${hrs(x.limited)}`
                 : null,
-              this.metric !== "heat" && x.hours != null ? `heating ${hrs(x.hours)}` : null,
+              this.metric !== "heat" && x.hours != null
+                ? `${t("heating").toLowerCase()} ${hrs(x.hours)}`
+                : null,
               x.airAvg != null
-                ? `air ${deg(x.airAvg)}${x.tgtAvg != null ? ` / ${deg(x.tgtAvg)}` : ""}`
+                ? `${t("air").toLowerCase()} ${deg(x.airAvg)}${x.tgtAvg != null ? ` / ${deg(x.tgtAvg)}` : ""}`
                 : null,
               this.metric !== "floor" && x.flAvg != null
-                ? `floor ${deg(x.flAvg)}${x.flMax != null ? ` (max ${deg(x.flMax)})` : ""}`
+                ? `${t("floor").toLowerCase()} ${deg(x.flAvg)}${x.flMax != null ? ` (${t("max")} ${deg(x.flMax)})` : ""}`
                 : this.metric === "floor" && x.flMax != null
-                  ? `floor max ${deg(x.flMax)}`
+                  ? `${t("floor").toLowerCase()} ${t("max")} ${deg(x.flMax)}`
                   : null,
             ]
               .filter(Boolean)

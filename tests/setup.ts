@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 
-import { beforeEach } from "vitest";
+import { afterAll, beforeEach } from "vitest";
 import { useLanguage } from "../src/core/i18n.ts";
 
 beforeEach(() => {
@@ -14,4 +14,10 @@ beforeEach(() => {
 
 beforeEach(() => {
   useLanguage(undefined);
+});
+
+// A card still on the page when its file ends fits its height once more a moment later, when the
+// page is gone: every card is taken off first.
+afterAll(() => {
+  document.body.replaceChildren();
 });

@@ -16,7 +16,7 @@ never finds an entity by its name, its integration or its device.
 2. Download **House View Card** in HACS. HACS adds the card's resource.
 3. Put your house pack (`manifest.json` and its pictures) and your configuration (`house.yaml`) in a folder under
    `/config/www/`, such as `/config/www/house3d/`.
-4. Add the card to a view (a *Panel* view gives it the whole screen):
+4. Add the card to a view (a _Panel_ view gives it the whole screen):
 
    ```yaml
    type: custom:house-view-card
@@ -27,15 +27,18 @@ never finds an entity by its name, its integration or its device.
 
 - [Configuration](docs/configuration.md): every option, with examples - the house pack, tabs and their markers, windows,
   warnings, rooms, the charging window, the music page.
+- [The house pack](docs/house-pack.md): the picture of the house, its `manifest.json` and its format; with a JSON Schema for
+  the manifest and one for the configuration.
 - [Links](docs/links.md): the address of every window, how to work it out from an entity id, and how to open one from a
   notification or another dashboard.
 
 ## A house pack
 
-The picture of the house and its light layers are the *house pack*: a `manifest.json` with the day and night pictures, one
+The picture of the house and its light layers are the _house pack_: a `manifest.json` with the day and night pictures, one
 picture per light, and how the picture maps to the floor plan. It is made once per house - rendered in Blender, or a flat floor
-plan - and kept with your configuration, not in this repository.
+plan - and kept with your configuration, not in this repository. [`docs/examples/flat/`](docs/examples/flat/) is a made-up
+flat to start from: a floor plan, its manifest and its `house.yaml`.
 
 ## License
 
-MIT. Bundles [js-yaml](https://github.com/nodeca/js-yaml) (MIT).
+MIT. Bundles [lit](https://lit.dev) (BSD-3-Clause) and [js-yaml](https://github.com/nodeca/js-yaml) (MIT).

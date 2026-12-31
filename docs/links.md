@@ -7,15 +7,16 @@ every address and how to work it out from an entity id.
 ## The address
 
 ```
-<the dashboard's path>#sheet=<key>
-<the dashboard's path>#room=<room id>&sheet=<key>
-<the dashboard's path>#room=<room id>
+<the dashboard's path>#hv-window=<key>
+<the dashboard's path>#hv-room=<room id>&hv-window=<key>
+<the dashboard's path>#hv-room=<room id>
 ```
 
 - **The dashboard's path** is the path of the view the card is on, as the browser shows it: `/dashboard-house/0`,
   `/lovelace/overview`. Take it from the address bar; the card cannot tell you.
-- **`sheet=<key>`** opens a window (below).
-- **`room=<room id>`** opens a room first (an `id` under `rooms:`); with a `sheet=` as well, the window opens in the room.
+- **`hv-window=<key>`** opens a window (below).
+- **`hv-room=<room id>`** opens a room first (an `id` under `rooms:`); with a `hv-window=` as well, the window opens in the room.
+- **The `hv-` keys are the card's own part of the address.** Anything else after `#` is left as it is.
 
 A link opens its window both when it loads the dashboard and when the dashboard is already open: Home Assistant's own
 navigation - a notification's tap, a `navigate` action - changes the address and the card follows it. A link with only the
@@ -26,35 +27,35 @@ as it is.
 
 ## The keys
 
-| Key | Opens | The id in it |
-|---|---|---|
-| `history:<entity>` | The history of a marker that has `history:` (its chart, and for a `tap: turn-on` marker the times it was off - read only). An entity without such a marker: its device's values, as `device:` | The marker's `entity` |
-| `device:<entity>` | Every value of the entity's device: states, numbers, switches, buttons; a tap on a value opens HA's own details of it | Any entity HA has |
-| `window:<name>` | A window of `windows:` | Its name under `windows:` |
-| `window:<name>:<tab>` | The same window, on one of its tabs | The tab's `key:` (default: its place, from 0) |
-| `climate:<entity>` | A climate marker's window | The marker's first `climate`, or its first `temperature` when it has no climate |
-| `climate:<entity>:<tab>` | The same, on one of its tabs (a marker with more than one climate) | As above |
-| `motion:<entity>` | A motion marker's window | Any of the marker's entities: its `occupancy` or one of its `sensors` |
-| `ev:<n>` | The charging window, on a car (`ev:0` the first under `ev.cars`) | The car's place in the list |
-| `ev:charger` | The charging window, on the charger | - |
-| `scenes:<id>` | A curtain room's scenes and every curtain in it | The `id` of a `cover_room` item |
-| `lights:<room id>` | A room's lights | An `id` under `rooms:` |
-| `warnings` | The list of warnings (when there are any) | - |
+| Key                      | Opens                                                                                                                                                                                                                 | The id in it                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `history:<entity>`       | The history of a marker that has `history:` (its chart, and for a marker with `tap_action: { action: turn-on }` the times it was off - read only). An entity without such a marker: its device's values, as `device:` | The marker's `entity`                                                           |
+| `device:<entity>`        | Every value of the entity's device: states, numbers, switches, buttons; a tap on a value opens HA's own details of it                                                                                                 | Any entity HA has                                                               |
+| `window:<name>`          | A window of `windows:`                                                                                                                                                                                                | Its name under `windows:`                                                       |
+| `window:<name>:<tab>`    | The same window, on one of its tabs                                                                                                                                                                                   | The tab's `key:` (default: its place, from 0)                                   |
+| `climate:<entity>`       | A climate marker's window                                                                                                                                                                                             | The marker's first `climate`, or its first `temperature` when it has no climate |
+| `climate:<entity>:<tab>` | The same, on one of its tabs (a marker with more than one climate)                                                                                                                                                    | As above                                                                        |
+| `motion:<entity>`        | A motion marker's window                                                                                                                                                                                              | Any of the marker's entities: its `occupancy` or one of its `sensors`           |
+| `ev:<n>`                 | The charging window, on a car (`ev:0` the first under `ev.cars`)                                                                                                                                                      | The car's place in the list                                                     |
+| `ev:charger`             | The charging window, on the charger                                                                                                                                                                                   | -                                                                               |
+| `scenes:<id>`            | A curtain room's scenes and every curtain in it                                                                                                                                                                       | The `id` of a `cover_room` item                                                 |
+| `lights:<room id>`       | A room's lights                                                                                                                                                                                                       | An `id` under `rooms:`                                                          |
+| `warnings`               | The list of warnings (when there are any)                                                                                                                                                                             | -                                                                               |
 
 ## Working it out from an entity id
 
 The card does not guess entities, so neither should a link: the key is built from what the YAML says.
 
-- A marker whose `entity` is `switch.freezer_plug` and has `history:` → `#sheet=history:switch.freezer_plug`.
-- Any entity of a device → `#sheet=device:<that entity>` shows every value of its device.
-- A climate marker `{ climate: [climate.bedroom], temperature: [sensor.bedroom_temperature] }` → `#sheet=climate:climate.bedroom`.
-- A motion marker `{ occupancy: binary_sensor.hall_occupancy, sensors: [...] }` → `#sheet=motion:binary_sensor.hall_occupancy`.
-- In a room: `#room=garage&sheet=history:switch.freezer_plug`.
+- A marker whose `entity` is `switch.freezer_plug` and has `history:` → `#hv-window=history:switch.freezer_plug`.
+- Any entity of a device → `#hv-window=device:<that entity>` shows every value of its device.
+- A climate marker `{ climate: [climate.bedroom], temperature: [sensor.bedroom_temperature] }` → `#hv-window=climate:climate.bedroom`.
+- A motion marker `{ occupancy: binary_sensor.hall_occupancy, sensors: [...] }` → `#hv-window=motion:binary_sensor.hall_occupancy`.
+- In a room: `#hv-room=garage&hv-window=history:switch.freezer_plug`.
 
 In a template, from the entity that set off an automation:
 
 ```yaml
-url: "/dashboard-house/0#sheet=history:{{ trigger.entity_id }}"
+url: "/dashboard-house/0#hv-window=history:{{ trigger.entity_id }}"
 ```
 
 ## In a notification
@@ -68,8 +69,8 @@ data:
   title: "Freezer: no power"
   message: "The freezer's plug is off"
   data:
-    url: "/dashboard-house/0#sheet=history:switch.freezer_plug"           # iOS
-    clickAction: "/dashboard-house/0#sheet=history:switch.freezer_plug"   # Android
+    url: "/dashboard-house/0#hv-window=history:switch.freezer_plug"           # iOS
+    clickAction: "/dashboard-house/0#hv-window=history:switch.freezer_plug"   # Android
 ```
 
 An action button in the notification takes the address as its `uri`:
@@ -78,7 +79,7 @@ An action button in the notification takes the address as its `uri`:
     actions:
       - action: URI
         title: Show history
-        uri: "/dashboard-house/0#sheet=history:switch.freezer_plug"
+        uri: "/dashboard-house/0#hv-window=history:switch.freezer_plug"
 ```
 
 Whether every version of the Companion app passes the part after `#` on is not something this card controls: try a
@@ -91,5 +92,5 @@ Any card with a `navigate` action:
 ```yaml
 tap_action:
   action: navigate
-  navigation_path: "/dashboard-house/0#room=garage&sheet=window:charging"
+  navigation_path: "/dashboard-house/0#hv-room=garage&hv-window=window:charging"
 ```

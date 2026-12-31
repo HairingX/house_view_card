@@ -1,0 +1,47 @@
+# A made-up flat: four rooms on a floor plan, with no render. Copy the folder to
+# /config/www/house3d/ and put in your own entity ids and positions.
+background:
+  manifest: /local/house3d/manifest.json
+
+ui:
+  tabs: { position: top-left, display: icon_text }
+  warnings: { position: top-right }
+
+warnings:
+  rules:
+    - { entity: binary_sensor.front_door, name: Front door open, at: [0.25, 0.86] }
+    - {
+        entity: sensor.freezer_temperature,
+        above: -12,
+        name: Freezer warm,
+        critical: true,
+        at: [0.82, 0.3],
+      }
+
+tabs:
+  - id: home
+    name: Home
+    icon: mdi:home
+    indicators: true
+    items:
+      - { type: climate, entity: climate.living_room, at: [0.33, 0.4] }
+      - { type: climate, entity: climate.bedroom, at: [0.65, 0.78] }
+      - { type: motion, at: [0.25, 0.72], sensors: [{ entity: binary_sensor.hall_motion }] }
+      - { type: warning_pins }
+
+  - id: lights
+    name: Lights
+    icon: mdi:lightbulb-group
+    items:
+      - { entity: light.living_room, at: [0.33, 0.35] }
+      - { entity: light.kitchen, at: [0.72, 0.35] }
+      - { entity: light.hall, at: [0.25, 0.75], compact_at: [0.2, 0.8] }
+      - { entity: light.bedroom, at: [0.65, 0.72], tap_action: { action: more-info } }
+      - { entity: switch.coffee_machine, at: [0.82, 0.45], icon: mdi:coffee-maker }
+
+  - id: covers
+    name: Blinds
+    icon: mdi:blinds
+    items:
+      - { entity: cover.living_room_blind, at: [0.2, 0.16] }
+      - { entity: cover.bedroom_blind, at: [0.8, 0.84] }

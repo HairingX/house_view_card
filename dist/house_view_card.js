@@ -16,7 +16,7 @@
 //   music:        the Music page (its own HA sub-view: page: music on the card) and the Music link beside the tab bar - music.js
 //   controls:     type: history - the heating history (heat map, rooms, a room's course) - heat.js
 //   windows:      { <name>: { title, hero, status, blocks } } - windows put together in the YAML, opened by tap: window - windows.js
-const CARD_VERSION = '3.0.80';
+const CARD_VERSION = '3.0.82';
 // what a motion sensor's sensors can be: the name each is shown by when it has none of its own, and whether it sees movement (it
 // makes the marker pulse) or only that someone is there
 const MOTION_TYPES = { pir: { label: 'PIR', moves: true }, mmwave: { label: 'mmWave', moves: false }, motion: { label: 'Motion', moves: true }, presence: { label: 'Presence', moves: false } };
@@ -238,6 +238,14 @@ class HouseViewCard extends HTMLElement {
     return this._sceneIds.some((id) => a.states[id] !== b.states[id]);
   }
   _img(name) { return `${this._base}${name}?v=${this._m.version || 1}`; }
+  // a light layer in the manifest: its file, or { src, box } - the picture cut to the part its light reaches, box [x0, y0, x1, y1]
+  // in the pixels of the whole picture (size [width, height]) - placed where it was cut from; returns its file
+  _layerAt(img, image, size) {
+    if (typeof image === 'string') return image;
+    const [x0, y0, x1, y1] = image.box, [w, h] = size;
+    Object.assign(img.style, { left: x0 / w * 100 + '%', top: y0 / h * 100 + '%', width: (x1 - x0) / w * 100 + '%', height: (y1 - y0) / h * 100 + '%' });
+    return image.src;
+  }
   // screen angle (radians, 0 = right, clockwise) of a world direction [east, north]: 3D projection from Blender, or north: <degrees> for a flat plan
   _screenAngle(v) {
     const m = this._m;
@@ -933,7 +941,7 @@ class HouseViewCard extends HTMLElement {
     const items = cfg.tabs.flatMap((t) => t.items);
     this._glows = m.lights.map((l, i) => {
       const parts = [].concat(l.image).map((image, j) => {
-        const img = document.createElement('img'); img.className = 'layer'; img.src = this._img(image); img.alt = ''; img.decoding = 'async';
+        const img = document.createElement('img'); img.className = 'layer'; img.src = this._img(this._layerAt(img, image, [m.width, m.height])); img.alt = ''; img.decoding = 'async';
         if (l.neutral) defs.insertAdjacentHTML('beforeend', `<filter id="t${i}_${j}" color-interpolation-filters="sRGB"><feColorMatrix id="cm${i}_${j}" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>`);
         world.appendChild(img);
         return { img, fid: l.neutral ? `t${i}_${j}` : null, cm: l.neutral ? root.getElementById(`cm${i}_${j}`) : null };
@@ -1335,11 +1343,13 @@ class HouseViewCard extends HTMLElement {
     const charging = this._evIn(c.states?.charging, cs, /^charging$/) || pw > 0.05, left = this._minLeft(c.remaining);
     return { charging, plug: plug || charging, pw, left, bat: this._num(c.battery), range: this._num(c.range), target: this._num(c.target), cs };
   }
+  _watts(id) { const v = this._num(id); return (this._st(id)?.attributes?.unit_of_measurement || 'W').toLowerCase() === 'kw' ? v * 1000 : v; } // a power, W or kW as its unit says
   _chgNow() { // what the charger is doing
-    const g = this._config.ev?.charger || {}, w = this._num(g.power), st = this._st(g.status)?.state || '';
+    const g = this._config.ev?.charger || {}, w = this._watts(g.power), st = this._st(g.status)?.state || '';
     const k = this._evKind(g, st), charging = k === 'charging' || w > 50, connected = this._st(g.connected)?.state === 'on' || ['wait', 'done', 'charging'].includes(k);
     return { g, w, st, k, charging, connected };
   }
+  _words(v) { const t = String(v).replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); } // waiting_for_car: Waiting for car
   // a status value against a list from the YAML (states: { charging: [...] }), or a default word when none is given
   _evIn(list, v, re) { const n = (x) => String(x ?? '').toLowerCase().replace(/[\s_-]/g, ''); return list != null ? [].concat(list).some((x) => n(x) === n(v)) : re.test(n(v)); }
   _evKind(g, st) { // which of the charger's states the status is: error / charging / wait / done / idle ('' = some other word)
@@ -1444,9 +1454,9 @@ class HouseViewCard extends HTMLElement {
     if (!n.st || st === 'unavailable' || st === 'unknown') return { n, k: 'off', text: 'Unavailable', sub: '' };
     if (k === 'error' || hasErr) return { n, k: 'err', text: 'Error', sub: hasErr ? this._fmt(n.g.error) : '' };
     if (n.charging) return { n, k: 'chg', text: 'Charging', sub: Number.isFinite(n.w) ? (n.w / 1000).toFixed(1) + ' kW' : '' };
-    if (k === 'wait') return { n, k: 'wait', text: 'Waiting for car', sub: '' };
+    if (k === 'wait') return { n, k: 'wait', text: /^wait(ing)?(for)?(car)?$/.test(st) ? 'Waiting for car' : this._words(n.st), sub: '' }; // or what it waits for: cheaper power, a schedule ...
     if (k === 'done') return { n, k: 'done', text: 'Done', sub: this._fmt(n.g.session_energy) };
-    return { n, k: 'idle', text: k === 'idle' ? 'Idle' : n.st.replace(/_/g, ' '), sub: '' };
+    return { n, k: 'idle', text: k === 'idle' ? 'Idle' : this._words(n.st), sub: '' };
   }
   _drawEvs() {
     if (!this._config.ev) return;
@@ -1656,7 +1666,7 @@ class HouseViewCard extends HTMLElement {
       case 'kwh': return Number.isFinite(n) ? (n / 1000).toFixed(1) + ' kWh' : v;
       case 'days': return Number.isFinite(n) ? `in ${Math.round(n)} days` : v;
       case 'uptime': return Number.isFinite(n) ? (n >= 48 ? `${Math.floor(n / 24)} days ${Math.round(n % 24)} h` : `${Math.round(n)} h`) : v;
-      case 'kw': return Number.isFinite(n) ? (n / 1000).toFixed(2) + ' kW' : v;
+      case 'kw': return Number.isFinite(n) ? (this._watts(id) / 1000).toFixed(2) + ' kW' : v;
       case 'pct': return Number.isFinite(n) ? Math.round(n) + ' %' : v;
       default:
         if (typeof kind === 'function') return kind(v);
@@ -1742,7 +1752,7 @@ class HouseViewCard extends HTMLElement {
     ovr.querySelectorAll('button[data-f]').forEach((b) => b.addEventListener('click', () => { const v = F[b.dataset.f]; this._ok(b); sel(g.force, v); setP('force', v); c.redraw(); }));
     return () => {
       const n = this._chgNow(), st = n.st || 'unavailable', down = S.down();
-      el.querySelector('.st').textContent = st.replace(/_/g, ' ');
+      el.querySelector('.st').textContent = this._words(st);
       el.querySelector('.why').textContent = down ? 'The charger cannot be reached' : this._fmt(g.reason) && !/^-?none-?$/i.test(this._st(g.reason)?.state) ? this._fmt(g.reason) : '';
       el.querySelector('.evhero').className = 'evhero' + (n.charging ? ' on' : n.connected ? ' mid' : '');
       el.querySelector('.evkw b').textContent = Number.isFinite(n.w) ? (n.w / 1000).toFixed(1) + ' kW' : '–';
@@ -2388,7 +2398,7 @@ class HouseViewCard extends HTMLElement {
       box.append(ni, di); r.imgs = { box, di, srcs: [[ni, pk.night || pk.day], [di, pk.day]] };
       for (const rl of pk.lights || []) { // the room's own light layers join the plan's: same light, same brightness and colour
         const g = this._glows.find((x) => x.l.entity === rl.entity); if (!g) continue;
-        for (const image of [].concat(rl.image)) { const img = document.createElement('img'); img.className = 'layer'; img.alt = ''; box.appendChild(img); r.imgs.srcs.push([img, image]); g.parts.push({ img, fid: g.parts[0]?.fid || null, cm: null }); }
+        for (const image of [].concat(rl.image)) { const img = document.createElement('img'); img.className = 'layer'; img.alt = ''; box.appendChild(img); r.imgs.srcs.push([img, this._layerAt(img, image, pk.size)]); g.parts.push({ img, fid: g.parts[0]?.fid || null, cm: null }); }
       }
       this._world.appendChild(box);
     }

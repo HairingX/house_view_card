@@ -86,6 +86,15 @@ describe("Now playing on a tablet", () => {
     expect(sim.of("media_player.repeat_set").map((d) => d.repeat)).toEqual(["all", "one", "off"]);
   });
 
+  it("is done with shuffle and repeat as soon as the player has changed", async () => {
+    const o = await openMusic(MUSIC, group());
+    await o.tap('#np [data-act="np"].npi');
+    for (const a of ["shuffle", "repeat"]) {
+      await o.tap(`#sheet [data-act="${a}"]`);
+      expect(o.page.busy?.has(`${a}:${KITCHEN}`)).toBe(false);
+    }
+  });
+
   it("shows repeat as it is", async () => {
     const one = await openMusic(MUSIC, group({ repeat: "one", shuffle: true }));
     await one.tap('#np [data-act="np"].npi');

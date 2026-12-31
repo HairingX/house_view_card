@@ -23,6 +23,8 @@ import {
   roomState,
   sceneName,
   skyStatus,
+  onlyOpens,
+  unreachable,
   type States,
 } from "../../src/model/covers.ts";
 
@@ -77,10 +79,16 @@ describe("cap and coverKey", () => {
 });
 
 describe("where the fabric is", () => {
-  it("reads 0 for a cover with no position, or none at all", () => {
+  it("is all open or shut, as its state says, for a cover with no position, and 0 for none at all", () => {
     expect(position(undefined, "cover.den_roller")).toBe(0);
     expect(position(states(), undefined)).toBe(0);
-    expect(position(states(entity("cover.den_roller", "open")), "cover.den_roller")).toBe(0);
+    const bare = (state: string): readonly [ReturnType<typeof states>, string] => [
+      states(entity("cover.den_roller", state)),
+      "cover.den_roller",
+    ];
+    expect(
+      ["open", "closing", "closed", "opening", "unknown"].map((s) => position(...bare(s))),
+    ).toEqual([100, 100, 0, 0, 0]);
     expect(
       position(
         states(entity("cover.den_roller", "open", { current_position: 40 })),
@@ -295,8 +303,35 @@ describe("names and states in a curtain's window", () => {
     expect(curtainName(s, undefined, "fallback curtain")).toBe("Fallback");
   });
 
+  it("is going all the way its state says for a cover with no position", () => {
+    const roller = (state: string) =>
+      fabricTarget(
+        { kind: "roller", entity: "cover.den_roller" } as never,
+        states(entity("cover.den_roller", state)),
+      );
+    expect(["opening", "open", "closing", "closed"].map((s) => roller(s)[1])).toEqual([0, 0, 1, 1]);
+  });
+
+  it("only opens and closes when Home Assistant says it takes no position", () => {
+    const f = (supported_features?: number): boolean =>
+      onlyOpens(
+        states(
+          entity("cover.g", "open", supported_features === undefined ? {} : { supported_features }),
+        ),
+        "cover.g",
+      );
+    expect([f(), f(3), f(11), f(15), f(4)]).toEqual([false, true, true, false, false]);
+  });
+
   it("says what a roof window or a garage door is doing", () => {
     expect(skyStatus(undefined)).toBe("Unavailable");
+    expect(skyStatus(entity("cover.g", "unavailable"))).toBe("Unavailable");
+    expect(skyStatus(entity("cover.g", "unknown"))).toBe("Unknown");
+    expect(
+      [undefined, "unavailable", "unknown", "open"].map((s) =>
+        unreachable(s === undefined ? s : entity("cover.g", s)),
+      ),
+    ).toEqual([true, true, false, false]);
     expect(skyStatus(entity("cover.g", "opening"))).toBe("Opening…");
     expect(skyStatus(entity("cover.g", "closing"))).toBe("Closing…");
     expect(skyStatus(entity("cover.g", "closed"))).toBe("Closed");

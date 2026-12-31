@@ -238,6 +238,24 @@ describe("a roof window, roof shade or garage door tile", () => {
     return { ...h, host };
   }
 
+  it("cannot be pressed while Home Assistant cannot reach it", async () => {
+    const h = await tile({
+      "cover.pane": "unavailable",
+      "cover.shade": "unknown",
+      "cover.garage": "open",
+    });
+    h.card.windows.redraw();
+    const tiles = [...h.host.querySelectorAll(".tile")];
+    expect(tiles.map((x) => q(x, ".st").textContent)).toEqual([
+      "Unavailable",
+      "Unknown",
+      "Open",
+      "Unavailable",
+    ]);
+    expect(tiles.map((x) => qb(x, "button.hold").disabled)).toEqual([true, false, false, true]);
+    expect(tiles.map((x) => qb(x, ".row button").disabled)).toEqual([true, false, false, true]);
+  });
+
   it("names each and says where it is, with a stop only while it moves", async () => {
     const h = await tile({
       "cover.pane": ["closed", { friendly_name: "Pane" }],
@@ -299,6 +317,13 @@ describe("a roof window, roof shade or garage door tile", () => {
       data: { entity_id: "cover.pane" },
     });
     expect(open.classList.contains("holding")).toBe(false);
+    // out of reach before the hold is over: nothing is sent
+    const sent = h.calls().length;
+    open.dispatchEvent(pointer("pointerdown"));
+    h.set({ "cover.pane": "unavailable" });
+    h.card.windows.redraw();
+    vi.advanceTimersByTime(1200);
+    expect(h.calls().length).toBe(sent);
     const menu = new MouseEvent("contextmenu", { cancelable: true });
     open.dispatchEvent(menu);
     expect(menu.defaultPrevented).toBe(true);
@@ -636,7 +661,7 @@ describe("the curtains in a window", () => {
     h.card.windows.open("Covers");
     h.card.covers.winControls(host, [noEntity(pane)]);
     h.card.windows.redraw();
-    expect(q(host, ".wn").firstChild?.textContent).toBe("");
+    expect(q(host, ".wn").textContent).toBe("Unavailable");
     expect(q(host, ".wpane").classList.contains("open")).toBe(false);
   });
 
@@ -734,12 +759,18 @@ describe("the curtains in a window", () => {
       noEntity(pane),
     ]);
     h.card.windows.redraw();
-    expect([...host.querySelectorAll(".wn")].map((l) => l.firstChild?.textContent)).toEqual([
-      "Cover.roller",
-      "Cover.tdbu_top",
-      "cover.pane",
-      "",
-      "",
+    expect([...host.querySelectorAll(".wn")].map((l) => l.textContent)).toEqual([
+      "Cover.rollerUnavailable",
+      "Cover.tdbu_topUnavailable",
+      "cover.paneUnavailable",
+      "Unavailable",
+      "Unavailable",
     ]);
+    expect(
+      [...host.querySelectorAll<HTMLButtonElement>(".row button")].every((b) => b.disabled),
+    ).toBe(true);
+    // nor is one dragged
+    q(host, ".frame:not(.wpane)").dispatchEvent(pointer("pointerdown"));
+    expect(host.querySelector(".dragging")).toBeNull();
   });
 });

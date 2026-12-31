@@ -71,6 +71,19 @@ describe("a house taken off the page and put back", () => {
 });
 
 describe("a house put back on the page", () => {
+  it("shows what changed while a finger that opened another view was still down", async () => {
+    const { card, host, set } = await mount({ tabs: MOTION }, { "binary_sensor.m": "off" });
+    const render = vi.spyOn(card, "_render");
+    card._card.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    set({ "binary_sensor.m": "on" });
+    expect(render).not.toHaveBeenCalled();
+    host.remove();
+    document.body.append(host);
+    expect(render).toHaveBeenCalledTimes(1);
+    set({ "binary_sensor.m": "off" });
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the cameras of the tab it shows again", async () => {
     const { card, host } = await mount(
       {

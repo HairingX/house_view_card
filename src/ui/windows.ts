@@ -305,7 +305,6 @@ export function openWindow(
   const tabOf = (k: string | null): WindowTab | undefined => tabs.find((x) => x.key === k);
   const draw = (): void => {
     if (!body.isConnected && body.dataset.shown) {
-      c.done();
       return;
     }
     body.dataset.shown = "1";
@@ -369,6 +368,7 @@ export function openWindow(
   }
   c.onChange(draw);
   card.windows.onRedraw(draw);
+  card.windows.onClose(c.done);
   if (openTab) openTab();
   else draw();
 }

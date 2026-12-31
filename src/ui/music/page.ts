@@ -144,6 +144,8 @@ export class MusicPage {
   snT: ReturnType<typeof setTimeout> | undefined;
   /** Home Assistant, as given last. */
   _h: Hass | undefined;
+  /** What a finger that lifts, on the page or off it, does. */
+  readonly #up: () => void;
   readonly _onVp: () => void;
   readonly #root: ShadowRoot;
 
@@ -210,7 +212,7 @@ export class MusicPage {
       true,
     );
     // a cancelled drag must not keep the page from updating, nor a finger lifted outside the page
-    const up = (): void => {
+    this.#up = (): void => {
       setTimeout(() => {
         this.down = 0;
         this.drag = null;
@@ -222,8 +224,8 @@ export class MusicPage {
       }, 60);
     };
     for (const t of ["pointerup", "pointercancel"]) {
-      this.el.addEventListener(t, up, true);
-      window.addEventListener(t, up, true);
+      this.el.addEventListener(t, this.#up, true);
+      window.addEventListener(t, this.#up, true);
     }
     this.ro = new ResizeObserver(() => {
       this._layout();
@@ -305,8 +307,8 @@ export class MusicPage {
   /** Stops the page for good. */
   destroy(): void {
     this.pause();
-    this.sf?.destroy();
     this.ro.disconnect();
+    for (const t of ["pointerup", "pointercancel"]) window.removeEventListener(t, this.#up, true);
     window.removeEventListener("resize", this._onVp);
     window.visualViewport?.removeEventListener("resize", this._onVp);
   }

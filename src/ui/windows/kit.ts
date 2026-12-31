@@ -220,7 +220,9 @@ export function kit(card: HouseView): Ctx {
           { type: "render_template", template: tpl, variables: { user: h().user?.name } },
         )
         .then((u) => {
-          entry.unsub = u;
+          // the window may have closed before Home Assistant answered
+          if (tmpl.get(tpl) === entry) entry.unsub = u;
+          else void u();
         })
         .catch((e: unknown) => {
           warn("windows: a template condition failed", e);

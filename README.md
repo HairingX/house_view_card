@@ -12,8 +12,8 @@ never finds an entity by its name, its integration or its device.
 
 ## Install
 
-1. HACS → ⋮ → **Custom repositories** → `https://github.com/HairingX/house_view_card`, type **Dashboard**.
-2. Download **House View Card** in HACS. HACS adds the card's resource.
+1. Marketplace (HACS before Home Assistant 2026.11) → ⋮ → **Custom repositories** → `https://github.com/HairingX/house_view_card`, type **Dashboard**.
+2. Download **House View Card** there. The Marketplace adds the card's resource.
 3. Put your house pack (`manifest.json` and its pictures) and your configuration (`house.yaml`) in a folder under
    `/config/www/`, such as `/config/www/house3d/`.
 4. Add the card to a view (a _Panel_ view gives it the whole screen):

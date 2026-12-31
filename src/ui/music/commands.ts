@@ -124,7 +124,7 @@ function skip(a: "prev" | "next"): Action {
         const y = now(m);
         return (
           y.title !== t0 ||
-          (st ? attrsOf(h.states, spId).media_position_updated_at : y.posAt) !== p0
+          (st ? attrsOf(page._h?.states, spId).media_position_updated_at : y.posAt) !== p0
         );
       },
       { ms: 10000 },
@@ -199,7 +199,7 @@ export const COMMAND_ACTIONS: Actions = {
     const id = d.g === "stereo" ? md.stereo?.sp : unitAt(md, d.g)?.ctl;
     const was = !!attrsOf(h.states, id).shuffle;
     const k = `shuffle:${d.g ?? ""}`;
-    pend(page, k, () => !!attrsOf(h.states, id).shuffle !== was, { ms: 8000 });
+    pend(page, k, () => !!attrsOf(page._h?.states, id).shuffle !== was, { ms: 8000 });
     page.render(true);
     void call(page, "media_player", "shuffle_set", { entity_id: id, shuffle: !was }).then((y) => {
       if (!y) unpend(page, k);
@@ -209,7 +209,9 @@ export const COMMAND_ACTIONS: Actions = {
     const id = d.g === "stereo" ? md.stereo?.sp : unitAt(md, d.g)?.ctl;
     const r = nonEmpty(attrsOf(h.states, id).repeat) ?? "off";
     const k = `repeat:${d.g ?? ""}`;
-    pend(page, k, () => (nonEmpty(attrsOf(h.states, id).repeat) ?? "off") !== r, { ms: 8000 });
+    pend(page, k, () => (nonEmpty(attrsOf(page._h?.states, id).repeat) ?? "off") !== r, {
+      ms: 8000,
+    });
     page.render(true);
     void call(page, "media_player", "repeat_set", { entity_id: id, repeat: nextRepeat(r) }).then(
       (y) => {

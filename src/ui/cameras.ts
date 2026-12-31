@@ -85,20 +85,21 @@ export class Cameras {
       h._at(dot, dotAt);
       h._world.append(lines, dot);
     }
-    const t = own(document.createElement("div"));
-    t.className += " cam";
+    const tileEl = own(document.createElement("div"));
+    tileEl.className += " cam";
     // the line to its dot is drawn where the plan has them, so a tile with a dot keeps its place
-    h._at(t, tileAt, tileOwn ? undefined : c.compact_at);
+    h._at(tileEl, tileAt, tileOwn ? undefined : c.compact_at);
     const tw = tile.width;
-    if ((typeof tw === "number" || typeof tw === "string") && tw) t.style.width = `${String(tw)}%`;
-    t.style.aspectRatio = String(this.aspect(c));
+    if ((typeof tw === "number" || typeof tw === "string") && tw)
+      tileEl.style.width = `${String(tw)}%`;
+    tileEl.style.aspectRatio = String(this.aspect(c));
     paint(
-      t,
-      html`<div class="v"></div><div class="off">${OFF}Unavailable</div>${c.show_name === false ? nothing : html`<span class="n">${nonEmpty(c.name) ?? c.entity}</span>`}`,
+      tileEl,
+      html`<div class="v"></div><div class="off">${OFF}${t("unavailable")}</div>${c.show_name === false ? nothing : html`<span class="n">${nonEmpty(c.name) ?? c.entity}</span>`}`,
     );
     press(
       h,
-      t,
+      tileEl,
       () => {
         if (!this.down(c.entity)) this.max(c);
       },
@@ -106,8 +107,8 @@ export class Cameras {
         h._moreInfo(c.entity);
       },
     );
-    h._world.appendChild(t);
-    this.tiles.push({ c, t });
+    h._world.appendChild(tileEl);
+    this.tiles.push({ c, t: tileEl });
   }
 
   /** Plays a camera's picture in an element: Home Assistant's own card, else snapshots. */

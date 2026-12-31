@@ -134,6 +134,7 @@ const TEXTS = {
   cableUnlocked: ["Unlocked, can be unplugged", "Ulåst, kan tages ud"],
   cableLocked: ["Locked in the car", "Låst i bilen"],
   todayDate: ["Today, {date}", "I dag, {date}"],
+  allCurtainsOf: ["{name}: scenes and all curtains", "{name}: scener og alle gardiner"],
   // The heating window
   heatDay: ["24 h", "24 t"],
   heatWeek: ["7 days", "7 dage"],
@@ -315,6 +316,7 @@ const TEXTS = {
   later: ["Later", "Senere"],
   noClimate: ["No climate entities on this tab.", "Ingen klimaentiteter på denne fane."],
   ofTheTime: ["Of the time", "Af tiden"],
+  max: ["max", "højst"],
   airAverage: ["Air, average", "Luft, gennemsnit"],
   targetAverage: ["Target, average", "Mål, gennemsnit"],
   floorAverage: ["Floor, average", "Gulv, gennemsnit"],

@@ -65,8 +65,6 @@ export class ScreenFit {
           this.fit();
         });
     };
-    window.addEventListener("resize", this.req);
-    window.visualViewport?.addEventListener("resize", this.req);
     // A phone's view is often a little taller than the screen (the home indicator, a toolbar), and
     // a drag that nothing in the element can take would scroll the view and show what is below it.
     let x = 0;
@@ -92,10 +90,12 @@ export class ScreenFit {
     );
   }
 
-  /** Fits the element to the screen now, and listens to the scroller it is in. */
+  /** Fits the element to the screen now, and listens to the screen and the scroller it is in. */
   fit(): void {
     const el = this.el;
     if (!el.isConnected) return;
+    window.addEventListener("resize", this.req);
+    window.visualViewport?.addEventListener("resize", this.req);
     const sc = scrollerOf(el);
     if (sc !== this.sc) {
       this.t?.removeEventListener("scroll", this.req);
@@ -120,19 +120,14 @@ export class ScreenFit {
     }
   }
 
-  /** Stops listening to the scroller and drops a fit asked for. */
+  /** Stops listening, and drops a fit asked for; the next fit listens again. */
   stop(): void {
+    window.removeEventListener("resize", this.req);
+    window.visualViewport?.removeEventListener("resize", this.req);
     this.t?.removeEventListener("scroll", this.req);
     this.sc = this.t = null;
     cancelAnimationFrame(this.q);
     this.q = 0;
-  }
-
-  /** Stops, and stops listening to the screen. */
-  destroy(): void {
-    this.stop();
-    window.removeEventListener("resize", this.req);
-    window.visualViewport?.removeEventListener("resize", this.req);
   }
 }
 

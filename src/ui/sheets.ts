@@ -27,6 +27,8 @@ export class Windows {
   #key: string | null = null;
   #stack: string[] = [];
   #renders: (() => void)[] = [];
+  /** What ends with the open window. */
+  #ends: (() => void)[] = [];
   #from: string | null = null;
   #drawing: typeof drawing | undefined;
 
@@ -137,9 +139,17 @@ export class Windows {
     this.#renders.push(draw);
   }
 
+  /** Adds what ends with the open window, such as a subscription. */
+  onClose(end: () => void): void {
+    this.#ends.push(end);
+  }
+
   /** Closes the open window, and forgets the way back. */
   close(): void {
     const h = this.#house;
+    const ends = this.#ends;
+    this.#ends = [];
+    for (const end of ends) end();
     if (this.#el) h.address.syncSoon();
     this.#el?.remove();
     this.#el = null;

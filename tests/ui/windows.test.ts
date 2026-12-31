@@ -172,6 +172,7 @@ describe("a window", () => {
     expect(subscribeMessage).toHaveBeenCalledTimes(1);
     const draw = drawn.mock.calls[0]?.[0];
     card.windows.close();
+    expect(unsub).toHaveBeenCalledTimes(1);
     draw?.();
     expect(unsub).toHaveBeenCalledTimes(1);
     set({ "sensor.a": "2" });

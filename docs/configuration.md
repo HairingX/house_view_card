@@ -1253,7 +1253,7 @@ A scene's meaning is not known: a favorite scene without a name shows its name i
 
 ## Install
 
-1. Install the card through HACS: HACS → ⋮ → Custom repositories → `https://github.com/HairingX/house_view_card`, type _Dashboard_; then download _House View Card_. HACS adds the resource.
+1. Install the card through the Marketplace (HACS before Home Assistant 2026.11): Marketplace → ⋮ → Custom repositories → `https://github.com/HairingX/house_view_card`, type _Dashboard_; then download _House View Card_. The Marketplace adds the resource.
 2. Put the house pack (`manifest.json`, its pictures, `layers/`, `rooms/`) and the configuration (`house.yaml`) in `/config/www/house3d/` (or any folder under `www`).
 3. Card: `type: custom:house-view-card` with `config: /local/house3d/house.yaml`. `background.manifest` in the configuration says where the house pack is.
 

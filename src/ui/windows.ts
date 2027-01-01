@@ -31,6 +31,7 @@ import {
   pic,
   pick,
   pickButton,
+  ruleHolds,
   text,
   type Badge,
   type Ctx,
@@ -158,21 +159,7 @@ function statusLine(c: Ctx, host: HTMLElement, rules: readonly Yaml[]): Draw {
     if (cur?.protect) run();
   });
   return () => {
-    // a rule holds when its own entity does (state, state_not, above, below; on by default) and
-    // all its conditions do
-    const hit = (x: Yaml): boolean =>
-      (x.entity
-        ? c.holds(
-            {
-              entity: x.entity,
-              state: x.state,
-              state_not: x.state_not,
-              above: x.above,
-              below: x.below,
-            },
-            false,
-          )
-        : true) && c.holds(x.conditions, true);
+    const hit = (x: Yaml): boolean => ruleHolds(c, x);
     // "Alarm: …", "Drying · 1,820 W"
     const line = (x: Yaml): string =>
       [x.text, x.value && c.ok(x.value) ? c.fmt(x.value) : ""]

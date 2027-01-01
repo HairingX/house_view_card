@@ -43,6 +43,8 @@ import { holdsNow } from "../../model/heat.ts";
 import { paint } from "../lit.ts";
 import { answer, press } from "../press.ts";
 import { levels } from "./blocks.ts";
+import { heatExchanger } from "./heat-exchanger.ts";
+import { ups } from "./ups.ts";
 import {
   isEnt,
   optText,
@@ -1094,5 +1096,9 @@ export function drawHero(c: Ctx, el: HTMLElement, x: Exclude<Hero, CustomHero>):
       return thermostat(c, el, x);
     case "rooms":
       return rooms(c, el, x);
+    case "heat_exchanger":
+      return heatExchanger(c, el, x);
+    case "ups":
+      return ups(c, el, x);
   }
 }

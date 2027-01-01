@@ -109,7 +109,7 @@ export const CHEV = html`<svg class="cv" viewBox="0 0 24 24" aria-hidden="true">
 const isUrl = (v: string): boolean => /^(\/|https?:\/\/|data:image\/)/.test(v);
 
 /** Whether a value from the YAML is written as an entity id. */
-export const isEnt = (v: unknown): boolean => /^[a-z_]+\.[a-z0-9_]+$/.test(String(v));
+export const isEnt = (v: unknown): v is string => /^[a-z_]+\.[a-z0-9_]+$/.test(String(v));
 
 /**
  * A picture, wherever an icon or image is set: an icon (`mdi:x`), an image (`/local/x.png`,
@@ -269,6 +269,21 @@ export function kit(card: HouseView): Ctx {
     redraw: () => redraw?.(),
     done,
   };
+}
+
+/**
+ * Whether a rule holds: its own entity does (`state`, `state_not`, `above`, `below`; on by
+ * default), and all its conditions do.
+ */
+export function ruleHolds(c: Ctx, x: Yaml): boolean {
+  const own = {
+    entity: x.entity,
+    state: x.state,
+    state_not: x.state_not,
+    above: x.above,
+    below: x.below,
+  };
+  return (x.entity ? c.holds(own, false) : true) && c.holds(x.conditions, true);
 }
 
 /** A choice as Home Assistant's translation words it, else readable; a number as it is. */

@@ -68,6 +68,13 @@ export const DEFAULT_ICONS = {
   heating: "mdi:heating-coil",
   cooling: "mdi:snowflake",
   heating_off: "mdi:power-sleep",
+  pump: "mdi:pump",
+  fault: "mdi:alert-circle",
+  fault_critical: "mdi:alert",
+  mains: "mdi:transmission-tower",
+  mains_off: "mdi:power-plug-off",
+  load: "mdi:power-socket-de",
+  battery_lasts: "mdi:timer-sand",
   // media and actions
   play: "mdi:play",
   pause: "mdi:pause",

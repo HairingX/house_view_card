@@ -1,0 +1,201 @@
+/**
+ * A heating unit with one or two heat exchangers, such as for district heating, drawn with its
+ * water: the supply in and each exchanger's return on the left, the circuits it heats on the right.
+ *
+ * @packageDocumentation
+ */
+
+import { html, nothing, svg, type TemplateResult } from "lit";
+import { or } from "../../core/values.ts";
+import type { HeatCircuit, HeatExchangerHero } from "../../config/windows.ts";
+import {
+  flowSeconds,
+  heatLayout,
+  heatPower,
+  type ExchangerPlace,
+  type HeatLayout,
+} from "../../model/heat-exchanger.ts";
+import { tempColor } from "../../model/windows.ts";
+import { pic, type Ctx, type Draw } from "./kit.ts";
+import { pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
+import { t } from "../../core/i18n.ts";
+
+const finite = Number.isFinite;
+
+/** Water that moves and whose temperature is not measured. */
+const UNMEASURED = "#7d8a9a";
+/** The seconds from one mark to the next in the supply's pipe, and in water that only goes round. */
+const SUPPLY_SECONDS = 1.3;
+const ROUND_SECONDS = 2.8;
+
+/** What a circuit does now. */
+interface Now {
+  readonly k: HeatCircuit;
+  readonly used: boolean;
+  readonly round: boolean;
+  readonly stopped: boolean;
+  /** The colour of each of its waters. */
+  readonly feed: string;
+  readonly return: string;
+  readonly out: string;
+  readonly back: string;
+  readonly seconds: number;
+}
+
+/** The plates of an exchanger, one over the other. */
+function plates(l: HeatLayout<Now>, e: ExchangerPlace<Now>): string {
+  const out: string[] = [];
+  for (let y = e.top + 16; y < e.bottom - 4; y += 11)
+    out.push(
+      `M${String(l.x + 22)} ${String(y)}L${String(l.x + 9 + l.w / 2)} ${String(y - 7)}L${String(l.x + l.w - 8)} ${String(y)}`,
+    );
+  return out.join("");
+}
+
+function exchanger(l: HeatLayout<Now>, e: ExchangerPlace<Now>, i: number): TemplateResult {
+  const n = e.circuit;
+  const right = String(l.x + l.w - 4);
+  const panel = String(l.panelX + 2);
+  const run = n.used ? n.seconds : n.round ? ROUND_SECONDS : null;
+  const h = e.bottom - e.top - 8;
+  const down = e.return > e.supply;
+  return svg`<defs><linearGradient id="hxa${i}" x1="0" x2="0" y1=${down ? 0 : 1} y2=${down ? 1 : 0}><stop offset="0" stop-color=${n.feed}/><stop offset="1" stop-color=${n.return}/></linearGradient>
+      <linearGradient id="hxb${i}"><stop offset="0" stop-color=${n.feed}/><stop offset="1" stop-color=${n.out}/></linearGradient></defs>
+    ${pipe(`M${String(l.x + 6)} ${String(e.return)}H0`, n.return, n.used ? n.seconds : null)}
+    ${pipe(`M${right} ${String(e.out)}H${panel}`, n.out, run)}
+    ${pipe(`M${panel} ${String(e.back)}H${right}`, n.back, run)}
+    <rect class="hxu" x=${l.x} y=${e.top} width=${l.w} height=${e.bottom - e.top} rx="12"/>
+    <rect x=${l.x + 17} y=${e.top + 4} width=${l.w - 21} height=${h} rx="7" fill="url(#hxb${i})" opacity=${n.used ? 0.9 : 0.3}/>
+    <rect x=${l.x + 4} y=${e.top + 4} width="10" height=${h} rx="5" fill="url(#hxa${i})"/>
+    ${n.used ? svg`<path class="hxr" style="--s:${n.seconds}s" d="M${l.x + 9} ${e.supply}V${e.return}"/>` : nothing}
+    <path class="hxl ${n.used ? "on" : ""}" d=${plates(l, e)}/>`;
+}
+
+/** Builds the heating unit in its element, and returns what draws it on every update. */
+export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Draw {
+  const { num, nf } = c;
+  const ic = c.card.icons.of.bind(c.card.icons);
+  const all = (k: HeatCircuit): (string | undefined)[] => [
+    k.temperature,
+    k.return,
+    k.valve,
+    k.flow,
+    k.pump,
+  ];
+  // the rows a panel may have, so that the drawing does not change its height with its state
+  const rows = Math.max(
+    0,
+    ...x.circuits.map(
+      (k) => [k.target ?? k.power ?? k.flow, k.back, k.pump].filter((id) => !!id).length,
+    ),
+  );
+
+  const ids = [x.supply, ...x.circuits.flatMap(all)];
+  return scheme(c, el, x, ids, ({ width, known, tap }) => {
+    const deg = (v: number): string => (finite(v) ? `${nf(v, Math.abs(v) < 100 ? 1 : 0)}°` : "–");
+
+    const still = known ? STILL : UNKNOWN;
+    const supply = num(x.supply);
+    const color = (v: number): string => (finite(v) ? tempColor(v, x.temp_colors) : UNMEASURED);
+    const now = x.circuits.map((k): Now => {
+      const stopped = known && c.holds(k.stopped_if, false);
+      const used = known && !stopped && c.holds(k.in_use_if, false);
+      const round = known && !stopped && !used && c.holds(k.circulating_if, false);
+      const of = (v: number): string => (used ? color(v) : still);
+      return {
+        k,
+        used,
+        round,
+        stopped,
+        feed: of(supply),
+        return: of(num(k.return)),
+        out: of(num(k.temperature)),
+        back: round ? UNMEASURED : of(num(k.back)),
+        seconds: flowSeconds(num(k.valve)),
+      };
+    });
+    const any = now.some((n) => n.used);
+
+    const l = heatLayout(width, now, rows);
+    const feeds = l.exchangers.map((e) => {
+      const n = e.circuit;
+      const d =
+        now.length > 1
+          ? `M${String(l.split)} ${String(l.supply)}V${String(e.supply)}H${String(l.x + 6)}`
+          : `M${String(l.split)} ${String(l.supply)}H${String(l.x + 6)}`;
+      return { used: n.used, pipe: pipe(d, n.feed, n.used ? n.seconds : null) };
+    });
+    // where the supply splits, the water that moves lies over the water that stands
+    feeds.sort((a, b) => Number(a.used) - Number(b.used));
+
+    const panel = (n: Now, i: number): TemplateResult => {
+      const k = n.k;
+      const [v, unit] = c.val(k.temperature, 1);
+      const row = (id: string | undefined, name: string, value: string, cls = ""): TemplateResult =>
+        tap(`hxq ${cls}`, id, html`<span>${name}</span><em>${value}</em>`);
+      const kw = heatPower(
+        num(k.flow),
+        c.st(k.flow)?.attributes.unit_of_measurement,
+        num(k.temperature),
+        num(k.back),
+        c.st(k.temperature)?.attributes.unit_of_measurement,
+      );
+      const power = !n.used
+        ? null
+        : k.power && c.ok(k.power)
+          ? row(k.power, t("power"), c.fmt(k.power))
+          : finite(kw)
+            ? row(k.flow, t("power"), `${nf(kw, 0)} kW`)
+            : null;
+      const says = !known
+        ? t("unknownWho")
+        : n.stopped
+          ? k.stopped_text
+          : n.used
+            ? [k.in_use_text, k.flow && c.ok(k.flow) ? c.fmt(k.flow) : ""]
+                .filter(Boolean)
+                .join(" · ")
+            : n.round
+              ? k.circulating_text
+              : k.idle_text;
+      const open = num(k.valve);
+      const pumpSays = !c.ok(k.pump) ? "–" : c.on(k.pump) ? t("running") : t("stopped");
+      return html`<div class="hxc ${n.used ? "on" : ""} ${n.stopped ? "hxcrit" : ""}" style="--c:${n.out};top:${10 + i * (l.panelH + 12)}px;width:${l.panelW}px;height:${l.panelH}px">
+        <div class="hxn">${pic(or(k.icon, ic("heating")))}<span>${k.name}</span></div>
+        ${tap("hxb", k.temperature, html`${c.ok(k.temperature) ? v : "–"}${c.ok(k.temperature) && unit ? html`<u>${unit}</u>` : nothing}`)}
+        <div class="hxs"><i></i><span>${says}</span></div>
+        ${power ?? (k.target ? row(k.target, t("heatTarget"), deg(num(k.target))) : nothing)}
+        ${n.used && k.back && c.ok(k.back) ? row(k.back, k.back_label, deg(num(k.back))) : nothing}
+        ${k.pump ? row(k.pump, t("pump"), pumpSays, n.stopped && c.ok(k.pump) && !c.on(k.pump) ? "hxcrit" : "") : nothing}
+        ${k.valve ? tap("hxv", k.valve, html`<span class="hxg"><i style="width:${finite(open) ? Math.max(0, Math.min(100, open)) : 0}%"></i></span><span class="hxq"><span>${t("valve")}</span><em>${c.ok(k.valve) ? c.fmt(k.valve) : "–"}</em></span>`) : nothing}
+      </div>`;
+    };
+    const side = (id: string | undefined, name: string, top: number, used: boolean): unknown =>
+      id
+        ? tap(
+            `hxd ${used ? "" : "no"}`,
+            id,
+            html`<small>${name}</small><b>${deg(num(id))}</b>`,
+            `top:${String(top)}px`,
+          )
+        : nothing;
+    return {
+      height: l.height,
+      drawing: html`<svg viewBox="0 0 ${l.width} ${l.height}" width=${l.width} height=${l.height} role="img" aria-label=${t("heatThroughUnit")}>
+          ${feeds.map((f) => f.pipe)}
+          ${l.exchangers.map((e, i) => exchanger(l, e, i))}
+          ${pipe(`M0 ${String(l.supply)}H${String(l.split)}`, any ? color(supply) : still, any ? SUPPLY_SECONDS : null)}
+        </svg>
+        ${side(x.supply, t("supplyIn"), l.label, any)}
+        ${l.exchangers.map((e, i) => {
+          const n = e.circuit;
+          const k = n.k;
+          const cooled = supply - num(k.return);
+          return html`${side(k.return, t("supplyReturn"), e.label, n.used)}
+          ${n.used && finite(cooled) ? tap("hxk", k.return, html`<small>${t("cooledBy")}</small><b>${deg(cooled)}</b>`, `left:${String(l.x + l.w / 2)}px;top:${String((e.top + e.bottom) / 2)}px`) : nothing}
+          ${k.pump ? tap(`hxm ${n.stopped ? "hxcrit" : c.on(k.pump) ? "run" : ""}`, k.pump, html`<ha-icon icon=${ic("pump")} aria-label=${t("pump")}></ha-icon>`, `left:${String((l.x + l.w + l.panelX) / 2)}px;top:${String(e.back)}px`) : nothing}
+          ${panel(n, i)}`;
+        })}`,
+    };
+  });
+}

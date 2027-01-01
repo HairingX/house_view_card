@@ -216,6 +216,68 @@ const THERMOSTAT: KeysShape = {
   },
 };
 
+/** What the heroes drawn as a scheme share: readings under it, and faults. */
+const SCHEME_PARTS: Record<string, Shape> = {
+  readings: {
+    list: { keys: { ...keys("entity", "icon", "precision"), ...texts("label"), states: TEXTS } },
+  },
+  faults: {
+    list: {
+      keys: {
+        ...keys(
+          "entity",
+          "state",
+          "state_not",
+          "above",
+          "below",
+          "value",
+          "level",
+          "marks",
+          "marks_icon",
+        ),
+        ...texts("text", "detail", "marks_text"),
+        conditions: CONDITIONS,
+      },
+    },
+  },
+};
+
+/** A heating unit with one or two heat exchangers: its circuits, readings and faults. */
+const HEAT_EXCHANGER: KeysShape = {
+  keys: {
+    ...keys("supply", "temp_colors"),
+    circuits: {
+      list: {
+        keys: {
+          ...keys(
+            "icon",
+            "temperature",
+            "target",
+            "return",
+            "back",
+            "valve",
+            "flow",
+            "power",
+            "pump",
+          ),
+          ...texts(
+            "name",
+            "back_label",
+            "in_use_text",
+            "circulating_text",
+            "idle_text",
+            "stopped_text",
+          ),
+          in_use_if: CONDITIONS,
+          circulating_if: CONDITIONS,
+          stopped_if: CONDITIONS,
+        },
+      },
+    },
+    ...SCHEME_PARTS,
+  },
+};
+
 /** The picture at the top of a window, by its `type`. */
 export const HERO: KeysShape = {
   keys: { type: ANY, visibility: CONDITIONS },
@@ -239,6 +301,25 @@ export const HERO: KeysShape = {
           ...texts("off_text"),
           entities: { list: ROW },
           off_if: CONDITIONS,
+        },
+      },
+      heat_exchanger: HEAT_EXCHANGER,
+      ups: {
+        keys: {
+          ...keys(
+            "battery",
+            "low_battery",
+            "runtime",
+            "low_runtime",
+            "load",
+            "nominal_power",
+            "power",
+            "input_voltage",
+            "output_voltage",
+          ),
+          on_battery_if: CONDITIONS,
+          charging_if: CONDITIONS,
+          ...SCHEME_PARTS,
         },
       },
       charger: { keys: {} },

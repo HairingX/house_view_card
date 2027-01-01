@@ -666,11 +666,11 @@
                         },
                         "then": {
                           "items": {
-                            "$ref": "#/definitions/s32"
+                            "$ref": "#/definitions/s34"
                           }
                         },
                         "else": {
-                          "$ref": "#/definitions/s32"
+                          "$ref": "#/definitions/s34"
                         }
                       },
                       "name": {
@@ -902,11 +902,11 @@
                       },
                       "then": {
                         "items": {
-                          "$ref": "#/definitions/s32"
+                          "$ref": "#/definitions/s34"
                         }
                       },
                       "else": {
-                        "$ref": "#/definitions/s32"
+                        "$ref": "#/definitions/s34"
                       }
                     },
                     "name": {
@@ -1136,11 +1136,11 @@
                     },
                     "then": {
                       "items": {
-                        "$ref": "#/definitions/s32"
+                        "$ref": "#/definitions/s34"
                       }
                     },
                     "else": {
-                      "$ref": "#/definitions/s32"
+                      "$ref": "#/definitions/s34"
                     }
                   },
                   "name": {
@@ -1613,6 +1613,7 @@
                   "air_temperature": {},
                   "alert": {},
                   "all_values": {},
+                  "battery_lasts": {},
                   "battery_low": {},
                   "button": {},
                   "car": {},
@@ -1648,6 +1649,8 @@
                   "control_off": {},
                   "cooling": {},
                   "dryer": {},
+                  "fault": {},
+                  "fault_critical": {},
                   "favorite": {},
                   "floor_temperature": {},
                   "heat_recovery": {},
@@ -1655,8 +1658,11 @@
                   "heating_off": {},
                   "humidity": {},
                   "icon_missing": {},
+                  "load": {},
                   "machine_done": {},
                   "machine_off": {},
+                  "mains": {},
+                  "mains_off": {},
                   "mark_done": {},
                   "mode": {},
                   "motion": {},
@@ -1668,6 +1674,7 @@
                   "play": {},
                   "power": {},
                   "previous": {},
+                  "pump": {},
                   "reading": {},
                   "section": {},
                   "settings": {},
@@ -1916,17 +1923,17 @@
             "then": {
               "properties": {
                 "blocks": {
-                  "$ref": "#/definitions/s31"
+                  "$ref": "#/definitions/s33"
                 },
                 "hero": {
-                  "$ref": "#/definitions/s30"
+                  "$ref": "#/definitions/s32"
                 },
                 "picture": {},
                 "signal": {
-                  "$ref": "#/definitions/s28"
+                  "$ref": "#/definitions/s30"
                 },
                 "status": {
-                  "$ref": "#/definitions/s29"
+                  "$ref": "#/definitions/s31"
                 },
                 "tabs": {
                   "if": {
@@ -1941,18 +1948,18 @@
                         "properties": {
                           "badge": {},
                           "blocks": {
-                            "$ref": "#/definitions/s31"
+                            "$ref": "#/definitions/s33"
                           },
                           "car": {},
                           "hero": {
-                            "$ref": "#/definitions/s30"
+                            "$ref": "#/definitions/s32"
                           },
                           "key": {},
                           "signal": {
-                            "$ref": "#/definitions/s28"
+                            "$ref": "#/definitions/s30"
                           },
                           "status": {
-                            "$ref": "#/definitions/s29"
+                            "$ref": "#/definitions/s31"
                           },
                           "title": {
                             "$ref": "#/definitions/s1"
@@ -1973,18 +1980,18 @@
                       "properties": {
                         "badge": {},
                         "blocks": {
-                          "$ref": "#/definitions/s31"
+                          "$ref": "#/definitions/s33"
                         },
                         "car": {},
                         "hero": {
-                          "$ref": "#/definitions/s30"
+                          "$ref": "#/definitions/s32"
                         },
                         "key": {},
                         "signal": {
-                          "$ref": "#/definitions/s28"
+                          "$ref": "#/definitions/s30"
                         },
                         "status": {
-                          "$ref": "#/definitions/s29"
+                          "$ref": "#/definitions/s31"
                         },
                         "title": {
                           "$ref": "#/definitions/s1"
@@ -3434,11 +3441,11 @@
             },
             "then": {
               "items": {
-                "$ref": "#/definitions/s28"
+                "$ref": "#/definitions/s30"
               }
             },
             "else": {
-              "$ref": "#/definitions/s28"
+              "$ref": "#/definitions/s30"
             }
           },
           "size": {},
@@ -3777,11 +3784,11 @@
                   },
                   "then": {
                     "items": {
-                      "$ref": "#/definitions/s28"
+                      "$ref": "#/definitions/s30"
                     }
                   },
                   "else": {
-                    "$ref": "#/definitions/s28"
+                    "$ref": "#/definitions/s30"
                   }
                 },
                 "tap_action": {
@@ -4773,6 +4780,132 @@
     },
     "s28": {
       "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "entity": {},
+              "icon": {},
+              "label": {
+                "$ref": "#/definitions/s1"
+              },
+              "precision": {},
+              "states": {
+                "$ref": "#/definitions/s8"
+              }
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "entity": {},
+            "icon": {},
+            "label": {
+              "$ref": "#/definitions/s1"
+            },
+            "precision": {},
+            "states": {
+              "$ref": "#/definitions/s8"
+            }
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "s29": {
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "if": {
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "above": {},
+              "below": {},
+              "conditions": {
+                "$ref": "#/definitions/s3"
+              },
+              "detail": {
+                "$ref": "#/definitions/s1"
+              },
+              "entity": {},
+              "level": {},
+              "marks": {},
+              "marks_icon": {},
+              "marks_text": {
+                "$ref": "#/definitions/s1"
+              },
+              "state": {},
+              "state_not": {},
+              "text": {
+                "$ref": "#/definitions/s1"
+              },
+              "value": {}
+            },
+            "patternProperties": {
+              "^(x-|_)": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "properties": {
+            "above": {},
+            "below": {},
+            "conditions": {
+              "$ref": "#/definitions/s3"
+            },
+            "detail": {
+              "$ref": "#/definitions/s1"
+            },
+            "entity": {},
+            "level": {},
+            "marks": {},
+            "marks_icon": {},
+            "marks_text": {
+              "$ref": "#/definitions/s1"
+            },
+            "state": {},
+            "state_not": {},
+            "text": {
+              "$ref": "#/definitions/s1"
+            },
+            "value": {}
+          },
+          "patternProperties": {
+            "^(x-|_)": {}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "s30": {
+      "if": {
         "type": "object"
       },
       "then": {
@@ -4788,7 +4921,7 @@
         "additionalProperties": false
       }
     },
-    "s29": {
+    "s31": {
       "if": {
         "type": "array"
       },
@@ -4869,7 +5002,7 @@
         }
       }
     },
-    "s30": {
+    "s32": {
       "if": {
         "type": "object"
       },
@@ -4888,6 +5021,7 @@
               "$ref": "#/definitions/s27"
             }
           },
+          "battery": {},
           "buttons": {
             "if": {
               "type": "object"
@@ -4906,6 +5040,114 @@
             }
           },
           "car": {},
+          "charging_if": {
+            "$ref": "#/definitions/s3"
+          },
+          "circuits": {
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "items": {
+                "if": {
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "back": {},
+                    "back_label": {
+                      "$ref": "#/definitions/s1"
+                    },
+                    "circulating_if": {
+                      "$ref": "#/definitions/s3"
+                    },
+                    "circulating_text": {
+                      "$ref": "#/definitions/s1"
+                    },
+                    "flow": {},
+                    "icon": {},
+                    "idle_text": {
+                      "$ref": "#/definitions/s1"
+                    },
+                    "in_use_if": {
+                      "$ref": "#/definitions/s3"
+                    },
+                    "in_use_text": {
+                      "$ref": "#/definitions/s1"
+                    },
+                    "name": {
+                      "$ref": "#/definitions/s1"
+                    },
+                    "power": {},
+                    "pump": {},
+                    "return": {},
+                    "stopped_if": {
+                      "$ref": "#/definitions/s3"
+                    },
+                    "stopped_text": {
+                      "$ref": "#/definitions/s1"
+                    },
+                    "target": {},
+                    "temperature": {},
+                    "valve": {}
+                  },
+                  "patternProperties": {
+                    "^(x-|_)": {}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "back": {},
+                  "back_label": {
+                    "$ref": "#/definitions/s1"
+                  },
+                  "circulating_if": {
+                    "$ref": "#/definitions/s3"
+                  },
+                  "circulating_text": {
+                    "$ref": "#/definitions/s1"
+                  },
+                  "flow": {},
+                  "icon": {},
+                  "idle_text": {
+                    "$ref": "#/definitions/s1"
+                  },
+                  "in_use_if": {
+                    "$ref": "#/definitions/s3"
+                  },
+                  "in_use_text": {
+                    "$ref": "#/definitions/s1"
+                  },
+                  "name": {
+                    "$ref": "#/definitions/s1"
+                  },
+                  "power": {},
+                  "pump": {},
+                  "return": {},
+                  "stopped_if": {
+                    "$ref": "#/definitions/s3"
+                  },
+                  "stopped_text": {
+                    "$ref": "#/definitions/s1"
+                  },
+                  "target": {},
+                  "temperature": {},
+                  "valve": {}
+                },
+                "patternProperties": {
+                  "^(x-|_)": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
           "co2": {},
           "co2_high": {},
           "co2_very_high": {},
@@ -4963,6 +5205,9 @@
           "fans": {
             "$ref": "#/definitions/s23"
           },
+          "faults": {
+            "$ref": "#/definitions/s29"
+          },
           "finishing": {},
           "finishing_label": {
             "$ref": "#/definitions/s1"
@@ -4978,6 +5223,7 @@
           "house": {},
           "humidity": {},
           "icon": {},
+          "input_voltage": {},
           "inside": {},
           "label": {
             "$ref": "#/definitions/s1"
@@ -4993,7 +5239,10 @@
           "limited": {
             "$ref": "#/definitions/s14"
           },
+          "load": {},
           "low": {},
+          "low_battery": {},
+          "low_runtime": {},
           "low_text": {
             "$ref": "#/definitions/s1"
           },
@@ -5003,6 +5252,7 @@
           "modes": {
             "$ref": "#/definitions/s24"
           },
+          "nominal_power": {},
           "occupancy": {},
           "off_if": {
             "$ref": "#/definitions/s3"
@@ -5010,6 +5260,10 @@
           "off_text": {
             "$ref": "#/definitions/s1"
           },
+          "on_battery_if": {
+            "$ref": "#/definitions/s3"
+          },
+          "output_voltage": {},
           "outside": {},
           "paused": {},
           "phase": {},
@@ -5055,14 +5309,14 @@
             }
           },
           "picture": {},
-          "readings": {
-            "$ref": "#/definitions/s25"
-          },
+          "power": {},
+          "readings": {},
           "remote": {},
           "remote_off_text": {
             "$ref": "#/definitions/s1"
           },
           "running": {},
+          "runtime": {},
           "sensors": {
             "if": {
               "type": "array"
@@ -5474,6 +5728,172 @@
             "if": {
               "properties": {
                 "type": {
+                  "const": "heat_exchanger"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "circuits": {
+                  "if": {
+                    "type": "array"
+                  },
+                  "then": {
+                    "items": {
+                      "if": {
+                        "type": "object"
+                      },
+                      "then": {
+                        "properties": {
+                          "back": {},
+                          "back_label": {
+                            "$ref": "#/definitions/s1"
+                          },
+                          "circulating_if": {
+                            "$ref": "#/definitions/s3"
+                          },
+                          "circulating_text": {
+                            "$ref": "#/definitions/s1"
+                          },
+                          "flow": {},
+                          "icon": {},
+                          "idle_text": {
+                            "$ref": "#/definitions/s1"
+                          },
+                          "in_use_if": {
+                            "$ref": "#/definitions/s3"
+                          },
+                          "in_use_text": {
+                            "$ref": "#/definitions/s1"
+                          },
+                          "name": {
+                            "$ref": "#/definitions/s1"
+                          },
+                          "power": {},
+                          "pump": {},
+                          "return": {},
+                          "stopped_if": {
+                            "$ref": "#/definitions/s3"
+                          },
+                          "stopped_text": {
+                            "$ref": "#/definitions/s1"
+                          },
+                          "target": {},
+                          "temperature": {},
+                          "valve": {}
+                        },
+                        "patternProperties": {
+                          "^(x-|_)": {}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "type": "object"
+                    },
+                    "then": {
+                      "properties": {
+                        "back": {},
+                        "back_label": {
+                          "$ref": "#/definitions/s1"
+                        },
+                        "circulating_if": {
+                          "$ref": "#/definitions/s3"
+                        },
+                        "circulating_text": {
+                          "$ref": "#/definitions/s1"
+                        },
+                        "flow": {},
+                        "icon": {},
+                        "idle_text": {
+                          "$ref": "#/definitions/s1"
+                        },
+                        "in_use_if": {
+                          "$ref": "#/definitions/s3"
+                        },
+                        "in_use_text": {
+                          "$ref": "#/definitions/s1"
+                        },
+                        "name": {
+                          "$ref": "#/definitions/s1"
+                        },
+                        "power": {},
+                        "pump": {},
+                        "return": {},
+                        "stopped_if": {
+                          "$ref": "#/definitions/s3"
+                        },
+                        "stopped_text": {
+                          "$ref": "#/definitions/s1"
+                        },
+                        "target": {},
+                        "temperature": {},
+                        "valve": {}
+                      },
+                      "patternProperties": {
+                        "^(x-|_)": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "faults": {
+                  "$ref": "#/definitions/s29"
+                },
+                "readings": {
+                  "$ref": "#/definitions/s28"
+                },
+                "supply": {},
+                "temp_colors": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "ups"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "battery": {},
+                "charging_if": {
+                  "$ref": "#/definitions/s3"
+                },
+                "faults": {
+                  "$ref": "#/definitions/s29"
+                },
+                "input_voltage": {},
+                "load": {},
+                "low_battery": {},
+                "low_runtime": {},
+                "nominal_power": {},
+                "on_battery_if": {
+                  "$ref": "#/definitions/s3"
+                },
+                "output_voltage": {},
+                "power": {},
+                "readings": {
+                  "$ref": "#/definitions/s28"
+                },
+                "runtime": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
                   "const": "charger"
                 }
               },
@@ -5505,7 +5925,7 @@
         ]
       }
     },
-    "s31": {
+    "s33": {
       "if": {
         "type": "array"
       },
@@ -5518,7 +5938,7 @@
         "$ref": "#/definitions/s16"
       }
     },
-    "s32": {
+    "s34": {
       "if": {
         "type": "object"
       },

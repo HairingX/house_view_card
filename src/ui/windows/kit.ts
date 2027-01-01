@@ -283,6 +283,18 @@ export function holdsOrUnknown(c: Ctx, q: unknown): boolean | null {
   return c.holds(q, false) || (asked(q).every(c.ok) ? false : null);
 }
 
+/** Opens a room's own window (its climate marker's), else Home Assistant's dialog. */
+export function openClimate(c: Ctx, id: string): void {
+  const { card } = c;
+  const m = card.markers.climates.find((k) => k.it.climate.includes(id));
+  if (m && !m.it.window && m.it.tap_action?.action !== "more-info") {
+    card.windows.drill();
+    void card.windows.openClimate(m.it, String(m.it.climate.indexOf(id)));
+    return;
+  }
+  card._moreInfo(id);
+}
+
 /**
  * Whether a rule holds: its own entity does (`state`, `state_not`, `above`, `below`; on by
  * default), and all its conditions do.

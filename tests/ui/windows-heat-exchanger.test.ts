@@ -269,6 +269,21 @@ describe("the heat exchanger hero", () => {
     w.set({});
     expect(w.q(".hxn span").style.fontSize).toBe("10px");
   });
+
+  it("gives a reading's name two lines where it cannot be made small enough", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(90);
+    const wide = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(900);
+    const readings = [1, 2, 3, 4].map((n) => ({
+      entity: "sensor.low",
+      label: `A long ${String(n)}`,
+    }));
+    const w = await hero({ readings });
+    const name = w.q(".hxt small");
+    expect([name.style.whiteSpace, name.style.fontSize]).toEqual(["normal", ""]);
+    wide.mockReturnValue(90);
+    w.set({});
+    expect(name.style.whiteSpace).toBe("");
+  });
 });
 
 describe("the heat exchanger hero's faults", () => {

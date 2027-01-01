@@ -86,6 +86,9 @@ const SIGNAL: KeysShape = { keys: keys("entity", "min", "max", "lost") };
 /** An entity whose state says something is on, and the states that count. */
 const SOURCE: KeysShape = { keys: keys("entity", "attribute", "is") };
 
+/** Such a source with its name. */
+const NAMED_SOURCE: KeysShape = { keys: { ...SOURCE.keys, ...texts("label") } };
+
 /** A thermostat's alert: an entity that is on while something is wrong. */
 const ALERT: KeysShape = { keys: { ...keys("entity", "icon", "level"), ...texts("label") } };
 
@@ -98,6 +101,9 @@ const CONTROL_ROW: KeysShape = {
     disabled_if: CONDITIONS,
   },
 };
+
+/** Such a row with its icon too. */
+const ICON_CONTROL_ROW: KeysShape = { keys: { ...CONTROL_ROW.keys, ...keys("icon") } };
 
 /** What to do with an entity: open, close, on, off, toggle, stop, or a position or brightness. */
 const DO: KeysShape = { keys: keys("position", "brightness") };
@@ -322,6 +328,46 @@ export const HERO: KeysShape = {
           ...SCHEME_PARTS,
         },
       },
+      floor_heating: {
+        keys: {
+          water: { keys: { ...keys("icon", "temperature", "target", "pump"), ...texts("label") } },
+          rooms: {
+            list: {
+              keys: {
+                ...keys("entity", "icon", "floor", "reason"),
+                ...texts("label"),
+                heating: SOURCE,
+                held_back: SOURCE,
+              },
+            },
+          },
+          reasons: TEXTS,
+          ...SCHEME_PARTS,
+        },
+      },
+      water_softener: {
+        keys: {
+          ...keys(
+            "hardness_in",
+            "hardness_out",
+            "hardness_unit",
+            "flow",
+            "full",
+            "salt",
+            "salt_days",
+          ),
+          columns: {
+            list: {
+              keys: {
+                ...keys("remaining", "regenerated"),
+                ...texts("name"),
+                regenerating_if: CONDITIONS,
+              },
+            },
+          },
+          ...SCHEME_PARTS,
+        },
+      },
       charger: { keys: {} },
       car: { keys: keys("car") },
     },
@@ -370,7 +416,13 @@ export const BLOCK: KeysShape = {
       options: CONTROL_ROW,
       stepper: CONTROL_ROW,
       lamps: { keys: { room: ANY, items: { list: ICON_ROW }, entities: { list: ICON_ROW } } },
-      switches: { keys: { items: { list: CONTROL_ROW }, entities: { list: CONTROL_ROW } } },
+      switches: {
+        keys: {
+          ...keys("columns"),
+          items: { list: ICON_CONTROL_ROW },
+          entities: { list: ICON_CONTROL_ROW },
+        },
+      },
       group: {
         keys: {
           items: { list: CONTROL_ROW },
@@ -393,6 +445,14 @@ export const BLOCK: KeysShape = {
           shade: { keys: { ...keys("entity", "is", "color", "list"), ...texts("label") } },
         },
       },
+      timeline: {
+        keys: {
+          ...keys("hours", "is", "color"),
+          items: { list: NAMED_SOURCE },
+          entities: { list: NAMED_SOURCE },
+        },
+      },
+      daily: { keys: keys("entity", "today", "days", "color", "precision") },
       device: { keys: { ...keys("entity", "read_only"), ...texts("label") } },
       charger_session: { keys: {} },
       prices: { keys: keys("entity", "unit", "cheapest") },

@@ -10,9 +10,10 @@ import { attr } from "../../core/hass.ts";
 import { or, list, type Yaml } from "../../core/values.ts";
 import type { Block, ControlRow, CustomBlock, Levels } from "../../config/windows.ts";
 import { levelOptions, stepValue } from "../../model/windows.ts";
-import { add, paint } from "../lit.ts";
+import { add, nodes, paint } from "../lit.ts";
 import { answer, press } from "../press.ts";
 import { history } from "./history.ts";
+import { daily, timeline } from "./days.ts";
 import { CHEV, optText, pic, pick, pickButton, text, type Ctx, type Draw } from "./kit.ts";
 import { t } from "../../core/i18n.ts";
 
@@ -422,8 +423,14 @@ const BLOCKS: Builders = {
     };
   },
   switches(c, el, b) {
-    const w = box(el, "wgrp");
-    return all(b.items.map((x) => controlRow(c, w, x, "switch")));
+    const w = box(el, b.two ? "wgrp two" : "wgrp");
+    return all(
+      b.items.map((x) => {
+        const draw = controlRow(c, w, x, "switch");
+        if (x.icon) w.lastElementChild?.prepend(nodes(pic(x.icon, "wsi")));
+        return draw;
+      }),
+    );
   },
   // a group of controls under one heading (a washer's program): each row as its entity suits, or
   // as: options | stepper | switch
@@ -596,6 +603,8 @@ const BLOCKS: Builders = {
     };
   },
   history,
+  timeline,
+  daily,
   // the device's own list of values (as Home Assistant's device page), opened from a row
   device(c, el, b) {
     if (!b.entity) return null;
@@ -639,6 +648,10 @@ export function drawBlock(c: Ctx, el: HTMLElement, b: OwnBlock): Draw | null | u
       return BLOCKS.settings(c, el, b);
     case "history":
       return BLOCKS.history(c, el, b);
+    case "timeline":
+      return BLOCKS.timeline(c, el, b);
+    case "daily":
+      return BLOCKS.daily(c, el, b);
     case "device":
       return BLOCKS.device(c, el, b);
   }

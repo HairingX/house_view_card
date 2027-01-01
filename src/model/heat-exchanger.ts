@@ -105,8 +105,14 @@ const LITRES_PER_HOUR: Readonly<Record<string, number>> = {
   "l/min": 60,
   "L/s": 3600,
   "m³/h": 1000,
+  "m3/h": 1000,
   "gal/min": 227.125,
 };
+
+/** A flow in litres an hour; NaN for a unit the card does not know. */
+export function litresPerHour(flow: number, unit: unknown): number {
+  return flow * (LITRES_PER_HOUR[String(unit)] ?? NaN);
+}
 
 /**
  * The heat water takes up, in kW, from its flow and the temperatures after and before; NaN where
@@ -119,7 +125,7 @@ export function heatPower(
   before: number,
   tempUnit: unknown,
 ): number {
-  const litres = flow * (LITRES_PER_HOUR[String(flowUnit)] ?? NaN);
+  const litres = litresPerHour(flow, flowUnit);
   const kelvin = (after - before) * (tempUnit === "°F" ? 5 / 9 : 1);
   return (litres * kelvin * 4.186) / 3600;
 }

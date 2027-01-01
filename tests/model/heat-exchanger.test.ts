@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { flowSeconds, heatLayout, heatPower } from "../../src/model/heat-exchanger.ts";
+import {
+  flowSeconds,
+  heatLayout,
+  heatPower,
+  litresPerHour,
+} from "../../src/model/heat-exchanger.ts";
 
 describe("where a heating unit's parts are drawn", () => {
   it("one exchanger over the other, the returns at the outer edges and the supply between them", () => {
@@ -58,5 +63,14 @@ describe("the heat water takes up", () => {
   it("is not known for a flow in a unit the card does not know", () => {
     expect(heatPower(420, "%", 50, 9, "°C")).toBeNaN();
     expect(heatPower(420, undefined, 50, 9, "°C")).toBeNaN();
+  });
+});
+
+describe("a flow in litres an hour", () => {
+  it("is worked out from its unit, and not known for another", () => {
+    expect(["L/h", "m³/h", "m3/h", "L/min"].map((u) => litresPerHour(2, u))).toEqual([
+      2, 2000, 2000, 120,
+    ]);
+    expect(litresPerHour(2, "gpm")).toBeNaN();
   });
 });

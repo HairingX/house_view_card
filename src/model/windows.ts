@@ -289,6 +289,39 @@ export function agoText(iso: unknown, now: number, lang: Intl.LocalesArgument): 
   return new Date(at).toLocaleDateString(lang, { day: "numeric", month: "short" });
 }
 
+/** A time by its day and hour: "today 04:43", "yesterday 04:42", "Dec 30 04:42". */
+export function dayText(
+  iso: unknown,
+  now: number,
+  lang: Intl.LocalesArgument,
+  hour12?: boolean,
+): string {
+  const at = new Date(Date.parse(String(iso)));
+  if (!Number.isFinite(at.getTime())) return "–";
+  const day = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(new Date(now)) - day(at)) / 864e5);
+  const time = at.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12 });
+  return days === 0
+    ? t("todayAt", { time })
+    : days === 1
+      ? t("yesterdayAt", { time })
+      : `${at.toLocaleDateString(lang, { day: "numeric", month: "short" })} ${time}`;
+}
+
+/** The marks of a timeline: round hours of the day, or midnights where it is longer than two days. */
+export function dayTicks(t0: number, t1: number): number[] {
+  const hours = (t1 - t0) / 3600e3;
+  const step = hours <= 24 ? 6 : hours <= 48 ? 12 : 24 * Math.ceil(hours / 168);
+  const d = new Date(t0);
+  d.setHours(0, 0, 0, 0);
+  const out: number[] = [];
+  while (d.getTime() < t1) {
+    if (d.getTime() >= t0) out.push(d.getTime());
+    d.setHours(d.getHours() + step);
+  }
+  return out;
+}
+
 /** How long someone has been seen, or not ("less than a minute", "2 h 5 min", "3 days"). */
 export function presenceDuration(ms: number): string {
   const m = Math.floor(ms / 60000);

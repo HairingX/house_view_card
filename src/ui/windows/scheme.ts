@@ -26,12 +26,18 @@ export interface SchemeView {
   readonly known: boolean;
   /** The class of an entity a fault marks: `hxcrit`, `hxwarn`, or none. */
   readonly mark: (id: string | undefined) => string;
-  /** A button that opens an entity, in the colour of its mark; without an entity it does nothing. */
+  /** The fault that marks an entity; the worst of several. */
+  readonly fault: (id: string | undefined) => Fault | undefined;
+  /**
+   * A button that opens an entity, or does what `run` does, in the colour of its mark; without an
+   * entity it does nothing.
+   */
   readonly tap: (
     cls: string,
     id: string | undefined,
     inner: unknown,
     style?: string,
+    run?: () => void,
   ) => TemplateResult;
 }
 
@@ -40,6 +46,8 @@ export interface SchemePicture {
   readonly above?: TemplateResult;
   readonly drawing: TemplateResult;
   readonly height: number;
+  /** It is drawn without a frame round it. */
+  readonly bare?: boolean;
 }
 
 /**
@@ -53,14 +61,22 @@ export function pipe(d: string, color: string, seconds: number | null): Template
   }`;
 }
 
-/** Makes words that are wider than their place smaller, down to 10 px, so that none is cut. */
+/**
+ * Makes words that are wider than their place smaller, down to 10 px, so that none is cut; a
+ * reading's name that would have to be smaller takes two lines.
+ */
 function fit(root: ParentNode): void {
   for (const e of root.querySelectorAll<HTMLElement>(
-    ".hxn span, .hxs span, .hxq > span, .hxi b, small",
+    ".hxn span, .hxs span, .hxq > span, .hxi b, .fhn > span, .fhs span, .wsv span, .wsv b, small",
   )) {
     e.style.fontSize = "";
+    e.style.whiteSpace = "";
     if (e.scrollWidth <= e.clientWidth) continue;
     const size = parseFloat(getComputedStyle(e).fontSize);
+    if (e.matches(".hxt small") && (size * e.clientWidth) / e.scrollWidth < 10) {
+      e.style.whiteSpace = "normal";
+      continue;
+    }
     e.style.fontSize = `${String(Math.max(10, Math.floor(((size * e.clientWidth) / e.scrollWidth) * 10) / 10))}px`;
   }
 }
@@ -91,6 +107,8 @@ export function scheme(
   const above = part("hxa");
   const hero = part("hx");
   const tiles = part("hxt");
+  // up to three stand in one row, also on a phone
+  if (x.readings.length <= 3) tiles.style.setProperty("--n", String(x.readings.length));
 
   const draw = (): void => {
     const known = ids.some(c.ok);
@@ -104,13 +122,15 @@ export function scheme(
     for (const f of [...faults].sort((a, b) => Number(a.critical) - Number(b.critical)))
       for (const id of f.marks) marks.set(id, f);
     const level = (f: Fault): string => (f.critical ? "hxcrit" : "hxwarn");
+    const fault = (id: string | undefined): Fault | undefined => marks.get(String(id));
     const mark = (id: string | undefined): string => {
-      const f = marks.get(String(id));
+      const f = fault(id);
       return f ? level(f) : "";
     };
-    const tap: SchemeView["tap"] = (cls, id, inner, style = "") =>
+    const tap: SchemeView["tap"] = (cls, id, inner, style = "", run) =>
       html`<button type="button" class="${cls} ${mark(id)}" style=${style} ?disabled=${!id} @click=${() => {
-        card._moreInfo(id);
+        if (run) run();
+        else card._moreInfo(id);
       }}>${inner}</button>`;
 
     render(
@@ -127,14 +147,15 @@ export function scheme(
       bars,
     );
 
-    const p = picture({ width: or(hero.clientWidth, WIDTH), known, mark, tap });
+    const p = picture({ width: or(hero.clientWidth, WIDTH), known, mark, fault, tap });
     render(p.above ?? nothing, above);
     render(p.drawing, hero);
+    hero.classList.toggle("bare", !!p.bare);
     hero.style.height = `${String(p.height)}px`;
 
     render(
       x.readings.map((r) => {
-        const f = marks.get(String(r.entity));
+        const f = fault(r.entity);
         const named = r.states.get(String(c.st(r.entity)?.state));
         const value = !c.ok(r.entity)
           ? "–"

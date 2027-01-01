@@ -8,7 +8,7 @@
 
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { attr } from "../../core/hass.ts";
-import { isYaml, list, or, yaml } from "../../core/values.ts";
+import { isYaml, list, or, yaml, type Yaml } from "../../core/values.ts";
 import type { HistoryBlock, HistoryLine } from "../../config/windows.ts";
 import {
   buckets,
@@ -32,6 +32,48 @@ const finite = Number.isFinite;
 interface Point {
   readonly t: number;
   readonly v: unknown;
+}
+
+/** A state an entity had, and from when. */
+export interface Recorded {
+  readonly id: string;
+  /** In milliseconds. */
+  readonly t: number;
+  readonly state: unknown;
+  /** Its attributes, where they were asked for. */
+  readonly attributes: Yaml;
+}
+
+/** Asks Home Assistant for the states of some hours back; nothing without a connection. */
+export function recorded(
+  c: Ctx,
+  ids: readonly string[],
+  hours: number,
+  attributes: boolean,
+): Promise<readonly Recorded[]> | undefined {
+  return c
+    .h()
+    .connection?.sendMessagePromise({
+      type: "history/history_during_period",
+      start_time: new Date(Date.now() - hours * 3600e3).toISOString(),
+      entity_ids: ids,
+      minimal_response: !attributes,
+      no_attributes: !attributes,
+      significant_changes_only: false,
+    })
+    .then((r) => {
+      const res = yaml(r);
+      return ids.flatMap((id) =>
+        list(res[id])
+          .filter(isYaml)
+          .map((row) => ({
+            id,
+            t: Number(row.lu ?? row.lc ?? Date.parse(String(row.last_changed)) / 1000) * 1000,
+            state: row.s ?? row.state,
+            attributes: yaml(row.a ?? row.attributes),
+          })),
+      );
+    });
 }
 
 /**
@@ -86,26 +128,10 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
     key = "";
     set(el.querySelector(".hh b"), or(b.title, periodTitle(H)));
     for (const x of hpers) x.setAttribute("aria-pressed", String(Number(x.dataset.h) === H));
-    void c
-      .h()
-      .connection?.sendMessagePromise({
-        type: "history/history_during_period",
-        start_time: new Date(Date.now() - H * 3600e3).toISOString(),
-        entity_ids: ids,
-        minimal_response: true,
-        no_attributes: true,
-        significant_changes_only: false,
-      })
-      .then((r) => {
+    void recorded(c, ids, H, false)
+      ?.then((rows) => {
         if (g !== gen) return;
-        const res = yaml(r);
-        for (const id of ids)
-          for (const row of list(res[id]).filter(isYaml))
-            add(
-              id,
-              Number(row.lu ?? row.lc ?? Date.parse(String(row.last_changed)) / 1000) * 1000,
-              row.s ?? row.state,
-            );
+        for (const r of rows) add(r.id, r.t, r.state);
         loaded = true;
         c.redraw();
       })

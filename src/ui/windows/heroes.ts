@@ -43,8 +43,10 @@ import { holdsNow } from "../../model/heat.ts";
 import { paint } from "../lit.ts";
 import { answer, press } from "../press.ts";
 import { levels } from "./blocks.ts";
+import { floorHeating } from "./floor-heating.ts";
 import { heatExchanger } from "./heat-exchanger.ts";
 import { ups } from "./ups.ts";
+import { waterSoftener } from "./water-softener.ts";
 import {
   isEnt,
   optText,
@@ -55,6 +57,7 @@ import {
   text,
   type Ctx,
   type Draw,
+  openClimate,
 } from "./kit.ts";
 import { t } from "../../core/i18n.ts";
 
@@ -1014,17 +1017,7 @@ function rooms(c: Ctx, el: HTMLElement, x: RoomsHero): Draw {
     const e = pickButton(el, `[data-i="${String(i)}"]`);
     // a room opens its own window (its climate marker's), else Home Assistant's dialog
     e.addEventListener("click", () => {
-      const id = r.entity;
-      const m =
-        typeof id === "string"
-          ? card.markers.climates.find((k) => k.it.climate.includes(id))
-          : undefined;
-      if (m && typeof id === "string" && !m.it.window && m.it.tap_action?.action !== "more-info") {
-        card.windows.drill();
-        void card.windows.openClimate(m.it, String(m.it.climate.indexOf(id)));
-        return;
-      }
-      card._moreInfo(text(id));
+      openClimate(c, text(r.entity));
     });
     return { r, e };
   });
@@ -1100,5 +1093,9 @@ export function drawHero(c: Ctx, el: HTMLElement, x: Exclude<Hero, CustomHero>):
       return heatExchanger(c, el, x);
     case "ups":
       return ups(c, el, x);
+    case "floor_heating":
+      return floorHeating(c, el, x);
+    case "water_softener":
+      return waterSoftener(c, el, x);
   }
 }

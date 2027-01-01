@@ -36,6 +36,8 @@ import {
   valueRange,
   valueStep,
   type ConditionEnv,
+  dayText,
+  dayTicks,
 } from "../../src/model/windows.ts";
 
 const ent = (
@@ -481,5 +483,31 @@ describe("history", () => {
     useLanguage({ language: "da" });
     expect(periodName(6)).toBe("6 t");
     expect(periodTitle(168)).toBe("Seneste 7 dage");
+  });
+});
+
+describe("a time by its day", () => {
+  const now = new Date(2026, 5, 2, 12).getTime();
+  const of = (day: number): string =>
+    dayText(new Date(2026, 5, day, 4, 43).toISOString(), now, "en", false);
+
+  it("says today, yesterday, else the date", () => {
+    expect([2, 1, -1].map(of)).toEqual(["today 04:43", "yesterday 04:43", "May 30 04:43"]);
+    expect(dayText("unknown", now, "en")).toBe("–");
+  });
+});
+
+describe("the marks of a timeline", () => {
+  const end = new Date(2026, 5, 15, 12).getTime();
+  const hours = (n: number): string[] =>
+    dayTicks(end - n * 3600e3, end).map((t) => {
+      const d = new Date(t);
+      return `${String(d.getDate())}/${String(d.getHours())}`;
+    });
+
+  it("are round hours, or days where it is long", () => {
+    expect(hours(24)).toEqual(["14/12", "14/18", "15/0", "15/6"]);
+    expect(hours(48)).toEqual(["13/12", "14/0", "14/12", "15/0"]);
+    expect(hours(72)).toEqual(["13/0", "14/0", "15/0"]);
   });
 });

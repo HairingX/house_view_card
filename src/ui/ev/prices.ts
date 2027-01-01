@@ -285,7 +285,11 @@ export class Prices {
       const t1 = last.t + HOUR;
       const pmax = Math.max(...ps) * 1.05;
       const pmin = Math.min(0, ...ps.slice(0, 1));
-      const G = 30; // room on the left for the price scale
+      // a few round levels, so øre, kroner or tens of kroner are plain to see
+      const { dec, ticks } = priceTicks(pmin, pmax);
+      const levels = ticks.map((v) => ({ v, label: `${v.toFixed(dec)} ${unit}`.trim() }));
+      // room on the left for the price scale
+      const G = Math.max(30, Math.ceil(Math.max(...levels.map((l) => l.label.length)) * 5.8) + 8);
       geo = { t0, t1, ser, unit, G };
       const X = (t: number): number => G + ((t - t0) / (t1 - t0)) * (W - G);
       const Y = (p: number): number =>
@@ -302,16 +306,12 @@ export class Prices {
       const fc = ser.filter((e) => e.fc);
       const g: SVGTemplateResult[] = [];
       const yt: SVGTemplateResult[] = [];
-      // a few round levels, so øre, kroner or tens of kroner are plain to see
-      const { dec, ticks } = priceTicks(pmin, pmax);
-      for (const v of ticks) {
+      for (const { v, label } of levels) {
         const y = Y(v);
         g.push(
           svg`<path d="M${G},${y.toFixed(1)}H${W}" class="${Math.abs(v) < 1e-9 ? "yz" : "yg"}"/>`,
         );
-        yt.push(
-          svg`<text x="${G - 6}" y="${(y + 3.5).toFixed(1)}" class="yl">${v.toFixed(dec)}</text>`,
-        );
+        yt.push(svg`<text x="${G - 6}" y="${(y + 3.5).toFixed(1)}" class="yl">${label}</text>`);
       }
       for (let d = new Date(t0); d.getTime() < t1; d.setDate(d.getDate() + 1)) {
         d.setHours(0, 0, 0, 0);

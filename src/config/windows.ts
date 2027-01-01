@@ -30,6 +30,17 @@ export const TEMP_COLORS: TempScale = [
   [30, "#ff7a59"],
 ];
 
+/** The colours of water in a heating unit by its temperature: cold blue to hot red. */
+export const WATER_COLORS: TempScale = [
+  [15, "#5ca0ff"],
+  [30, "#6e96f5"],
+  [35, "#be96dc"],
+  [38, "#ec9e87"],
+  [41, "#f2b45c"],
+  [48, "#ff8c55"],
+  [57, "#ff5c46"],
+];
+
 /** The colours of a history chart's lines, in turn, for those that set none. */
 export const LINE_COLORS = ["#eef2f6", "#ff9f6b", "#5cc8ff", "#b39dfa", "#7ee0a8"] as const;
 
@@ -397,6 +408,174 @@ export interface RoomsHero extends HeroBase {
   readonly off_if: Conditions;
 }
 
+/** A circuit of a heating unit, such as the floor heating or the hot water, with its exchanger. */
+export interface HeatCircuit {
+  /** Default none. */
+  readonly name: string;
+  /** Its icon; without one, the card's `heating` icon. */
+  readonly icon?: string | undefined;
+  /** The water out to the circuit. */
+  readonly temperature?: string | undefined;
+  readonly target?: string | undefined;
+  /** The supply's water after this exchanger. */
+  readonly return?: string | undefined;
+  /** The circuit's water back to the exchanger. */
+  readonly back?: string | undefined;
+  /** Default `Water back`. */
+  readonly back_label: string;
+  /** How open its valve is, in %. */
+  readonly valve?: string | undefined;
+  readonly flow?: string | undefined;
+  readonly power?: string | undefined;
+  readonly pump?: string | undefined;
+  /** It takes heat while these hold; never without them. */
+  readonly in_use_if: Conditions;
+  /** Default `In use`. */
+  readonly in_use_text: string;
+  /** Its water goes round without taking heat while these hold. */
+  readonly circulating_if: Conditions;
+  /** Default `Circulating`. */
+  readonly circulating_text: string;
+  /** What it says otherwise; default `Idle`. */
+  readonly idle_text: string;
+  /** Something has stopped it while these hold. */
+  readonly stopped_if: Conditions;
+  /** Default `Stopped`. */
+  readonly stopped_text: string;
+}
+
+/** A fault of a unit drawn as a scheme: a bar over the drawing, and a mark on the part it is about. */
+export interface Fault {
+  /** When it is there, as a rule of a status line. */
+  readonly rule: Yaml;
+  readonly entity?: string | undefined;
+  readonly text: string;
+  /** Default none. */
+  readonly detail: string;
+  /** An entity shown after the detail, such as the unit's code. */
+  readonly value?: string | undefined;
+  /** Red, for what has stopped; else yellow. */
+  readonly critical: boolean;
+  /** The entities marked where they are shown. */
+  readonly marks: readonly string[];
+  /** Words after a marked reading; default none. */
+  readonly marks_text: string;
+  /** An icon in place of a marked reading's own. */
+  readonly marks_icon?: string | undefined;
+}
+
+/** A reading in a tile, whose states may have names of their own. */
+export interface SchemeReading extends Reading {
+  readonly states: ReadonlyMap<string, string>;
+  /** The unit it is shown in; default its entity's own. */
+  readonly unit?: string | undefined;
+}
+
+/** What the heroes drawn as a scheme of pipes or cables share. */
+export interface SchemeHero extends HeroBase {
+  readonly readings: readonly SchemeReading[];
+  readonly faults: readonly Fault[];
+}
+
+/** A heating unit, such as for district heating, with one or two heat exchangers. */
+export interface HeatExchangerHero extends SchemeHero {
+  readonly type: "heat_exchanger";
+  readonly supply?: string | undefined;
+  /** At most two. */
+  readonly circuits: readonly HeatCircuit[];
+  /** Default {@link WATER_COLORS}. */
+  readonly temp_colors: TempScale;
+}
+
+/** A UPS: the mains, what it feeds, and its battery. */
+export interface UpsHero extends SchemeHero {
+  readonly type: "ups";
+  /** It runs on its battery while these hold. */
+  readonly on_battery_if: Conditions;
+  /** Its battery charges while these hold. */
+  readonly charging_if: Conditions;
+  /** The battery's charge, in %. */
+  readonly battery?: string | undefined;
+  /** The charge at which the shutdown starts, an entity or a number. */
+  readonly low_battery: unknown;
+  /** How long the battery lasts. */
+  readonly runtime?: string | undefined;
+  /** The time left at which the shutdown starts: an entity, or a number of minutes. */
+  readonly low_runtime: unknown;
+  /** How much of its nominal power is used, in %. */
+  readonly load?: string | undefined;
+  /** An entity, or a number of watts. */
+  readonly nominal_power: unknown;
+  readonly power?: string | undefined;
+  readonly input_voltage?: string | undefined;
+  readonly output_voltage?: string | undefined;
+}
+
+/** The water to the floors. */
+export interface FloorWater {
+  /** Default `Water out`. */
+  readonly label: string;
+  /** Its icon; without one, the card's `water_out` icon. */
+  readonly icon?: string | undefined;
+  readonly temperature?: string | undefined;
+  readonly target?: string | undefined;
+  readonly pump?: string | undefined;
+}
+
+/** A room with floor heating: its climate entity. */
+export interface FloorRoom extends EntityRow {
+  readonly entity: string;
+  readonly icon?: string | undefined;
+  /** The floor's temperature. */
+  readonly floor?: string | undefined;
+  /** When it heats; default the climate entity's `hvac_action` is `heating`. */
+  readonly heating: HeatSource;
+  /** When it wants heat and is held back; never without one. */
+  readonly held_back: HeatSource | null;
+  /** The entity whose state is why. */
+  readonly reason?: string | undefined;
+}
+
+/** The rooms of a floor heating on the pipe that feeds them. */
+export interface FloorHeatingHero extends SchemeHero {
+  readonly type: "floor_heating";
+  /** Null where the water is not measured. */
+  readonly water: FloorWater | null;
+  readonly rooms: readonly FloorRoom[];
+  /** Words for why a room is held back, by the reason's state. */
+  readonly reasons: ReadonlyMap<string, string>;
+}
+
+/** A column of a water softener. */
+export interface SoftenerColumn {
+  /** Default `Column 1`, `Column 2`. */
+  readonly name: string;
+  /** The litres left until it is regenerated. */
+  readonly remaining?: string | undefined;
+  /** When it was last regenerated. */
+  readonly regenerated?: string | undefined;
+  /** It regenerates while these hold; never without them. */
+  readonly regenerating_if: Conditions;
+}
+
+/** A water softener with one or two columns, and its salt. */
+export interface WaterSoftenerHero extends SchemeHero {
+  readonly type: "water_softener";
+  readonly hardness_in?: string | undefined;
+  readonly hardness_out?: string | undefined;
+  /** The unit of the hardness; without one, the entities' own. */
+  readonly hardness_unit?: string | undefined;
+  readonly flow?: string | undefined;
+  /** At most two. */
+  readonly columns: readonly SoftenerColumn[];
+  /** The litres of a full column: an entity or a number. */
+  readonly full: unknown;
+  /** The salt left, in %. */
+  readonly salt?: string | undefined;
+  /** How many days it lasts. */
+  readonly salt_days?: string | undefined;
+}
+
 /** A hero or block of a type the card does not build itself: a part it adds of its own reads it. */
 export interface CustomPart {
   readonly type: "part";
@@ -418,16 +597,20 @@ export type Hero =
   | PresenceHero
   | ThermostatHero
   | RoomsHero
+  | HeatExchangerHero
+  | UpsHero
+  | FloorHeatingHero
+  | WaterSoftenerHero
   | CustomHero;
 
-/** A temperature scale as written, `[[°C, colour], ...]`; default {@link TEMP_COLORS}. */
-function tempScale(v: unknown): TempScale {
+/** A temperature scale as written, `[[°C, colour], ...]`, or the default. */
+function tempScale(v: unknown, dflt: TempScale = TEMP_COLORS): TempScale {
   return Array.isArray(v) && v.length > 1
     ? list(v).map((p): [number, string] => {
         const [a, col] = list(p);
         return [Number(a), String(col)];
       })
-    : TEMP_COLORS;
+    : dflt;
 }
 
 function ventilation(x: Yaml, base: HeroBase, type: "hvac" | "wall"): HvacHero | WallHero {
@@ -597,6 +780,155 @@ function rooms(x: Yaml, base: HeroBase): RoomsHero {
   };
 }
 
+/** The readings and the faults of a hero drawn as a scheme. */
+function schemeParts(x: Yaml): Pick<SchemeHero, "readings" | "faults"> {
+  return {
+    readings: refs(x.readings).map((r) => ({
+      ...valueRow(r),
+      icon: words(r.icon),
+      label: wordsOr(r.label, ""),
+      states: renames(r.states),
+      unit: words(r.unit),
+    })),
+    // a fault without a condition would never go away
+    faults: list(x.faults)
+      .filter(isYaml)
+      .filter((f) => !!f.entity || !!f.conditions)
+      .map((f) => ({
+        rule: {
+          entity: f.entity,
+          state: f.state,
+          state_not: f.state_not,
+          above: f.above,
+          below: f.below,
+          conditions: f.conditions,
+        },
+        entity: entityId(f.entity),
+        text: wordsOr(f.text, ""),
+        detail: wordsOr(f.detail, ""),
+        value: entityId(f.value),
+        critical: f.level === "critical",
+        marks: texts(f.marks),
+        marks_text: wordsOr(f.marks_text, ""),
+        marks_icon: words(f.marks_icon),
+      })),
+  };
+}
+
+function heatExchanger(x: Yaml, base: HeroBase): HeatExchangerHero {
+  return {
+    ...base,
+    type: "heat_exchanger",
+    supply: entityId(x.supply),
+    circuits: list(x.circuits)
+      .filter(isYaml)
+      .slice(0, 2)
+      .map((k) => ({
+        name: wordsOr(k.name, ""),
+        icon: words(k.icon),
+        temperature: entityId(k.temperature),
+        target: entityId(k.target),
+        return: entityId(k.return),
+        back: entityId(k.back),
+        back_label: wordsOr(k.back_label, t("waterBack")),
+        valve: entityId(k.valve),
+        flow: entityId(k.flow),
+        power: entityId(k.power),
+        pump: entityId(k.pump),
+        in_use_if: k.in_use_if,
+        in_use_text: wordsOr(k.in_use_text, t("inUse")),
+        circulating_if: k.circulating_if,
+        circulating_text: wordsOr(k.circulating_text, t("circulating")),
+        idle_text: wordsOr(k.idle_text, t("idle")),
+        stopped_if: k.stopped_if,
+        stopped_text: wordsOr(k.stopped_text, t("stopped")),
+      })),
+    ...schemeParts(x),
+    temp_colors: tempScale(x.temp_colors, WATER_COLORS),
+  };
+}
+
+function ups(x: Yaml, base: HeroBase): UpsHero {
+  return {
+    ...base,
+    type: "ups",
+    on_battery_if: x.on_battery_if,
+    charging_if: x.charging_if,
+    battery: entityId(x.battery),
+    low_battery: x.low_battery,
+    runtime: entityId(x.runtime),
+    low_runtime: x.low_runtime,
+    load: entityId(x.load),
+    nominal_power: x.nominal_power,
+    power: entityId(x.power),
+    input_voltage: entityId(x.input_voltage),
+    output_voltage: entityId(x.output_voltage),
+    ...schemeParts(x),
+  };
+}
+
+function floorHeating(x: Yaml, base: HeroBase): FloorHeatingHero {
+  const w = yaml(x.water);
+  return {
+    ...base,
+    type: "floor_heating",
+    water: x.water
+      ? {
+          label: wordsOr(w.label, t("waterOut")),
+          icon: words(w.icon),
+          temperature: entityId(w.temperature),
+          target: entityId(w.target),
+          pump: entityId(w.pump),
+        }
+      : null,
+    rooms: refs(x.rooms).flatMap((r) => {
+      const entity = entityId(r.entity);
+      if (!entity) return [];
+      return [
+        {
+          entity,
+          label: words(r.label),
+          icon: words(r.icon),
+          floor: entityId(r.floor),
+          heating: heatSource(r.heating, "heating") ?? {
+            entity,
+            attr: "hvac_action",
+            is: "heating",
+          },
+          held_back: heatSource(r.held_back, "blocked_heating"),
+          reason: entityId(r.reason),
+        },
+      ];
+    }),
+    reasons: renames(x.reasons),
+    ...schemeParts(x),
+  };
+}
+
+function waterSoftener(x: Yaml, base: HeroBase): WaterSoftenerHero {
+  return {
+    ...base,
+    type: "water_softener",
+    hardness_in: entityId(x.hardness_in),
+    hardness_out: entityId(x.hardness_out),
+    hardness_unit: words(x.hardness_unit),
+    flow: entityId(x.flow),
+    columns: list(x.columns)
+      .filter(isYaml)
+      .slice(0, 2)
+      .map((k, i) => ({
+        name: wordsOr(k.name, t("columnN", { n: i + 1 })),
+        remaining: entityId(k.remaining),
+        regenerated: entityId(k.regenerated),
+        regenerating_if: k.regenerating_if,
+      })),
+    full: x.full,
+    salt: entityId(x.salt),
+    salt_days: entityId(x.salt_days),
+    ...schemeParts(x),
+  };
+}
+
 /** A hero read from its YAML; a type the card does not build itself is kept as written. */
 export function readHero(x: Yaml): Hero {
   const base: HeroBase = { visibility: x.visibility };
@@ -614,6 +946,14 @@ export function readHero(x: Yaml): Hero {
       return thermostat(x, base);
     case "rooms":
       return rooms(x, base);
+    case "heat_exchanger":
+      return heatExchanger(x, base);
+    case "ups":
+      return ups(x, base);
+    case "floor_heating":
+      return floorHeating(x, base);
+    case "water_softener":
+      return waterSoftener(x, base);
     default:
       return { ...base, type: "part", name: String(x.type), options: x };
   }
@@ -725,7 +1065,9 @@ export interface LampsBlock extends BlockBase {
 /** Switches. */
 export interface SwitchesBlock extends BlockBase {
   readonly type: "switches";
-  readonly items: readonly (ControlRow & ItemRow)[];
+  readonly items: readonly (ControlRow & IconRow)[];
+  /** They stand two in a row. */
+  readonly two: boolean;
 }
 
 /** Controls under one heading, each as its entity suits or `as` says. */
@@ -765,6 +1107,26 @@ export interface HistoryBlock extends BlockBase {
   readonly shade: Shade | null;
 }
 
+/** When each of some things was on, a row for each. */
+export interface TimelineBlock extends BlockBase {
+  readonly type: "timeline";
+  readonly items: readonly (HeatSource & { readonly label?: string | undefined })[];
+  readonly hours: number;
+  readonly color: string;
+}
+
+/** How much was used each day, as bars. */
+export interface DailyBlock extends BlockBase {
+  readonly type: "daily";
+  /** The meter whose long-term statistics are read. */
+  readonly entity?: string | undefined;
+  /** An entity that says today's so far; without one, the statistics do. */
+  readonly today?: string | undefined;
+  readonly days: number;
+  readonly color: string;
+  readonly precision: number;
+}
+
 /** The way to every value of a device. */
 export interface DeviceBlock extends BlockBase {
   readonly type: "device";
@@ -790,6 +1152,8 @@ export type Block =
   | ListBlock
   | SettingsBlock
   | HistoryBlock
+  | TimelineBlock
+  | DailyBlock
   | DeviceBlock
   | CustomBlock;
 
@@ -894,7 +1258,12 @@ export function readBlock(b: Yaml): Block {
     case "lamps":
       return { ...base, type, room: words(b.room), items: rows(b).map(iconRow) };
     case "switches":
-      return { ...base, type, items: rows(b).map((x) => ({ ...controlRow(x), ...itemRow(x) })) };
+      return {
+        ...base,
+        type,
+        items: rows(b).map((x) => ({ ...controlRow(x), ...iconRow(x) })),
+        two: Number(b.columns) === 2,
+      };
     case "group": {
       const all = b.disabled_if;
       return {
@@ -923,6 +1292,32 @@ export function readBlock(b: Yaml): Block {
       return { ...base, type, title: wordsOr(b.title, t("settings")), items: rows(b).map(itemRow) };
     case "history":
       return history(b, base);
+    case "timeline": {
+      const is = b.is;
+      return {
+        ...base,
+        type,
+        items: refs(b.items ?? b.entities).flatMap((x) => {
+          const source = heatSource(
+            { entity: x.entity, attribute: x.attribute, is: x.is ?? is },
+            "heating",
+          );
+          return source ? [{ ...source, label: words(x.label) }] : [];
+        }),
+        hours: numberOr(b.hours, 24),
+        color: wordsOr(b.color, "#f2a04c"),
+      };
+    }
+    case "daily":
+      return {
+        ...base,
+        type,
+        entity: entityId(b.entity),
+        today: entityId(b.today),
+        days: numberOr(b.days, 14),
+        color: wordsOr(b.color, "#4db4ff"),
+        precision: numberOr(b.precision, 0),
+      };
     case "device":
       return {
         ...base,

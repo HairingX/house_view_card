@@ -7,11 +7,13 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 import { attr, type Hass, type HassEntity } from "../../core/hass.ts";
-import { or, isYaml, type Yaml } from "../../core/values.ts";
+import { inCelsius } from "../../model/units.ts";
+import { isYaml, or, type Yaml } from "../../core/values.ts";
 import type { EntityRow, WindowPane, WindowTab } from "../../config/windows.ts";
 import {
   agoText,
   holds,
+  holdsKnown,
   optionText,
   splitValue,
   truthy,
@@ -74,6 +76,8 @@ export interface Ctx {
   readonly label: (x: EntityRow) => string;
   /** Whether conditions hold; none given is the default. */
   readonly holds: (q: unknown, dflt: boolean) => boolean;
+  /** Whether conditions hold; null where what they hang on cannot be read. None do not hold. */
+  readonly known: (q: unknown) => boolean | null;
   /** Sets what draws every part again. */
   readonly onChange: (f: Draw) => void;
   /** Draws every part again, now. */
@@ -109,7 +113,7 @@ export const CHEV = html`<svg class="cv" viewBox="0 0 24 24" aria-hidden="true">
 const isUrl = (v: string): boolean => /^(\/|https?:\/\/|data:image\/)/.test(v);
 
 /** Whether a value from the YAML is written as an entity id. */
-export const isEnt = (v: unknown): boolean => /^[a-z_]+\.[a-z0-9_]+$/.test(String(v));
+export const isEnt = (v: unknown): v is string => /^[a-z_]+\.[a-z0-9_]+$/.test(String(v));
 
 /**
  * A picture, wherever an icon or image is set: an icon (`mdi:x`), an image (`/local/x.png`,
@@ -202,7 +206,10 @@ export function kit(card: HouseView): Ctx {
   const warned = new Set<string>();
   const tmpl = new Map<string, Template>();
   let redraw: Draw | null = null;
+  let closed = false;
   const template = (tpl: string): boolean => {
+    // nothing would end a subscription made after the window has closed
+    if (closed) return false;
     let t = tmpl.get(tpl);
     if (!t) {
       const entry: Template = { v: false };
@@ -243,6 +250,7 @@ export function kit(card: HouseView): Ctx {
     },
   });
   const done = (): void => {
+    closed = true;
     for (const t of tmpl.values()) void t.unsub?.();
     tmpl.clear();
   };
@@ -263,12 +271,57 @@ export function kit(card: HouseView): Ctx {
     show,
     label,
     holds: (q, dflt) => holds(q, dflt, env()),
+    known: (q) => holdsKnown(q, env()),
     onChange: (f) => {
       redraw = f;
     },
     redraw: () => redraw?.(),
     done,
   };
+}
+
+/** A temperature in °C, from its entity's unit, else the one Home Assistant shows. */
+export function celsius(c: Ctx, v: number, id: unknown): number {
+  const a = c.st(id)?.attributes ?? {};
+  return inCelsius(
+    v,
+    a.unit_of_measurement ?? a.temperature_unit ?? c.h().config?.unit_system?.temperature,
+  );
+}
+
+let ids = 0;
+
+/** An id for a part of a drawing that no other drawing has: ids are shared by the whole window. */
+export function newId(): string {
+  ids += 1;
+  return `hv${String(ids)}`;
+}
+
+/** Opens a room's own window (its climate marker's), else Home Assistant's dialog. */
+export function openClimate(c: Ctx, id: string): void {
+  const { card } = c;
+  const m = card.markers.climates.find((k) => k.it.climate.includes(id));
+  if (m && !m.it.window && m.it.tap_action?.action !== "more-info") {
+    card.windows.drill();
+    void card.windows.openClimate(m.it, String(m.it.climate.indexOf(id)));
+    return;
+  }
+  card._moreInfo(id);
+}
+
+/**
+ * Whether a rule holds: its own entity does (`state`, `state_not`, `above`, `below`; on by
+ * default), and all its conditions do.
+ */
+export function ruleHolds(c: Ctx, x: Yaml): boolean {
+  const own = {
+    entity: x.entity,
+    state: x.state,
+    state_not: x.state_not,
+    above: x.above,
+    below: x.below,
+  };
+  return (x.entity ? c.holds(own, false) : true) && c.holds(x.conditions, true);
 }
 
 /** A choice as Home Assistant's translation words it, else readable; a number as it is. */

@@ -8,7 +8,7 @@
 
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { attr } from "../../core/hass.ts";
-import { isYaml, list, or, yaml } from "../../core/values.ts";
+import { isYaml, list, or, yaml, type Yaml } from "../../core/values.ts";
 import type { HistoryBlock, HistoryLine } from "../../config/windows.ts";
 import {
   buckets,
@@ -21,6 +21,7 @@ import {
   valueRange,
   valueStep,
   type Sample,
+  stepDecimals,
 } from "../../model/windows.ts";
 import { paint } from "../lit.ts";
 import { pick, text, type Ctx, type Draw } from "./kit.ts";
@@ -32,6 +33,48 @@ const finite = Number.isFinite;
 interface Point {
   readonly t: number;
   readonly v: unknown;
+}
+
+/** A state an entity had, and from when. */
+export interface Recorded {
+  readonly id: string;
+  /** In milliseconds. */
+  readonly t: number;
+  readonly state: unknown;
+  /** Its attributes, where they were asked for. */
+  readonly attributes: Yaml;
+}
+
+/** Asks Home Assistant for the states of some hours back; nothing without a connection. */
+export function recorded(
+  c: Ctx,
+  ids: readonly string[],
+  hours: number,
+  attributes: boolean,
+): Promise<readonly Recorded[]> | undefined {
+  return c
+    .h()
+    .connection?.sendMessagePromise({
+      type: "history/history_during_period",
+      start_time: new Date(Date.now() - hours * 3600e3).toISOString(),
+      entity_ids: ids,
+      minimal_response: !attributes,
+      no_attributes: !attributes,
+      significant_changes_only: false,
+    })
+    .then((r) => {
+      const res = yaml(r);
+      return ids.flatMap((id) =>
+        list(res[id])
+          .filter(isYaml)
+          .map((row) => ({
+            id,
+            t: Number(row.lu ?? row.lc ?? Date.parse(String(row.last_changed)) / 1000) * 1000,
+            state: row.s ?? row.state,
+            attributes: yaml(row.a ?? row.attributes),
+          })),
+      );
+    });
 }
 
 /**
@@ -86,26 +129,10 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
     key = "";
     set(el.querySelector(".hh b"), or(b.title, periodTitle(H)));
     for (const x of hpers) x.setAttribute("aria-pressed", String(Number(x.dataset.h) === H));
-    void c
-      .h()
-      .connection?.sendMessagePromise({
-        type: "history/history_during_period",
-        start_time: new Date(Date.now() - H * 3600e3).toISOString(),
-        entity_ids: ids,
-        minimal_response: true,
-        no_attributes: true,
-        significant_changes_only: false,
-      })
-      .then((r) => {
+    void recorded(c, ids, H, false)
+      ?.then((rows) => {
         if (g !== gen) return;
-        const res = yaml(r);
-        for (const id of ids)
-          for (const row of list(res[id]).filter(isYaml))
-            add(
-              id,
-              Number(row.lu ?? row.lc ?? Date.parse(String(row.last_changed)) / 1000) * 1000,
-              row.s ?? row.state,
-            );
+        for (const r of rows) add(r.id, r.t, r.state);
         loaded = true;
         c.redraw();
       })
@@ -197,7 +224,6 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
       g.push(x);
     });
     const W = Math.max(260, Math.round(charts.getBoundingClientRect().width) || 520);
-    const G = 30;
     const pts0 = (id: unknown): Point[] => data.get(text(id)) ?? [];
     const k = [
       ...ids.map((id) => `${String(pts0(id).length)}:${String(pts0(id).slice(-1)[0]?.v)}`),
@@ -210,14 +236,6 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
     const shades = sh ? shadeSpans(pts0(sh.entity), (v) => sh.is.includes(String(v)), t0, t1) : [];
     const out: TemplateResult[] = [];
     geo = [];
-    const { step: stp0, ticks } = timeTicks(t0, t1, W - G);
-    // days apart: their dates
-    const tl = (t: number): string =>
-      stp0 > 864e5
-        ? new Date(t).toLocaleDateString(c.L(), { day: "numeric", month: "short" })
-        : stp0 === 864e5
-          ? new Date(t).toLocaleDateString(c.L(), { weekday: "short" })
-          : hm(t);
     // a unit with no number in its history has no chart: the first and the last are of those drawn
     const drawn = [...groups.entries()]
       .map(([u, rows]) => {
@@ -229,24 +247,43 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
         }));
         return { u, pts, vs: pts.flatMap((p) => p.a.map((q) => q.v)) };
       })
-      .filter((d) => d.vs.length);
-    drawn.forEach(({ u, pts, vs }, gi) => {
+      .filter((d) => d.vs.length)
+      .map((d) => {
+        const [mn, mx] = valueRange(d.vs);
+        const stp = valueStep(mn, mx);
+        const lines: { v: number; label: string }[] = [];
+        for (let v = Math.ceil(mn / stp) * stp; v <= mx; v += stp)
+          lines.push({
+            v,
+            label: `${nf(Math.abs(v) < stp / 1e6 ? 0 : v, stepDecimals(stp))} ${d.u}`.trim(),
+          });
+        return { ...d, mn, mx, lines };
+      });
+    // room for the longest label, the same in every chart as one line is dragged across them all
+    const longest = Math.max(0, ...drawn.flatMap((d) => d.lines.map((l) => l.label.length)));
+    const G = Math.max(30, Math.ceil(longest * 5.8) + 8);
+    const { step: stp0, ticks } = timeTicks(t0, t1, W - G);
+    // days apart: their dates
+    const tl = (t: number): string =>
+      stp0 > 864e5
+        ? new Date(t).toLocaleDateString(c.L(), { day: "numeric", month: "short" })
+        : stp0 === 864e5
+          ? new Date(t).toLocaleDateString(c.L(), { weekday: "short" })
+          : hm(t);
+    drawn.forEach(({ u, pts, mn, mx, lines }, gi) => {
       const last = gi === drawn.length - 1;
       const H0 = (gi === 0 ? 92 : 52) + (last ? 16 : 0);
       const top = 6;
       const bot = last ? 18 : 4;
-      const [mn, mx] = valueRange(vs);
       const X = (t: number): number => G + ((t - t0) / (t1 - t0)) * (W - G);
       const Y = (v: number): number => top + (1 - (v - mn) / (mx - mn)) * (H0 - top - bot);
       const g: TemplateResult[] = shades.map(
         ([a, z]) =>
           svg`<rect class="sh" style="fill:${shc}" x=${X(a).toFixed(1)} y=${top} width=${Math.max(1, X(z) - X(a)).toFixed(1)} height=${H0 - top - bot}/>`,
       );
-      // whole numbers: a chart is at least 2 wide, so a step is never below 1
-      const stp = valueStep(mn, mx);
-      for (let v = Math.ceil(mn / stp) * stp; v <= mx; v += stp)
+      for (const { v, label } of lines)
         g.push(
-          svg`<path class="yg" d="M${G},${Y(v).toFixed(1)}H${W}"/><text class="yl" x=${G - 5} y=${(Y(v) + 3.5).toFixed(1)}>${nf(Math.abs(v) < stp / 1e6 ? 0 : v, 0)}</text>`,
+          svg`<path class="yg" d="M${G},${Y(v).toFixed(1)}H${W}"/><text class="yl" x=${G - 5} y=${(Y(v) + 3.5).toFixed(1)}>${label}</text>`,
         );
       if (last)
         for (const h of ticks)

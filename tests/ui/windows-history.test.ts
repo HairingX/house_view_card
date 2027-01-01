@@ -158,7 +158,16 @@ describe("the history block", () => {
     expect(sh?.[0]?.getAttribute("style")).toBe("fill:#ff000055");
     expect(svgs[1]?.querySelectorAll(".xl").length).toBeGreaterThan(0);
     expect(svgs[0]?.querySelectorAll(".xl").length).toBe(0);
-    expect([...(svgs[0]?.querySelectorAll(".yl") ?? [])].map((t) => t.textContent)).toContain("0");
+    // every axis says its unit, and the charts begin at the same place
+    const axis = (i: number): (string | null)[] =>
+      [...(svgs[i]?.querySelectorAll(".yl") ?? [])].map((t) => t.textContent);
+    expect(axis(0)).toContain("0 °C");
+    expect(axis(1).length).toBeGreaterThan(1);
+    expect(axis(1).every((l) => l?.endsWith(" %"))).toBe(true);
+    const from = w
+      .all(".charts .yg")
+      .map((p) => /^M([\d.]+)/.exec(String(p.getAttribute("d")))?.[1]);
+    expect(new Set(from).size).toBe(1);
     expect(w.q(".hh small").textContent).toBe("19.0 – 23.0 °C");
     expect(w.all(".hk span").at(-1)?.textContent).toBe("Warming");
   });
@@ -237,6 +246,27 @@ describe("the history block", () => {
     const svgs = w.all(".charts svg");
     expect(svgs.map((s) => s.getAttribute("viewBox"))).toEqual(["0 0 520 108"]);
     expect(svgs[0]?.querySelectorAll(".xl").length).toBeGreaterThan(0);
+  });
+
+  it("writes each line of an axis as it is, also at steps of two and a half", async () => {
+    const w = await chart(
+      { entities: ["sensor.p"] },
+      { "sensor.p": ["7", { unit_of_measurement: "W" }] },
+    );
+    w.reply(0, { "sensor.p": [row("0", 3), row("6", 2)] });
+    await settle();
+    expect(w.all(".charts .yl").map((t) => t.textContent)).toEqual(["0.0 W", "2.5 W", "5.0 W"]);
+  });
+
+  it("makes room for a long unit by the axis", async () => {
+    const w = await chart(
+      { entities: ["sensor.p"] },
+      { "sensor.p": ["2000", { unit_of_measurement: "kWh/day" }] },
+    );
+    w.reply(0, { "sensor.p": [row("0", 3), row("2000", 2)] });
+    await settle();
+    expect(w.all(".charts .yl").map((t) => t.textContent)).toContain("1,000 kWh/day");
+    expect(Number(w.q(".charts .yl").getAttribute("x"))).toBeGreaterThan(70);
   });
 
   it("labels the line through zero 0, never -0", async () => {

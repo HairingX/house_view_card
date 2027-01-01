@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 
+import { stepDecimals } from "./windows.ts";
 import type { HassEntity } from "../core/hass.ts";
 import { list, yaml } from "../core/values.ts";
 import { scalar, shown } from "./ev.ts";
@@ -157,7 +158,7 @@ export function priceTicks(
       stp = m * mag;
       break;
     }
-  const dec = stp >= 1 ? 0 : stp >= 0.1 ? 1 : 2;
+  const dec = stepDecimals(stp);
   const ticks: number[] = [];
   for (let v = Math.ceil(pmin / stp) * stp; v <= pmax + 1e-9; v += stp) ticks.push(v);
   return { dec, ticks };

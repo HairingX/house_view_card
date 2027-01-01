@@ -246,6 +246,30 @@ describe("the other heroes", () => {
     expect(hero("timer", { buttons: { resume: "button.on" } }).buttons?.resume).toBe("button.on");
   });
 
+  it("a heating unit, with at most two circuits and the texts not given in their defaults", () => {
+    const h = hero("heat_exchanger", { circuits: [{ name: "A" }, {}, {}], faults: [{}] });
+    expect(h).toMatchObject({
+      type: "heat_exchanger",
+      circuits: [
+        { name: "A", in_use_text: "In use", idle_text: "Idle", stopped_text: "Stopped" },
+        { name: "", circulating_text: "Circulating", back_label: "Water back" },
+      ],
+      readings: [],
+      faults: [],
+    });
+    expect(h).toHaveProperty("temp_colors.0", [15, "#5ca0ff"]);
+  });
+
+  it("a UPS, its limits as entities or numbers", () => {
+    expect(hero("ups", { battery: "sensor.a", low_battery: 30 })).toMatchObject({
+      type: "ups",
+      battery: "sensor.a",
+      low_battery: 30,
+      readings: [],
+      faults: [],
+    });
+  });
+
   it("a motion sensor, and the rooms of a heating system", () => {
     expect(hero("presence", { sensors: ["binary_sensor.a", { entity: 1, label: "B" }] })).toEqual({
       type: "presence",

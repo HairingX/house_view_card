@@ -77,7 +77,9 @@ describe("the price chart", () => {
     expect(root.querySelector("path.nowl")).not.toBeNull();
     expect(root.querySelectorAll("path.day").length).toBeGreaterThan(1);
     expect(root.querySelector("path.yz")).not.toBeNull();
-    expect(root.querySelectorAll("text.yl").length).toBeGreaterThan(2);
+    const axis = [...root.querySelectorAll("text.yl")].map((l) => l.textContent);
+    expect(axis.length).toBeGreaterThan(2);
+    expect(axis.every((l) => l.endsWith(" kr"))).toBe(true);
   });
 
   it("is hidden and shows a dash without a price", async () => {

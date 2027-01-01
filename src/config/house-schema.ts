@@ -86,6 +86,9 @@ const SIGNAL: KeysShape = { keys: keys("entity", "min", "max", "lost") };
 /** An entity whose state says something is on, and the states that count. */
 const SOURCE: KeysShape = { keys: keys("entity", "attribute", "is") };
 
+/** Such a source with its name. */
+const NAMED_SOURCE: KeysShape = { keys: { ...SOURCE.keys, ...texts("label") } };
+
 /** A thermostat's alert: an entity that is on while something is wrong. */
 const ALERT: KeysShape = { keys: { ...keys("entity", "icon", "level"), ...texts("label") } };
 
@@ -98,6 +101,9 @@ const CONTROL_ROW: KeysShape = {
     disabled_if: CONDITIONS,
   },
 };
+
+/** Such a row with its icon too. */
+const ICON_CONTROL_ROW: KeysShape = { keys: { ...CONTROL_ROW.keys, ...keys("icon") } };
 
 /** What to do with an entity: open, close, on, off, toggle, stop, or a position or brightness. */
 const DO: KeysShape = { keys: keys("position", "brightness") };
@@ -216,6 +222,70 @@ const THERMOSTAT: KeysShape = {
   },
 };
 
+/** What the heroes drawn as a scheme share: readings under it, and faults. */
+const SCHEME_PARTS: Record<string, Shape> = {
+  readings: {
+    list: {
+      keys: { ...keys("entity", "icon", "precision", "unit"), ...texts("label"), states: TEXTS },
+    },
+  },
+  faults: {
+    list: {
+      keys: {
+        ...keys(
+          "entity",
+          "state",
+          "state_not",
+          "above",
+          "below",
+          "value",
+          "level",
+          "marks",
+          "marks_icon",
+        ),
+        ...texts("text", "detail", "marks_text"),
+        conditions: CONDITIONS,
+      },
+    },
+  },
+};
+
+/** A heating unit with one or two heat exchangers: its circuits, readings and faults. */
+const HEAT_EXCHANGER: KeysShape = {
+  keys: {
+    ...keys("supply", "temp_colors"),
+    circuits: {
+      list: {
+        keys: {
+          ...keys(
+            "icon",
+            "temperature",
+            "target",
+            "return",
+            "back",
+            "valve",
+            "flow",
+            "power",
+            "pump",
+          ),
+          ...texts(
+            "name",
+            "back_label",
+            "in_use_text",
+            "circulating_text",
+            "idle_text",
+            "stopped_text",
+          ),
+          in_use_if: CONDITIONS,
+          circulating_if: CONDITIONS,
+          stopped_if: CONDITIONS,
+        },
+      },
+    },
+    ...SCHEME_PARTS,
+  },
+};
+
 /** The picture at the top of a window, by its `type`. */
 export const HERO: KeysShape = {
   keys: { type: ANY, visibility: CONDITIONS },
@@ -239,6 +309,65 @@ export const HERO: KeysShape = {
           ...texts("off_text"),
           entities: { list: ROW },
           off_if: CONDITIONS,
+        },
+      },
+      heat_exchanger: HEAT_EXCHANGER,
+      ups: {
+        keys: {
+          ...keys(
+            "battery",
+            "low_battery",
+            "runtime",
+            "low_runtime",
+            "load",
+            "nominal_power",
+            "power",
+            "input_voltage",
+            "output_voltage",
+          ),
+          on_battery_if: CONDITIONS,
+          charging_if: CONDITIONS,
+          ...SCHEME_PARTS,
+        },
+      },
+      floor_heating: {
+        keys: {
+          water: { keys: { ...keys("icon", "temperature", "target", "pump"), ...texts("label") } },
+          rooms: {
+            list: {
+              keys: {
+                ...keys("entity", "icon", "floor", "reason"),
+                ...texts("label"),
+                heating: SOURCE,
+                held_back: SOURCE,
+              },
+            },
+          },
+          reasons: TEXTS,
+          ...SCHEME_PARTS,
+        },
+      },
+      water_softener: {
+        keys: {
+          ...keys(
+            "hardness_in",
+            "hardness_out",
+            "hardness_unit",
+            "flow",
+            "full",
+            "salt",
+            "salt_days",
+          ),
+          columns: {
+            list: {
+              keys: {
+                ...keys("remaining", "regenerated"),
+                ...texts("name"),
+                regenerating_if: CONDITIONS,
+              },
+            },
+          },
+          ...SCHEME_PARTS,
         },
       },
       charger: { keys: {} },
@@ -289,7 +418,13 @@ export const BLOCK: KeysShape = {
       options: CONTROL_ROW,
       stepper: CONTROL_ROW,
       lamps: { keys: { room: ANY, items: { list: ICON_ROW }, entities: { list: ICON_ROW } } },
-      switches: { keys: { items: { list: CONTROL_ROW }, entities: { list: CONTROL_ROW } } },
+      switches: {
+        keys: {
+          ...keys("columns"),
+          items: { list: ICON_CONTROL_ROW },
+          entities: { list: ICON_CONTROL_ROW },
+        },
+      },
       group: {
         keys: {
           items: { list: CONTROL_ROW },
@@ -312,6 +447,14 @@ export const BLOCK: KeysShape = {
           shade: { keys: { ...keys("entity", "is", "color", "list"), ...texts("label") } },
         },
       },
+      timeline: {
+        keys: {
+          ...keys("hours", "is", "color"),
+          items: { list: NAMED_SOURCE },
+          entities: { list: NAMED_SOURCE },
+        },
+      },
+      daily: { keys: keys("entity", "today", "days", "color", "precision") },
       device: { keys: { ...keys("entity", "read_only"), ...texts("label") } },
       charger_session: { keys: {} },
       prices: { keys: keys("entity", "unit", "cheapest") },

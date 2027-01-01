@@ -31,6 +31,7 @@ import {
   pic,
   pick,
   pickButton,
+  ruleHolds,
   text,
   type Badge,
   type Ctx,
@@ -38,6 +39,8 @@ import {
   type Part,
   type Parts,
 } from "./windows/kit.ts";
+import { defaultTitle } from "./windows/days.ts";
+import { roomsHeating } from "./windows/floor-heating.ts";
 import { WINDOW_CSS } from "./windows/styles.ts";
 import { warn } from "../core/log.ts";
 import { t } from "../core/i18n.ts";
@@ -92,6 +95,9 @@ function wrap(
   };
 }
 
+/** The blocks that draw their title themselves. */
+const TITLED: readonly string[] = ["group", "timeline", "daily"];
+
 function block(c: Ctx, host: HTMLElement, b: Block, name: string, w: WindowPane): Draw | null {
   let draw: (el: HTMLElement, folded: boolean) => Draw | null | undefined;
   if (b.type === "part") {
@@ -102,9 +108,10 @@ function block(c: Ctx, host: HTMLElement, b: Block, name: string, w: WindowPane)
     }
     draw = (el) => P(c, el, b.options, w);
   } else
-    // folded away, a group leaves its title to the fold
+    // folded away, a block that draws its own title leaves it to the fold
     draw = (el, folded) =>
-      drawBlock(c, el, folded && b.type === "group" ? { ...b, title: undefined } : b);
+      drawBlock(c, el, folded && TITLED.includes(b.type) ? { ...b, title: "" } : b);
+  const title = b.title ?? defaultTitle(b);
   return wrap(c, host, b, (el) => {
     // collapse: true folds the block away under its title (closed), collapse: open shows it
     // unfolded
@@ -114,19 +121,24 @@ function block(c: Ctx, host: HTMLElement, b: Block, name: string, w: WindowPane)
       d.open = b.collapse === "open";
       paint(
         d,
-        html`<summary class="cr">${pic(or(b.icon, c.card.icons.of("section")), "cri")}<span class="crl">${text(or(b.title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
+        html`<summary class="cr">${pic(or(b.icon, c.card.icons.of("section")), "cri")}<span class="crl">${text(or(title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
       );
       el.appendChild(d);
       return draw(pick(d, ".c9advb"), true);
     }
-    if (b.title && b.type !== "group" && b.type !== "settings")
+    if (b.title && !TITLED.includes(b.type) && b.type !== "settings")
       el.prepend(nodes(html`<div class="wbh">${b.title}</div>`));
     return draw(el, false);
   });
 }
 
 /** The status line: the first rule that holds, else the default; and its action. */
-function statusLine(c: Ctx, host: HTMLElement, rules: readonly Yaml[]): Draw {
+function statusLine(
+  c: Ctx,
+  host: HTMLElement,
+  rules: readonly Yaml[],
+  more: () => readonly Yaml[],
+): Draw {
   const { card, set } = c;
   const s = document.createElement("div");
   s.className = "pnst";
@@ -158,28 +170,14 @@ function statusLine(c: Ctx, host: HTMLElement, rules: readonly Yaml[]): Draw {
     if (cur?.protect) run();
   });
   return () => {
-    // a rule holds when its own entity does (state, state_not, above, below; on by default) and
-    // all its conditions do
-    const hit = (x: Yaml): boolean =>
-      (x.entity
-        ? c.holds(
-            {
-              entity: x.entity,
-              state: x.state,
-              state_not: x.state_not,
-              above: x.above,
-              below: x.below,
-            },
-            false,
-          )
-        : true) && c.holds(x.conditions, true);
+    const hit = (x: Yaml): boolean => ruleHolds(c, x);
     // "Alarm: …", "Drying · 1,820 W"
     const line = (x: Yaml): string =>
       [x.text, x.value && c.ok(x.value) ? c.fmt(x.value) : ""]
         .filter(Boolean)
         .map(text)
         .join(c.st(x.value)?.attributes.unit_of_measurement ? " · " : ": ");
-    const st = statusOf(rules, hit, line);
+    const st = statusOf([...rules, ...more()], hit, line);
     const r = st.rule;
     cur = r;
     s.hidden = !st.text;
@@ -286,8 +284,11 @@ export function openWindow(
   };
   // a status line, a hero, the blocks
   const fill = (into: HTMLElement, x: WindowPane, draws: (Draw | null)[]): void => {
-    if (x.status) draws.push(statusLine(c, into, x.status));
     const hero = x.hero;
+    // where no rule holds and there is no default, the line says what the hero says
+    const says = hero?.type === "floor_heating" ? () => roomsHeating(c, hero) : () => [];
+    if (x.status || hero?.type === "floor_heating")
+      draws.push(statusLine(c, into, x.status ?? [], says));
     if (hero?.type === "part") {
       const H = partOf(heroes, hero.name);
       if (H) draws.push(wrap(c, into, hero, (el) => H(c, el, hero.options, x)));

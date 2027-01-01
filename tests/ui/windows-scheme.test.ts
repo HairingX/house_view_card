@@ -71,12 +71,54 @@ describe("a hero drawn as a scheme", () => {
     expect(w.q(".hx svg").getAttribute("width")).toBe("520");
   });
 
+  it("is made smaller as a whole where its parts would lie on each other", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(258);
+    const { w, resize } = await watched();
+    expect(w.q(".hx svg").getAttribute("width")).toBe("344");
+    expect(w.q(".hx").style.getPropertyValue("zoom")).toBe("0.75");
+    expect(w.all(".hxt.small")).toHaveLength(1);
+    width.mockReturnValue(400);
+    resize();
+    expect(w.all(".hxt.small")).toHaveLength(0);
+    expect(w.q(".hx svg").getAttribute("width")).toBe("400");
+    expect(w.q(".hx").style.getPropertyValue("zoom")).toBe("");
+  });
+
+  it("makes words smaller also where they are cut by less than a pixel", async () => {
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 0.5, 9));
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(90);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(90);
+    const real = getComputedStyle;
+    vi.stubGlobal("getComputedStyle", (e: Element) =>
+      e.closest(".hx, .hxa") ? { fontSize: "14px" } : real(e),
+    );
+    const w = await open({ w: { hero: ups } }, charge);
+    expect(w.q(".hxn span").style.fontSize).toBe("10px");
+  });
+
   it("measures its words again only when they or the width have changed", async () => {
     const measured = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(0);
     const w = await open({ w: { hero: ups } }, { ...charge, "sensor.other": "1" });
     measured.mockClear();
     w.set({ "sensor.other": "2" });
     expect(measured).not.toHaveBeenCalled();
+  });
+
+  it("measures its words again once their font has loaded", async () => {
+    const { resize } = await watched();
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(344);
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: Promise.resolve() },
+    });
+    try {
+      resize();
+      const measured = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(0);
+      await Promise.resolve();
+      expect(measured).toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(document, "fonts");
+    }
   });
 
   it("has ids of its own, also beside another of its kind", async () => {

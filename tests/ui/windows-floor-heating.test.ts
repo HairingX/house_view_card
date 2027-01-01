@@ -110,6 +110,30 @@ describe("the floor heating hero", () => {
     expect(w.all(".hxt.small")).toHaveLength(1);
   });
 
+  it("does not say all are warm enough where what says so cannot be read", async () => {
+    const still = { "climate.a": climate(17, 21), "climate.b": climate(21, 21) };
+    const line = async (rooms: unknown, more: Readonly<Record<string, StateSpec>> = {}) =>
+      words((await show({ rooms }, { ...still, ...more })).q(".pnst"));
+    const a = { entity: "climate.a", heating: { entity: "sensor.state", is: "heating" } };
+    expect(await line([a], { "sensor.state": "idle" })).toBe("All rooms are warm enough");
+    expect(await line([a], { "sensor.state": "unavailable" })).toBe("No rooms are heating");
+    const held = { entity: "climate.b", held_back: "sensor.state" };
+    expect(await line([held], { "sensor.state": "unavailable" })).toBe("No rooms are heating");
+    const silent = { "climate.a": ["heat", { current_temperature: 17, temperature: 21 }] } as const;
+    expect(await line([{ entity: "climate.a" }], silent)).toBe("No rooms are heating");
+  });
+
+  it("gives a long name two lines also where the words stand side by side", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(344);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.style.whiteSpace === "normal" ? 344 : 2000;
+    });
+    const { whiteSpace, lineHeight } = (await show()).q(".fhr:not(.w) .fhn > span").style;
+    expect([whiteSpace, lineHeight]).toEqual(["normal", "1.1"]);
+  });
+
   it("counts a room as it draws it", async () => {
     const faults = [
       { entity: "binary_sensor.fault", text: "Dead", level: "critical", marks: "climate.b" },

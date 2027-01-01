@@ -16,7 +16,7 @@ import { CHEV, newId, pic, ruleHolds, type Ctx, type Draw } from "./kit.ts";
 export const STILL = "#4a5563";
 export const UNKNOWN = "#3a4552";
 
-/** The drawing's width until it is laid out. */
+/** The drawing's width until it is laid out, and the least its parts stand clear of each other in. */
 const WIDTH = 344;
 
 /** What a picture is drawn with. */
@@ -66,7 +66,7 @@ export function pipe(d: string, color: string, seconds: number | null): Template
 }
 
 /** Whether a hero this wide is on the smallest phones, where words need more of its room. */
-export const isSmall = (width: number): boolean => width > 0 && width < 310;
+export const isSmall = (width: number): boolean => width > 0 && width < 335;
 
 /** What is wrong with a unit now. */
 export interface Faults {
@@ -108,10 +108,20 @@ function reading(c: Ctx, r: SchemeReading): [string, string] {
   return [c.nf(v, r.precision ?? (size >= 100 ? 0 : size >= 10 ? 1 : 2)), r.unit];
 }
 
+/** Whether words are wider than their place, also by less than the whole pixel an element counts in. */
+function isCut(e: HTMLElement): boolean {
+  const words = document.createRange();
+  words.selectNodeContents(e);
+  return (
+    e.scrollWidth > e.clientWidth ||
+    words.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.1
+  );
+}
+
 /**
  * Makes words that are wider than their place smaller, down to 10 px, so that none is cut; a
- * reading's name that would have to be smaller takes two lines. Measuring is slow, so only words
- * whose place or neighbours have changed are measured.
+ * name that would have to be smaller takes two lines, and a word too long for one is broken.
+ * Measuring is slow, so only words whose place or neighbours have changed are measured.
  *
  * @param seen - What each was measured with; filled in here.
  */
@@ -124,21 +134,24 @@ function fit(root: ParentNode, width: number, seen: WeakMap<Element, string>): v
     seen.set(e, key);
     e.style.fontSize = "";
     e.style.whiteSpace = "";
-    if (e.scrollWidth <= e.clientWidth) continue;
+    e.style.overflowWrap = "";
+    e.style.lineHeight = "";
+    if (!isCut(e)) continue;
     const size = parseFloat(getComputedStyle(e).fontSize);
     // letters do not shrink evenly with their size: only what is drawn says if they fit
     let to = Math.floor(((size * e.clientWidth) / e.scrollWidth) * 10) / 10;
     do {
       e.style.fontSize = `${String(Math.max(10, to))}px`;
       to -= 0.5;
-    } while (to > 9.5 && e.scrollWidth > e.clientWidth);
-    if (
-      e.matches(".hxt small, .small .fhn > span, .small .say span") &&
-      e.scrollWidth > e.clientWidth
-    ) {
-      e.style.fontSize = "";
-      e.style.whiteSpace = "normal";
-    }
+    } while (to > 9.5 && isCut(e));
+    if (!e.matches(".hxt small, .fhn > span, .say span") || !isCut(e)) continue;
+    e.style.whiteSpace = "normal";
+    // a tile under the drawing grows with its words, as do those of the smallest phones
+    if (e.matches(".hxt small, .small .say span")) e.style.fontSize = "";
+    else e.style.lineHeight = "1.1";
+    if (!isCut(e)) continue;
+    e.style.fontSize = "10px";
+    e.style.overflowWrap = "anywhere";
   }
 }
 
@@ -149,6 +162,7 @@ function fit(root: ParentNode, width: number, seen: WeakMap<Element, string>): v
  *
  * @param ids - The entities of the picture: while none of them can be read, nothing is known and
  * no fault is shown.
+ * @param least - The narrowest the drawing is made; in less room it is made smaller as a whole.
  */
 export function scheme(
   c: Ctx,
@@ -156,6 +170,7 @@ export function scheme(
   x: SchemeHero,
   ids: readonly (string | undefined)[],
   picture: (v: SchemeView) => SchemePicture,
+  least = WIDTH,
 ): Draw {
   const { card } = c;
   const part = (cls: string): HTMLElement => {
@@ -172,7 +187,7 @@ export function scheme(
   if (x.readings.length <= 3) tiles.style.setProperty("--n", String(x.readings.length));
 
   const uid = newId();
-  const seen = new WeakMap<Element, string>();
+  let seen = new WeakMap<Element, string>();
   const draw = (): void => {
     const { known, now: faults, of: fault } = faultsNow(c, x, ids);
     const level = (f: Fault): string => (f.critical ? "hxcrit" : "hxwarn");
@@ -200,11 +215,14 @@ export function scheme(
       bars,
     );
 
-    const p = picture({ width: or(hero.clientWidth, WIDTH), known, mark, fault, tap, uid });
+    const room = or(el.clientWidth, WIDTH);
+    const drawn = Math.max(room, least);
+    const p = picture({ width: drawn, known, mark, fault, tap, uid });
     render(p.above ?? nothing, above);
     render(p.drawing, hero);
     hero.classList.toggle("bare", !!p.bare);
-    tiles.classList.toggle("small", isSmall(hero.clientWidth));
+    tiles.classList.toggle("small", isSmall(room));
+    hero.style.setProperty("zoom", drawn > room ? String(room / drawn) : "");
     hero.style.height = `${String(p.height)}px`;
 
     render(
@@ -224,7 +242,7 @@ export function scheme(
       }),
       tiles,
     );
-    fit(el, hero.clientWidth, seen);
+    fit(el, room, seen);
   };
   let width = 0;
   const sized = new ResizeObserver(() => {
@@ -233,10 +251,16 @@ export function scheme(
       return;
     }
     // hidden: there is nothing to lay out
-    if (!hero.clientWidth || hero.clientWidth === width) return;
-    width = hero.clientWidth;
+    if (!el.clientWidth || el.clientWidth === width) return;
+    width = el.clientWidth;
     draw();
+    // the words have another width once their font has loaded
+    if ("fonts" in document)
+      void document.fonts.ready.then(() => {
+        seen = new WeakMap();
+        fit(el, width, seen);
+      });
   });
-  sized.observe(hero);
+  sized.observe(el);
   return draw;
 }

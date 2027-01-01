@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 
+import type { HeatSource } from "../../config/windows.ts";
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { num as number, or, type Yaml } from "../../core/values.ts";
 import type { Fault, FloorHeatingHero, FloorRoom } from "../../config/windows.ts";
@@ -21,18 +22,24 @@ const ROUND = 12;
 
 /** What a room does, for its tile and for the count alike. */
 interface RoomNow {
-  /** It can be read, and no fault has stopped it. */
-  readonly sure: boolean;
   readonly heats: boolean;
   /** It wants heat and is held back. */
   readonly held: boolean;
+  /** All that says what it does can be read, so that doing nothing is known. */
+  readonly told: boolean;
+}
+
+/** Whether what a source asks of can be read. */
+function readable(c: Ctx, src: HeatSource): boolean {
+  return c.ok(src.entity) && (!src.attr || c.st(src.entity)?.attributes[src.attr] != null);
 }
 
 function roomNow(c: Ctx, r: FloorRoom, fault: Fault | undefined): RoomNow {
   const sure = c.ok(r.entity) && !fault?.critical;
   const heats = sure && holdsNow(r.heating, c.st(r.heating.entity));
   const held = sure && !heats && !!r.held_back && holdsNow(r.held_back, c.st(r.held_back.entity));
-  return { sure, heats, held };
+  const told = sure && readable(c, r.heating) && (!r.held_back || readable(c, r.held_back));
+  return { heats, held, told };
 }
 
 const entities = (x: FloorHeatingHero): (string | undefined)[] => [
@@ -52,7 +59,7 @@ export function roomsHeating(c: Ctx, x: FloorHeatingHero): readonly Yaml[] {
   const n = now.filter((r) => r.heats).length;
   if (n) return [{ default: t("roomsHeatingOf", { n, of: x.rooms.length }), level: "ok" }];
   const held = now.filter((r) => r.held).length;
-  const warm = now.every((r) => r.sure) && x.rooms.every((r) => c.st(r.entity)?.state !== "off");
+  const warm = now.every((r) => r.told) && x.rooms.every((r) => c.st(r.entity)?.state !== "off");
   const says = held
     ? held === 1
       ? t("roomWaiting")
@@ -94,61 +101,66 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
     return { r, right: n >= rows, row: n % rows };
   });
 
-  return scheme(c, el, x, entities(x), ({ width, known, fault, tap }) => {
-    const wide = width > 430;
-    // on the smallest phones the words under a room take a line each, and its icon gives way
-    const small = isSmall(width);
-    const size = wide ? 58 : small ? 78 : 54;
-    const mid = wide ? 56 : small ? 18 : 26;
-    const kind = wide ? "wide" : small ? "small" : "";
-    const w = (width - mid) / 2;
-    const cx = width / 2;
-    const at = (row: number): number => row * (size + GAP);
-    const y = (row: number): number => at(row) + size / 2;
-    const still = known ? STILL : UNKNOWN;
-    const deg = (v: number): string => (Number.isFinite(v) ? `${nf(v, 1)}°` : "–");
-    const now = places.map((p) => ({
-      ...p,
-      ...roomNow(c, p.r, fault(p.r.entity)),
-    }));
-    const hot = now.filter((p) => p.heats);
+  return scheme(
+    c,
+    el,
+    x,
+    entities(x),
+    ({ width, known, fault, tap }) => {
+      const wide = width > 430;
+      // on the smallest phones the words under a room take a line each, and its icon gives way
+      const small = isSmall(width);
+      const size = wide ? 58 : small ? 78 : 54;
+      const mid = wide ? 56 : small ? 18 : 26;
+      const kind = wide ? "wide" : small ? "small" : "";
+      const w = (width - mid) / 2;
+      const cx = width / 2;
+      const at = (row: number): number => row * (size + GAP);
+      const y = (row: number): number => at(row) + size / 2;
+      const still = known ? STILL : UNKNOWN;
+      const deg = (v: number): string => (Number.isFinite(v) ? `${nf(v, 1)}°` : "–");
+      const now = places.map((p) => ({
+        ...p,
+        ...roomNow(c, p.r, fault(p.r.entity)),
+      }));
+      const hot = now.filter((p) => p.heats);
 
-    const branch = (p: { right: boolean; row: number }): string =>
-      `M${String(cx)} ${String(y(p.row))}H${String(p.right ? cx + mid / 2 + 2 : cx - mid / 2 - 2)}`;
-    const start = water
-      ? `M${String(cx - mid / 2 - 2)} ${String(y(0))}H${String(cx)}`
-      : `M${String(cx)} 0`;
-    const trunk = (row: number): string => `${start}V${String(y(row))}`;
+      const branch = (p: { right: boolean; row: number }): string =>
+        `M${String(cx)} ${String(y(p.row))}H${String(p.right ? cx + mid / 2 + 2 : cx - mid / 2 - 2)}`;
+      const start = water
+        ? `M${String(cx - mid / 2 - 2)} ${String(y(0))}H${String(cx)}`
+        : `M${String(cx)} 0`;
+      const trunk = (row: number): string => `${start}V${String(y(row))}`;
 
-    const room = ({ r, right, row, heats, held }: (typeof now)[number]): TemplateResult => {
-      const f = fault(r.entity);
-      const a = (c.ok(r.entity) ? c.st(r.entity)?.attributes : null) ?? {};
-      const why = r.reason ? x.reasons.get(String(c.st(r.reason)?.state)) : undefined;
-      const say = f?.marks_text
-        ? {
-            icon: or(f.marks_icon, ic(f.critical ? "fault_critical" : "fault")),
-            text: f.marks_text,
-          }
-        : held
-          ? { icon: ic("held_back"), text: why ?? t("waitingHeat") }
-          : null;
-      const air = f?.critical ? NaN : (number(a.current_temperature) ?? NaN);
-      return tap(
-        `fhr ${kind} ${heats ? "on" : ""} ${held ? "wait" : ""} ${c.ok(r.entity) ? "" : "no"}`,
-        r.entity,
-        html`<div class="fhn">${pic(or(r.icon, ic("heating")))}<span>${c.label(r)}</span><b>${deg(air)}</b></div>
+      const room = ({ r, right, row, heats, held }: (typeof now)[number]): TemplateResult => {
+        const f = fault(r.entity);
+        const a = (c.ok(r.entity) ? c.st(r.entity)?.attributes : null) ?? {};
+        const why = r.reason ? x.reasons.get(String(c.st(r.reason)?.state)) : undefined;
+        const say = f?.marks_text
+          ? {
+              icon: or(f.marks_icon, ic(f.critical ? "fault_critical" : "fault")),
+              text: f.marks_text,
+            }
+          : held
+            ? { icon: ic("held_back"), text: why ?? t("waitingHeat") }
+            : null;
+        const air = f?.critical ? NaN : (number(a.current_temperature) ?? NaN);
+        return tap(
+          `fhr ${kind} ${heats ? "on" : ""} ${held ? "wait" : ""} ${c.ok(r.entity) ? "" : "no"}`,
+          r.entity,
+          html`<div class="fhn">${pic(or(r.icon, ic("heating")))}<span>${c.label(r)}</span><b>${deg(air)}</b></div>
           ${say ? html`<div class="fhs say">${pic(say.icon)}<span>${say.text}</span></div>` : html`<div class="fhs"><span>${t("heatTarget")} <em>${deg(number(a.temperature) ?? NaN)}</em></span>${r.floor ? html`<span>${t("floor")} <em>${deg(num(r.floor))}</em></span>` : nothing}</div>`}`,
-        `top:${String(at(row))}px;${right ? "right" : "left"}:0;width:${String(w)}px;height:${String(size)}px`,
-        () => {
-          openClimate(c, r.entity);
-        },
-      );
-    };
+          `top:${String(at(row))}px;${right ? "right" : "left"}:0;width:${String(w)}px;height:${String(size)}px`,
+          () => {
+            openClimate(c, r.entity);
+          },
+        );
+      };
 
-    return {
-      bare: true,
-      height: Math.max(0, rows * (size + GAP) - GAP),
-      drawing: html`<svg class="fh" viewBox="0 0 ${width} ${at(rows)}" width=${width} height=${at(rows)} role="img" aria-label=${t("waterToFloors")}>
+      return {
+        bare: true,
+        height: Math.max(0, rows * (size + GAP) - GAP),
+        drawing: html`<svg class="fh" viewBox="0 0 ${width} ${at(rows)}" width=${width} height=${at(rows)} role="img" aria-label=${t("waterToFloors")}>
           ${rows ? pipe(trunk(rows - 1), still, null) : nothing}
           ${now.filter((p) => !p.heats).map((p) => pipe(branch(p), still, null))}
           ${hot.length ? pipe(trunk(Math.max(...hot.map((p) => p.row))), HOT, SECONDS) : nothing}
@@ -178,6 +190,8 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
             return svg`<path class="fhl" d=${d} stroke=${HOT}/><path class="hxr" style="--s:${SECONDS}s" d=${d}/>`;
           },
         )}</svg>`,
-    };
-  });
+      };
+    },
+    0,
+  );
 }

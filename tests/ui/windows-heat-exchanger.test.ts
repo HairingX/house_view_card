@@ -293,7 +293,10 @@ describe("the heat exchanger hero", () => {
 
   it("gives a reading's name two lines where it cannot be made small enough", async () => {
     const place = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(90);
-    const wide = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(900);
+    function wraps(this: HTMLElement): number {
+      return this.style.whiteSpace === "normal" ? 90 : 900;
+    }
+    const wide = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(wraps);
     const readings = [1, 2, 3, 4].map((n) => ({
       entity: "sensor.low",
       label: `A long ${String(n)}`,
@@ -307,9 +310,15 @@ describe("the heat exchanger hero", () => {
     expect(name.style.whiteSpace).toBe("");
     // small enough by the sum, but still wider than its place once drawn
     place.mockReturnValue(90);
-    wide.mockReturnValue(100);
+    wide.mockImplementation(function (this: HTMLElement) {
+      return this.style.whiteSpace === "normal" ? 90 : 100;
+    });
     w.set({});
     expect([name.style.whiteSpace, name.style.fontSize]).toEqual(["normal", ""]);
+    // one word too long for a line of its own
+    place.mockReturnValue(89);
+    w.set({});
+    expect([name.style.fontSize, name.style.overflowWrap]).toEqual(["10px", "anywhere"]);
   });
 });
 

@@ -283,6 +283,10 @@ describe("the heat exchanger hero", () => {
     wide.mockReturnValue(90);
     w.set({});
     expect(name.style.whiteSpace).toBe("");
+    // small enough by the sum, but still wider than its place once drawn
+    wide.mockReturnValue(100);
+    w.set({});
+    expect([name.style.whiteSpace, name.style.fontSize]).toEqual(["normal", ""]);
   });
 });
 

@@ -73,11 +73,12 @@ function fit(root: ParentNode): void {
     e.style.whiteSpace = "";
     if (e.scrollWidth <= e.clientWidth) continue;
     const size = parseFloat(getComputedStyle(e).fontSize);
-    if (e.matches(".hxt small") && (size * e.clientWidth) / e.scrollWidth < 10) {
-      e.style.whiteSpace = "normal";
-      continue;
-    }
     e.style.fontSize = `${String(Math.max(10, Math.floor(((size * e.clientWidth) / e.scrollWidth) * 10) / 10))}px`;
+    // letters do not shrink evenly with their size: only what is drawn says if they fit
+    if (e.matches(".hxt small") && e.scrollWidth > e.clientWidth) {
+      e.style.fontSize = "";
+      e.style.whiteSpace = "normal";
+    }
   }
 }
 

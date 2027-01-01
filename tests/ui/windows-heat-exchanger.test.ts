@@ -150,6 +150,11 @@ describe("the heat exchanger hero", () => {
     expect(w.sheet.textContent).not.toContain("Water back");
   });
 
+  it("says it is unknown what a circuit does while its condition cannot be read", async () => {
+    const w = await hero({}, { "sensor.tap_flow": "unavailable" });
+    expect(words(panel(w, 1).querySelector(".hxs") ?? undefined)).toBe("Unknown");
+  });
+
   it("moves the water round without colour while only the pump runs", async () => {
     const w = await hero({}, { "sensor.floor_valve": ["0", PCT] });
     expect(words(panel(w, 0).querySelector(".hxs") ?? undefined)).toBe("Circulating");

@@ -16,7 +16,7 @@ import {
   type HeatLayout,
 } from "../../model/heat-exchanger.ts";
 import { tempColor } from "../../model/windows.ts";
-import { pic, type Ctx, type Draw } from "./kit.ts";
+import { holdsOrUnknown, pic, type Ctx, type Draw } from "./kit.ts";
 import { pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
 import { t } from "../../core/i18n.ts";
 
@@ -32,6 +32,8 @@ const ROUND_SECONDS = 2.8;
 interface Now {
   readonly k: HeatCircuit;
   readonly used: boolean;
+  /** Whether it can be read if it takes heat. */
+  readonly sure: boolean;
   readonly round: boolean;
   readonly stopped: boolean;
   /** The colour of each of its waters. */
@@ -99,12 +101,14 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
     const color = (v: number): string => (finite(v) ? tempColor(v, x.temp_colors) : UNMEASURED);
     const now = x.circuits.map((k): Now => {
       const stopped = known && c.holds(k.stopped_if, false);
-      const used = known && !stopped && c.holds(k.in_use_if, false);
+      const use = known ? holdsOrUnknown(c, k.in_use_if) : null;
+      const used = !stopped && use === true;
       const round = known && !stopped && !used && c.holds(k.circulating_if, false);
       const of = (v: number): string => (used ? color(v) : still);
       return {
         k,
         used,
+        sure: use !== null,
         round,
         stopped,
         feed: of(supply),
@@ -157,7 +161,9 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
                 .join(" · ")
             : n.round
               ? k.circulating_text
-              : k.idle_text;
+              : n.sure
+                ? k.idle_text
+                : t("unknownWho");
       const open = num(k.valve);
       const pumpSays = !c.ok(k.pump) ? "–" : c.on(k.pump) ? t("running") : t("stopped");
       return html`<div class="hxc ${n.used ? "on" : ""} ${n.stopped ? "hxcrit" : ""}" style="--c:${n.out};top:${10 + i * (l.panelH + 12)}px;width:${l.panelW}px;height:${l.panelH}px">

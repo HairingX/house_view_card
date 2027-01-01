@@ -7,7 +7,7 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 import { attr, type Hass, type HassEntity } from "../../core/hass.ts";
-import { or, isYaml, type Yaml } from "../../core/values.ts";
+import { isYaml, list, or, type Yaml } from "../../core/values.ts";
 import type { EntityRow, WindowPane, WindowTab } from "../../config/windows.ts";
 import {
   agoText,
@@ -269,6 +269,18 @@ export function kit(card: HouseView): Ctx {
     redraw: () => redraw?.(),
     done,
   };
+}
+
+/** The entities conditions ask of, also those inside others. */
+function asked(q: unknown): string[] {
+  return list(q)
+    .filter(isYaml)
+    .flatMap((x) => [...list(x.entity ?? x.entity_id).map(String), ...asked(x.conditions)]);
+}
+
+/** Whether conditions hold; null where they do not, and an entity they ask of cannot be read. */
+export function holdsOrUnknown(c: Ctx, q: unknown): boolean | null {
+  return c.holds(q, false) || (asked(q).every(c.ok) ? false : null);
 }
 
 /**

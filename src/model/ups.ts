@@ -22,7 +22,7 @@ export function minutesOf(value: number, unit: unknown): number {
 /**
  * The minutes until the shutdown starts, when the battery runs from now: at the limit of its
  * charge or of its time left, whichever comes first, and never below 0. The charge is taken to
- * fall evenly. NaN where no limit is known.
+ * fall evenly. NaN where the time left or both limits are not known.
  */
 export function shutdownMinutes(
   runtime: number,
@@ -30,7 +30,8 @@ export function shutdownMinutes(
   lowCharge: number,
   lowRuntime: number,
 ): number {
-  const byCharge = Number.isFinite(lowCharge)
+  if (!Number.isFinite(runtime)) return NaN;
+  const byCharge = Number.isFinite(charge + lowCharge)
     ? charge > 0
       ? (runtime * (charge - lowCharge)) / charge
       : 0

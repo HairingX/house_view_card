@@ -18,6 +18,9 @@ describe("a UPS's battery", () => {
     expect(shutdownMinutes(40, NaN, NaN, 10)).toBe(30);
     expect(shutdownMinutes(40, 80, NaN, NaN)).toBeNaN();
     expect(shutdownMinutes(NaN, 80, 20, 8)).toBeNaN();
+    expect(shutdownMinutes(NaN, NaN, 30, 8)).toBeNaN();
+    expect(shutdownMinutes(NaN, 0, 30, 8)).toBeNaN();
+    expect(shutdownMinutes(40, NaN, 30, 10)).toBe(30);
   });
 
   it("has no time left under its limit or when empty", () => {

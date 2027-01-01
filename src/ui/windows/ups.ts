@@ -8,7 +8,7 @@
 import { html, nothing, svg } from "lit";
 import type { UpsHero } from "../../config/windows.ts";
 import { minutesOf, nearlyEmpty, shutdownMinutes } from "../../model/ups.ts";
-import { isEnt, type Ctx, type Draw } from "./kit.ts";
+import { holdsOrUnknown, isEnt, type Ctx, type Draw } from "./kit.ts";
 import { pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
 import { t } from "../../core/i18n.ts";
 
@@ -39,11 +39,13 @@ export function ups(c: Ctx, el: HTMLElement, x: UpsHero): Draw {
   const ids = [x.battery, x.runtime, x.load, x.power, x.input_voltage, x.output_voltage];
 
   return scheme(c, el, x, ids, ({ width, known, mark, tap }) => {
-    const cut = known && c.holds(x.on_battery_if, false);
+    const source = known ? holdsOrUnknown(c, x.on_battery_if) : null;
+    const cut = source === true;
     const charging = known && !cut && c.holds(x.charging_if, false);
     const off = known ? "" : "no";
     const still = known ? STILL : UNKNOWN;
-    const main = known ? MAINS : UNKNOWN;
+    const sure = source !== null;
+    const main = sure ? MAINS : still;
     const feed = cut ? BATTERY : main;
 
     const charge = num(x.battery);
@@ -103,9 +105,9 @@ export function ups(c: Ctx, el: HTMLElement, x: UpsHero): Draw {
           ${
             cut
               ? svg`${pipe(line(mains + 27, gap - 9), CRIT, null)}${pipe(line(gap + 9, mid), still, null)}<path d="M${gap - 6} ${LINE - 8}l12 16m0 -16l-12 16" stroke=${CRIT} stroke-width="3.5" stroke-linecap="round"/>`
-              : pipe(line(mains + 27, mid), main, known ? FLOW_SECONDS : null)
+              : pipe(line(mains + 27, mid), main, sure ? FLOW_SECONDS : null)
           }
-          ${pipe(line(mid, load + 2), feed, known ? FLOW_SECONDS : null)}
+          ${pipe(line(mid, load + 2), feed, sure ? FLOW_SECONDS : null)}
           ${charging ? pipe(down, MAINS, CHARGE_SECONDS) : pipe(up, cut ? BATTERY : still, cut ? FLOW_SECONDS : null)}
           <circle cx=${mid} cy=${LINE} r="9" fill="#18212c" stroke=${feed} stroke-width="3"/>
           <rect x=${mid - 13} y=${TOP - 8} width="26" height="9" rx="3" fill="#5a6573"/>

@@ -197,7 +197,6 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
       g.push(x);
     });
     const W = Math.max(260, Math.round(charts.getBoundingClientRect().width) || 520);
-    const G = 30;
     const pts0 = (id: unknown): Point[] => data.get(text(id)) ?? [];
     const k = [
       ...ids.map((id) => `${String(pts0(id).length)}:${String(pts0(id).slice(-1)[0]?.v)}`),
@@ -210,14 +209,6 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
     const shades = sh ? shadeSpans(pts0(sh.entity), (v) => sh.is.includes(String(v)), t0, t1) : [];
     const out: TemplateResult[] = [];
     geo = [];
-    const { step: stp0, ticks } = timeTicks(t0, t1, W - G);
-    // days apart: their dates
-    const tl = (t: number): string =>
-      stp0 > 864e5
-        ? new Date(t).toLocaleDateString(c.L(), { day: "numeric", month: "short" })
-        : stp0 === 864e5
-          ? new Date(t).toLocaleDateString(c.L(), { weekday: "short" })
-          : hm(t);
     // a unit with no number in its history has no chart: the first and the last are of those drawn
     const drawn = [...groups.entries()]
       .map(([u, rows]) => {
@@ -229,24 +220,41 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
         }));
         return { u, pts, vs: pts.flatMap((p) => p.a.map((q) => q.v)) };
       })
-      .filter((d) => d.vs.length);
-    drawn.forEach(({ u, pts, vs }, gi) => {
+      .filter((d) => d.vs.length)
+      .map((d) => {
+        const [mn, mx] = valueRange(d.vs);
+        // whole numbers: a chart is at least 2 wide, so a step is never below 1
+        const stp = valueStep(mn, mx);
+        const lines: { v: number; label: string }[] = [];
+        for (let v = Math.ceil(mn / stp) * stp; v <= mx; v += stp)
+          lines.push({ v, label: `${nf(Math.abs(v) < stp / 1e6 ? 0 : v, 0)} ${d.u}`.trim() });
+        return { ...d, mn, mx, lines };
+      });
+    // room for the longest label, the same in every chart as one line is dragged across them all
+    const longest = Math.max(0, ...drawn.flatMap((d) => d.lines.map((l) => l.label.length)));
+    const G = Math.max(30, Math.ceil(longest * 5.8) + 8);
+    const { step: stp0, ticks } = timeTicks(t0, t1, W - G);
+    // days apart: their dates
+    const tl = (t: number): string =>
+      stp0 > 864e5
+        ? new Date(t).toLocaleDateString(c.L(), { day: "numeric", month: "short" })
+        : stp0 === 864e5
+          ? new Date(t).toLocaleDateString(c.L(), { weekday: "short" })
+          : hm(t);
+    drawn.forEach(({ u, pts, mn, mx, lines }, gi) => {
       const last = gi === drawn.length - 1;
       const H0 = (gi === 0 ? 92 : 52) + (last ? 16 : 0);
       const top = 6;
       const bot = last ? 18 : 4;
-      const [mn, mx] = valueRange(vs);
       const X = (t: number): number => G + ((t - t0) / (t1 - t0)) * (W - G);
       const Y = (v: number): number => top + (1 - (v - mn) / (mx - mn)) * (H0 - top - bot);
       const g: TemplateResult[] = shades.map(
         ([a, z]) =>
           svg`<rect class="sh" style="fill:${shc}" x=${X(a).toFixed(1)} y=${top} width=${Math.max(1, X(z) - X(a)).toFixed(1)} height=${H0 - top - bot}/>`,
       );
-      // whole numbers: a chart is at least 2 wide, so a step is never below 1
-      const stp = valueStep(mn, mx);
-      for (let v = Math.ceil(mn / stp) * stp; v <= mx; v += stp)
+      for (const { v, label } of lines)
         g.push(
-          svg`<path class="yg" d="M${G},${Y(v).toFixed(1)}H${W}"/><text class="yl" x=${G - 5} y=${(Y(v) + 3.5).toFixed(1)}>${nf(Math.abs(v) < stp / 1e6 ? 0 : v, 0)}</text>`,
+          svg`<path class="yg" d="M${G},${Y(v).toFixed(1)}H${W}"/><text class="yl" x=${G - 5} y=${(Y(v) + 3.5).toFixed(1)}>${label}</text>`,
         );
       if (last)
         for (const h of ticks)

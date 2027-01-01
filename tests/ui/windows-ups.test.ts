@@ -144,6 +144,30 @@ describe("the UPS hero", () => {
     expect(w.all(".upt b, .upm b, .upb, .upr b, .hxq em").map(words)).toEqual(Array(5).fill("–"));
   });
 
+  it("says nothing of the shutdown while how long the battery lasts is not known", async () => {
+    const w = await hero({}, { "sensor.runtime": "unavailable", "sensor.charge": "unavailable" });
+    expect(words(w.q(".upt b"))).toBe("–");
+    expect(w.all(".upt em")).toHaveLength(0);
+  });
+
+  it("draws the power grey and still while it is not known whether it runs on battery", async () => {
+    const w = await hero({}, { "binary_sensor.cut": "unavailable" });
+    expect(w.all(".hxr")).toHaveLength(0);
+    expect(w.all(".hxp").every((p) => p.getAttribute("stroke") === "#4a5563")).toBe(true);
+    expect(w.q(".upm").getAttribute("style")).toContain("--c:#4a5563");
+    expect(words(w.q(".upm"))).toBe("Mains231 V");
+    w.set({ "binary_sensor.cut": "off" });
+    expect(w.all(".hxr")).toHaveLength(2);
+  });
+
+  it("looks for what it cannot read inside conditions that hold others too", async () => {
+    const on_battery_if = [
+      { condition: "or", conditions: [{ condition: "state", entity_id: "binary_sensor.cut" }] },
+    ];
+    const w = await hero({ on_battery_if }, { "binary_sensor.cut": "unavailable" });
+    expect(w.all(".hxr")).toHaveLength(0);
+  });
+
   it("leaves out what it is not given", async () => {
     const w = await hero({
       low_battery: undefined,

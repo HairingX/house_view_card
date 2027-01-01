@@ -21,7 +21,6 @@ import {
 } from "../model/warnings.ts";
 import type { HouseView } from "./card.ts";
 import { answer } from "./press.ts";
-import { keepPlace } from "./fit.ts";
 import { add, paint } from "./lit.ts";
 import { t } from "../core/i18n.ts";
 
@@ -203,7 +202,7 @@ export class Warnings {
   /** Lists the open room's warnings in its panel, from the given list or the one last drawn. */
   room(all?: readonly Warning[]): void {
     const rooms = this.#house.rooms;
-    const k = keepPlace(() => rooms.panel.el?.querySelector(".rwarn"));
+    const k = rooms.panel.hold();
     this.#room(all ?? this.#list);
     k();
   }

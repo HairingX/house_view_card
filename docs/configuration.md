@@ -601,7 +601,7 @@ window's own `status`, `hero` and `blocks` (if any) stay above the tabs. Its add
 A window opened from another window (a room in the Sentio window's `rooms`, a device's _All values_, a warning) has a back
 arrow before its title, and the phone's or browser's back goes there too; × closes them all.
 
-Everything that scrolls keeps its place while HA updates it - windows, the room panel and its warnings, and the Music page's lists:
+Everything that scrolls keeps its place while HA updates it - windows, the room panel, and the Music page's lists:
 scrolled to its end, it stays at its end; part way, what is in sight stays where it is, also when a part above it
 changes height (Safari does not do this itself). The house (with `ui.fit`) and the Music page fit the screen below HA's header
 the same way and scroll inside, never the page around them: with room below for the iPhone's home indicator, and fitted again

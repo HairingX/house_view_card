@@ -128,7 +128,7 @@ export class RoomPanel {
       p,
       html`<div class="rh"><span class="rn"></span>${ra}<button class="rtog" type="button" aria-label="${t("hidePanel")}" aria-expanded="true" title="${t("hidePanel")}" @click=${() => {
         this.toggle(false);
-      }}>${CHEV_R}</button></div><div class="rwarn"></div><div class="rb"></div>`,
+      }}>${CHEV_R}</button></div><div class="rscroll"><div class="rwarn"></div><div class="rb"></div></div>`,
     );
     const paintA = (): void => {
       for (const b of [simple, all])
@@ -210,9 +210,18 @@ export class RoomPanel {
 
   /** Draws the open room's panel from Home Assistant's state, keeping where it is scrolled to. */
   render(): void {
-    const k = keepPlace(() => this.el?.querySelector(".rb"));
+    const k = this.hold();
     this.#render();
     k();
+  }
+
+  /**
+   * Holds on to what the panel shows across an update: call it before, and what it returns after.
+   * At its start the panel stays at its start, so that a warning that comes there is seen.
+   */
+  hold(): () => void {
+    const box = this.el?.querySelector(".rscroll");
+    return box?.scrollTop ? keepPlace(() => box) : () => undefined;
   }
 
   #render(): void {

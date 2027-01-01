@@ -208,6 +208,30 @@ describe("a room's panel", () => {
     expect(p.querySelector(".rrow")).toBeNull();
   });
 
+  it("scrolls its warnings with its list, and stays at its start or its end as they change", async () => {
+    const { card } = await mountRooms();
+    card.rooms.open(room(card, "kitchen"), true);
+    const box = q(panel(card), ".rscroll");
+    expect([...box.children].map((e) => e.className)).toEqual(["rwarn", "rb"]);
+    Object.defineProperty(box, "clientHeight", { configurable: true, value: 200 });
+    Object.defineProperty(box, "scrollHeight", {
+      configurable: true,
+      get: () => 500 + 50 * box.querySelectorAll(".rwarn button").length,
+    });
+    const warning = {
+      rank: 1,
+      crit: false,
+      icon: "mdi:alert",
+      text: "Fridge warm",
+      id: "switch.fridge",
+    };
+    card.warnings.room([warning]);
+    expect(box.scrollTop).toBe(0);
+    box.scrollTop = 350;
+    card.warnings.room([warning, { ...warning, text: "Fridge open" }]);
+    expect(box.scrollTop).toBe(400);
+  });
+
   it("lists nothing before Home Assistant has answered", async () => {
     const { card } = await mountRooms();
     const kitchen = room(card, "kitchen");

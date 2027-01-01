@@ -125,9 +125,9 @@ export class Windows {
 
   /** Draws the open window again, where it is scrolled to staying in sight. */
   redraw(): void {
-    const box = this.#el?.querySelector(".box");
-    if (!box) return;
-    const keep = keepPlace(() => box);
+    const body = this.#el?.querySelector(".body");
+    if (!body) return;
+    const keep = keepPlace(() => body);
     this.#renders.forEach((f) => {
       f();
     });

@@ -80,7 +80,7 @@ export function cardStyles(height: string): string {
         .rshow { position: absolute; top: 14px; right: 14px; z-index: 5; background: #0b0f15a6; -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: 0 2px 10px #0006; animation: rsin .3s ease both; }
         .rbottom .rshow { top: auto; bottom: 14px; }
         @keyframes rsin { from { opacity: 0; scale: .6; } }
-        .rpanel .rb { overflow: auto; padding: 0 14px 16px; }
+        .rpanel .rscroll { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; } .rpanel .rb { padding: 0 14px 16px; }
         .rpanel .rn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .rpanel .rall { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffffff1c; flex: none; }
         .rpanel .rall[hidden] { display: none; }
@@ -144,7 +144,7 @@ export function cardStyles(height: string): string {
         /* Covers layer */
         .tmp.ev .main { font-size: 14px; }
         .sheet .box.evx { width: min(560px, 92%); max-width: 92%; }
-        .sheet .box { overscroll-behavior: contain; } .sheet { overscroll-behavior: contain; } /* a window scrolled to its end must not carry on scrolling the page behind it */
+        .sheet > .box > .body { overscroll-behavior: contain; } .sheet { overscroll-behavior: contain; } /* a window scrolled to its end must not carry on scrolling the page behind it */
         .narrow .sheet { padding: 8px; box-sizing: border-box; } .narrow .sheet .box { box-sizing: border-box; max-width: 100%; max-height: 100%; } .narrow .sheet .box.evx { width: 100%; } .evx [hidden] { display: none !important; }
         .evprice { padding: 12px 14px 8px; border-radius: 16px; background: #ffffff0d; border: 1px solid #ffffff14; margin-top: 10px; }
         .evprice .ph { display: flex; align-items: flex-start; gap: 18px; } .evprice .ph > div { display: grid; gap: 2px; } .evprice .ph small { color: var(--hv-text2); font-size: 11px; }
@@ -460,8 +460,9 @@ export function cardStyles(height: string): string {
         .warnall { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
         .warnall button { position: static; }
         .sheet { position: absolute; inset: 0; background: #0005; display: flex; align-items: center; justify-content: center; z-index: 10; } /* flex, not grid: Safari takes the box's max-height in % from a grid's content-sized row, so a long window ran past the card */
-        .sheet > .box { flex: 0 1 auto; min-height: 0; }
-        .sheet .box { background: #131a23c4; border: 1px solid #ffffff2e; box-shadow: 0 10px 40px #0009; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 16px; padding: 14px; min-width: 260px; max-width: 80%; max-height: 85%; overflow: auto;
+        .sheet > .box { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; } .sheet > .box > h3 { flex: none; }
+        .sheet > .box > .body { flex: 0 1 auto; min-height: 0; overflow: auto; margin: 0 -14px -14px; padding: 0 14px 14px; } /* out to the box's edges, so the scrollbar is at the edge and what glows is not cut */
+        .sheet .box { background: #131a23c4; border: 1px solid #ffffff2e; box-shadow: 0 10px 40px #0009; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 16px; padding: 14px; min-width: 260px; max-width: 80%; max-height: 85%; overflow: hidden;
           color: var(--hv-text); font: 500 13px/1.3 var(--ha-font-family-body, Roboto, Noto, sans-serif); box-shadow: 0 10px 30px #000c; }
         .devl { display: grid; gap: 6px; min-width: min(340px, 80vw); }
         .devl .devh { margin: 10px 4px 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--hv-text2); } .devl .devh:first-child { margin-top: 0; }
@@ -650,7 +651,7 @@ export function cardStyles(height: string): string {
         .mot.wy .d { border-color: #ffcf5c; } .mot.wr .d { border-color: #ff6b5c; }
         .mot:is(.wy, .wr) .d::before { content: ''; position: absolute; top: -6px; right: -6px; width: 9px; height: 9px; border-radius: 50%; background: #ffcf5c; box-shadow: 0 0 0 1.5px #0b0f15; } .mot.wr .d::before { background: #ff6b5c; }
         .cov.wy:not(.hl) { background: #ffcf5c1f; outline: 2px solid #ffcf5c; outline-offset: 1px; } .cov.wr:not(.hl) { background: #ff6b5c26; outline: 2px solid #ff6b5c; outline-offset: 1px; }
-        .rpanel .rwarn:empty { display: none; } .rpanel .rwarn { flex: none; max-height: 45%; overflow: auto; padding: 0 14px 6px; border-bottom: 1px solid #ffffff14; } .rpanel .rwarn .warnall { align-items: stretch; } .rpanel .rwarn .warnall button { justify-content: flex-start; padding: 10px 12px; font-size: 14px; }
+        .rpanel .rwarn:empty { display: none; } .rpanel .rwarn { padding: 0 14px 6px; border-bottom: 1px solid #ffffff14; } .rpanel .rwarn .warnall { align-items: stretch; } .rpanel .rwarn .warnall button { justify-content: flex-start; padding: 10px 12px; font-size: 14px; }
         .rpanel .rwarn .warnall .txt { white-space: normal; text-align: left; }
         /* the charger: its status light as a ring, the meaning in a label up on the wall */
         .evc { z-index: 3; } /* above the garage doors: its label may lie over them, and a tap on it is the charger's, not the door's */ .evc { --c: var(--hv-text2); border: 2.5px solid var(--c); color: var(--c); background: #0b0f15e0; }

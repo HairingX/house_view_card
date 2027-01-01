@@ -4,6 +4,8 @@ A Home Assistant dashboard card that shows your house as a picture - a 3D render
 top: lights that light up the rooms they are in, curtains, climate, motion, cameras, the car and its charger, warnings. Tap a
 room to go into it; tap a marker for its window, history or controls.
 
+![A made-up flat on the card: two lights on, the heating of two rooms, motion in the hall and a warning that the front door is open](docs/examples/flat/card.png)
+
 The card knows nothing about any particular house. Everything it shows is written in its configuration, entity by entity: it
 never finds an entity by its name, its integration or its device.
 

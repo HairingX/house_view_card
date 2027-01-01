@@ -1,15 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700">
   <rect width="1000" height="700" fill="#1b1f24"/>
-  <g fill="#2a3038" stroke="#c9ced6" stroke-width="8">
-    <rect x="100" y="100" width="450" height="300"/>
-    <rect x="550" y="100" width="350" height="300"/>
-    <rect x="100" y="400" width="300" height="200"/>
-    <rect x="400" y="400" width="500" height="200"/>
+  <g stroke="#c9ced6" stroke-width="8">
+    <rect x="100" y="100" width="450" height="300" fill="#3a3630"/>
+    <rect x="550" y="100" width="350" height="300" fill="#30363c"/>
+    <rect x="100" y="400" width="300" height="200" fill="#2c3138"/>
+    <rect x="400" y="400" width="500" height="200" fill="#38342f"/>
   </g>
-  <g fill="#8a919b" font-family="sans-serif" font-size="28" text-anchor="middle">
-    <text x="325" y="150">Living room</text>
-    <text x="725" y="150">Kitchen</text>
-    <text x="250" y="450">Hall</text>
-    <text x="650" y="450">Bedroom</text>
+  <!-- windows, and the doors with the way they open -->
+  <g stroke="#7fb4d8" stroke-width="6">
+    <path d="M150 100h130M640 100h140M900 460v90M720 600h120"/>
+  </g>
+  <g stroke="#2c3138" stroke-width="10">
+    <path d="M225 400h60M550 300v60M400 500v60M225 600h60"/>
+  </g>
+  <g fill="none" stroke="#8a919b" stroke-width="2">
+    <path d="M225 400v60a60 60 0 0 0 60-60M550 300h-60a60 60 0 0 0 60 60M400 500h60a60 60 0 0 1-60 60M285 600v-60a60 60 0 0 0-60 60"/>
+  </g>
+  <g fill="#4d555f" stroke="#6b7480" stroke-width="2">
+    <!-- living room: rug, sofa, table, television -->
+    <rect x="190" y="215" width="270" height="130" rx="6" fill="#4a4238" stroke="#5c5246"/>
+    <rect x="120" y="205" width="56" height="150" rx="12"/>
+    <path d="M132 255h44M132 305h44"/>
+    <rect x="235" y="250" width="60" height="60" rx="8" fill="#6a5a46" stroke="#806c54"/>
+    <rect x="524" y="190" width="12" height="100" rx="3" fill="#15181c"/>
+    <!-- kitchen: counter with sink and hob, table and chairs -->
+    <path d="M846 114h40v272h-40z"/>
+    <rect x="852" y="130" width="28" height="44" rx="5" fill="#2a3038"/>
+    <g fill="#2a3038"><circle cx="858" cy="250" r="7"/><circle cx="875" cy="250" r="7"/><circle cx="858" cy="270" r="7"/><circle cx="875" cy="270" r="7"/></g>
+    <g><circle cx="660" cy="245" r="15"/><circle cx="780" cy="245" r="15"/><circle cx="720" cy="185" r="15"/><circle cx="720" cy="305" r="15"/></g>
+    <circle cx="720" cy="245" r="50" fill="#6a5a46" stroke="#806c54"/>
+    <!-- hall: cupboard -->
+    <rect x="114" y="424" width="36" height="110" rx="4"/>
+    <path d="M132 424v110"/>
+    <!-- bedroom: bed, bedside tables, wardrobe -->
+    <rect x="590" y="455" width="130" height="131" rx="8"/>
+    <rect x="590" y="500" width="130" height="86" rx="8" fill="#5b6a7c" stroke="#73849a"/>
+    <rect x="600" y="463" width="50" height="28" rx="6" fill="#aab2bc" stroke="none"/>
+    <rect x="660" y="463" width="50" height="28" rx="6" fill="#aab2bc" stroke="none"/>
+    <rect x="556" y="455" width="28" height="28" rx="4"/>
+    <rect x="726" y="455" width="28" height="28" rx="4"/>
+    <rect x="850" y="414" width="36" height="40" rx="4"/>
+  </g>
+  <g fill="#c3cad3" font-family="sans-serif" font-size="17">
+    <text x="120" y="385">Living room</text>
+    <text x="570" y="385">Kitchen</text>
+    <text x="165" y="585">Hall</text>
+    <text x="770" y="585">Bedroom</text>
   </g>
 </svg>

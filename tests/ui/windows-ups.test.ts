@@ -162,7 +162,10 @@ describe("the UPS hero", () => {
 
   it("looks for what it cannot read inside conditions that hold others too", async () => {
     const on_battery_if = [
-      { condition: "or", conditions: [{ condition: "state", entity_id: "binary_sensor.cut" }] },
+      {
+        condition: "or",
+        conditions: [{ condition: "state", entity_id: "binary_sensor.cut", state: "on" }],
+      },
     ];
     const w = await hero({ on_battery_if }, { "binary_sensor.cut": "unavailable" });
     expect(w.all(".hxr")).toHaveLength(0);

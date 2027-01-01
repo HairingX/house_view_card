@@ -21,6 +21,7 @@ import {
   valueRange,
   valueStep,
   type Sample,
+  stepDecimals,
 } from "../../model/windows.ts";
 import { paint } from "../lit.ts";
 import { pick, text, type Ctx, type Draw } from "./kit.ts";
@@ -249,11 +250,13 @@ export function history(c: Ctx, el: HTMLElement, b: HistoryBlock): Draw | null {
       .filter((d) => d.vs.length)
       .map((d) => {
         const [mn, mx] = valueRange(d.vs);
-        // whole numbers: a chart is at least 2 wide, so a step is never below 1
         const stp = valueStep(mn, mx);
         const lines: { v: number; label: string }[] = [];
         for (let v = Math.ceil(mn / stp) * stp; v <= mx; v += stp)
-          lines.push({ v, label: `${nf(Math.abs(v) < stp / 1e6 ? 0 : v, 0)} ${d.u}`.trim() });
+          lines.push({
+            v,
+            label: `${nf(Math.abs(v) < stp / 1e6 ? 0 : v, stepDecimals(stp))} ${d.u}`.trim(),
+          });
         return { ...d, mn, mx, lines };
       });
     // room for the longest label, the same in every chart as one line is dragged across them all

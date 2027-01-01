@@ -549,6 +549,7 @@ describe("what the parts of a window use", () => {
     expect(subscribeMessage).toHaveBeenCalledTimes(1);
     c.done();
     c.done();
+    const next = kit(card);
     const failing = vi.fn(() => Promise.reject(new Error("refused")));
     card._hass = fakeHass(
       {},
@@ -556,14 +557,14 @@ describe("what the parts of a window use", () => {
         connection: { subscribeMessage: failing, sendMessagePromise: () => Promise.resolve(null) },
       },
     );
-    expect(c.holds([{ condition: "template", value_template: "{{ y }}" }], true)).toBe(false);
+    expect(next.holds([{ condition: "template", value_template: "{{ y }}" }], true)).toBe(false);
     await settle();
     expect(warn).toHaveBeenCalledWith(
       "house-view-card: windows: a template condition failed",
       expect.any(Error),
     );
     card._hass = fakeHass({});
-    expect(c.holds([{ condition: "template", value_template: "{{ z }}" }], true)).toBe(false);
+    expect(next.holds([{ condition: "template", value_template: "{{ z }}" }], true)).toBe(false);
   });
 
   it("words a choice as Home Assistant translates it, else readably", () => {

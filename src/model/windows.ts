@@ -168,6 +168,44 @@ export function holds(q: unknown, dflt: boolean, env: ConditionEnv): boolean {
   return q == null ? dflt : list(q).every((x) => holdsOne(x, env));
 }
 
+const NO_STATE = ["unavailable", "unknown", ""];
+
+/** Whether one condition holds; null where that cannot be known, as what it asks of cannot be read. */
+function knownOne(q: unknown, env: ConditionEnv): boolean | null {
+  if (!isYaml(q)) return false;
+  const of = list(q.conditions).map((x) => () => knownOne(x, env));
+  switch (q.condition) {
+    case "and":
+      return every(of);
+    case "or":
+      return not(every(of.map((f) => () => not(f()))));
+    case "not":
+      return every(of.map((f) => () => not(f())));
+  }
+  // a condition that names such a state asks for just that
+  const named = [...strs(q.state), ...strs(q.state_not)].some((s) => NO_STATE.includes(s));
+  const limits = [q.above, q.below].filter((x) => ENTITY_ID.test(String(x)));
+  const read = [...list(q.entity ?? q.entity_id), ...limits].every(
+    (id) => !NO_STATE.includes(stateOf(env, id)?.state ?? ""),
+  );
+  return read || named ? holdsOne(q, env) : null;
+}
+
+const not = (v: boolean | null): boolean | null => (v === null ? null : !v);
+
+function every(of: readonly (() => boolean | null)[]): boolean | null {
+  const all = of.map((f) => f());
+  return all.includes(false) ? false : all.includes(null) ? null : true;
+}
+
+/**
+ * Whether conditions hold, as `holds`; null where that hangs on an entity that cannot be read,
+ * unless the condition asks for just that. None given do not hold.
+ */
+export function holdsKnown(q: unknown, env: ConditionEnv): boolean | null {
+  return q == null ? false : every(list(q).map((x) => () => knownOne(x, env)));
+}
+
 /** Whether a template's result counts as true, as Home Assistant renders it. */
 export function truthy(v: unknown): boolean {
   return (
@@ -286,10 +324,23 @@ export function agoText(iso: unknown, now: number, lang: Intl.LocalesArgument): 
   if (m < 0) return new Date(at).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
   if (m < 60) return t("minutesAgo", { n: Math.max(1, Math.round(m)) });
   if (m < 36 * 60) return t("hoursAgo", { n: Math.round(m / 60) });
-  return new Date(at).toLocaleDateString(lang, { day: "numeric", month: "short" });
+  return dateText(new Date(at), now, lang);
 }
 
-/** A time by its day and hour: "today 04:43", "yesterday 04:42", "Dec 30 04:42". */
+/** A date, with its year where that is not this one. */
+function dateText(at: Date, now: number, lang: Intl.LocalesArgument): string {
+  const other = at.getFullYear() !== new Date(now).getFullYear();
+  return at.toLocaleDateString(lang, {
+    day: "numeric",
+    month: "short",
+    ...(other && { year: "numeric" }),
+  });
+}
+
+/**
+ * A time by its day and hour: "today 04:43", "yesterday 04:42", "Dec 30 04:42"; one in another year
+ * and more than a week ago by its date alone: "Aug 6, 2025".
+ */
 export function dayText(
   iso: unknown,
   now: number,
@@ -301,6 +352,7 @@ export function dayText(
   const day = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((day(new Date(now)) - day(at)) / 864e5);
   const time = at.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12 });
+  if (days > 7 && at.getFullYear() !== new Date(now).getFullYear()) return dateText(at, now, lang);
   return days === 0
     ? t("todayAt", { time })
     : days === 1
@@ -581,6 +633,31 @@ export function valueStep(mn: number, mx: number): number {
   const raw = (mx - mn) / 3;
   const mag = 10 ** Math.floor(Math.log10(raw || 1));
   return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((m) => m >= raw) ?? 10 * mag;
+}
+
+/** The decimals a step needs for every line on it to be written as it is: 2.5 one, 0.25 two. */
+export function stepDecimals(step: number): number {
+  let d = 0;
+  while (d < 6 && Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-6) d++;
+  return d;
+}
+
+/** The clock on the wall in a time zone, as the milliseconds it would be in UTC. */
+function wall(t: number, zone: string | undefined): number {
+  // Swedish writes a time as ISO 8601 does
+  const s = new Date(t).toLocaleString("sv-SE", { timeZone: zone });
+  return Date.parse(`${s.replace(" ", "T")}Z`);
+}
+
+/**
+ * When the day a time is in begins in a time zone, or one some days later; without a zone, in the
+ * browser's own.
+ */
+export function dayStart(t: number, zone: string | undefined, later = 0): number {
+  const midnight = (Math.floor(wall(t, zone) / 864e5) + later) * 864e5;
+  const ahead = (x: number): number => wall(x, zone) - Math.floor(x / 1000) * 1000;
+  // the clock may have been changed between the two
+  return midnight - ahead(midnight - ahead(t));
 }
 
 /** A chart's range of values, at least 2 wide, with a little room above and below. */

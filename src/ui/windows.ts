@@ -39,6 +39,7 @@ import {
   type Part,
   type Parts,
 } from "./windows/kit.ts";
+import { defaultTitle } from "./windows/days.ts";
 import { roomsHeating } from "./windows/floor-heating.ts";
 import { WINDOW_CSS } from "./windows/styles.ts";
 import { warn } from "../core/log.ts";
@@ -110,6 +111,7 @@ function block(c: Ctx, host: HTMLElement, b: Block, name: string, w: WindowPane)
     // folded away, a block that draws its own title leaves it to the fold
     draw = (el, folded) =>
       drawBlock(c, el, folded && TITLED.includes(b.type) ? { ...b, title: "" } : b);
+  const title = b.title ?? defaultTitle(b);
   return wrap(c, host, b, (el) => {
     // collapse: true folds the block away under its title (closed), collapse: open shows it
     // unfolded
@@ -119,7 +121,7 @@ function block(c: Ctx, host: HTMLElement, b: Block, name: string, w: WindowPane)
       d.open = b.collapse === "open";
       paint(
         d,
-        html`<summary class="cr">${pic(or(b.icon, c.card.icons.of("section")), "cri")}<span class="crl">${text(or(b.title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
+        html`<summary class="cr">${pic(or(b.icon, c.card.icons.of("section")), "cri")}<span class="crl">${text(or(title, ""))}</span><span class="crv"></span>${CHEV}</summary><div class="c9advb"></div>`,
       );
       el.appendChild(d);
       return draw(pick(d, ".c9advb"), true);

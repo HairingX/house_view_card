@@ -7,10 +7,10 @@
 
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { num as number, or, type Yaml } from "../../core/values.ts";
-import type { FloorHeatingHero, FloorRoom } from "../../config/windows.ts";
+import type { Fault, FloorHeatingHero, FloorRoom } from "../../config/windows.ts";
 import { holdsNow } from "../../model/heat.ts";
 import { openClimate, pic, type Ctx, type Draw } from "./kit.ts";
-import { pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
+import { faultsNow, isSmall, pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
 import { t } from "../../core/i18n.ts";
 
 const HOT = "#f2a04c";
@@ -19,18 +19,46 @@ const SECONDS = 1.5;
 const GAP = 6;
 const ROUND = 12;
 
-const heats = (c: Ctx, r: FloorRoom): boolean =>
-  c.ok(r.entity) && holdsNow(r.heating, c.st(r.heating.entity));
+/** What a room does, for its tile and for the count alike. */
+interface RoomNow {
+  /** It can be read, and no fault has stopped it. */
+  readonly sure: boolean;
+  readonly heats: boolean;
+  /** It wants heat and is held back. */
+  readonly held: boolean;
+}
 
-/** How many rooms heat, as the words and level of a status line; none while no room is known. */
+function roomNow(c: Ctx, r: FloorRoom, fault: Fault | undefined): RoomNow {
+  const sure = c.ok(r.entity) && !fault?.critical;
+  const heats = sure && holdsNow(r.heating, c.st(r.heating.entity));
+  const held = sure && !heats && !!r.held_back && holdsNow(r.held_back, c.st(r.held_back.entity));
+  return { sure, heats, held };
+}
+
+const entities = (x: FloorHeatingHero): (string | undefined)[] => [
+  x.water?.temperature,
+  ...x.rooms.map((r) => r.entity),
+];
+
+/**
+ * What the rooms do together, as the words and level of a status line: how many heat, else how
+ * many wait, and that all are warm enough only where every one is on and says so; none while no
+ * room is known.
+ */
 export function roomsHeating(c: Ctx, x: FloorHeatingHero): readonly Yaml[] {
   if (!x.rooms.some((r) => c.ok(r.entity))) return [];
-  const n = x.rooms.filter((r) => heats(c, r)).length;
-  return [
-    n
-      ? { default: t("roomsHeatingOf", { n, of: x.rooms.length }), level: "ok" }
-      : { default: t("roomsWarm"), level: "info" },
-  ];
+  const faults = faultsNow(c, x, entities(x));
+  const now = x.rooms.map((r) => roomNow(c, r, faults.of(r.entity)));
+  const n = now.filter((r) => r.heats).length;
+  if (n) return [{ default: t("roomsHeatingOf", { n, of: x.rooms.length }), level: "ok" }];
+  const held = now.filter((r) => r.held).length;
+  const warm = now.every((r) => r.sure) && x.rooms.every((r) => c.st(r.entity)?.state !== "off");
+  const says = held
+    ? held === 1
+      ? t("roomWaiting")
+      : t("roomsWaiting", { n: held })
+    : t(warm ? "roomsWarm" : "noRoomsHeating");
+  return [{ default: says, level: "info" }];
 }
 
 /** The pipe round a room, from the middle of the side its branch comes in at. */
@@ -58,7 +86,6 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
   const { num, nf } = c;
   const ic = c.card.icons.of.bind(c.card.icons);
   const water = x.water;
-  const ids = [water?.temperature, ...x.rooms.map((r) => r.entity)];
   const rows = Math.ceil((x.rooms.length + (water ? 1 : 0)) / 2);
   // down the left side, then down the right, in the order of the YAML
   const first = water ? 1 : 0;
@@ -67,10 +94,13 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
     return { r, right: n >= rows, row: n % rows };
   });
 
-  return scheme(c, el, x, ids, ({ width, known, fault, tap }) => {
+  return scheme(c, el, x, entities(x), ({ width, known, fault, tap }) => {
     const wide = width > 430;
-    const size = wide ? 58 : 54;
-    const mid = wide ? 56 : 26;
+    // on the smallest phones the words under a room take a line each, and its icon gives way
+    const small = isSmall(width);
+    const size = wide ? 58 : small ? 78 : 54;
+    const mid = wide ? 56 : small ? 18 : 26;
+    const kind = wide ? "wide" : small ? "small" : "";
     const w = (width - mid) / 2;
     const cx = width / 2;
     const at = (row: number): number => row * (size + GAP);
@@ -79,9 +109,9 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
     const deg = (v: number): string => (Number.isFinite(v) ? `${nf(v, 1)}°` : "–");
     const now = places.map((p) => ({
       ...p,
-      on: heats(c, p.r) && !fault(p.r.entity)?.critical,
+      ...roomNow(c, p.r, fault(p.r.entity)),
     }));
-    const hot = now.filter((p) => p.on);
+    const hot = now.filter((p) => p.heats);
 
     const branch = (p: { right: boolean; row: number }): string =>
       `M${String(cx)} ${String(y(p.row))}H${String(p.right ? cx + mid / 2 + 2 : cx - mid / 2 - 2)}`;
@@ -90,10 +120,9 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
       : `M${String(cx)} 0`;
     const trunk = (row: number): string => `${start}V${String(y(row))}`;
 
-    const room = ({ r, right, row, on }: (typeof now)[number]): TemplateResult => {
+    const room = ({ r, right, row, heats, held }: (typeof now)[number]): TemplateResult => {
       const f = fault(r.entity);
       const a = (c.ok(r.entity) ? c.st(r.entity)?.attributes : null) ?? {};
-      const held = !f && !!r.held_back && holdsNow(r.held_back, c.st(r.held_back.entity));
       const why = r.reason ? x.reasons.get(String(c.st(r.reason)?.state)) : undefined;
       const say = f?.marks_text
         ? {
@@ -105,7 +134,7 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
           : null;
       const air = f?.critical ? NaN : (number(a.current_temperature) ?? NaN);
       return tap(
-        `fhr ${wide ? "wide" : ""} ${on ? "on" : ""} ${held ? "wait" : ""} ${c.ok(r.entity) ? "" : "no"}`,
+        `fhr ${kind} ${heats ? "on" : ""} ${held ? "wait" : ""} ${c.ok(r.entity) ? "" : "no"}`,
         r.entity,
         html`<div class="fhn">${pic(or(r.icon, ic("heating")))}<span>${c.label(r)}</span><b>${deg(air)}</b></div>
           ${say ? html`<div class="fhs say">${pic(say.icon)}<span>${say.text}</span></div>` : html`<div class="fhs"><span>${t("heatTarget")} <em>${deg(number(a.temperature) ?? NaN)}</em></span>${r.floor ? html`<span>${t("floor")} <em>${deg(num(r.floor))}</em></span>` : nothing}</div>`}`,
@@ -121,14 +150,14 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
       height: Math.max(0, rows * (size + GAP) - GAP),
       drawing: html`<svg class="fh" viewBox="0 0 ${width} ${at(rows)}" width=${width} height=${at(rows)} role="img" aria-label=${t("waterToFloors")}>
           ${rows ? pipe(trunk(rows - 1), still, null) : nothing}
-          ${now.filter((p) => !p.on).map((p) => pipe(branch(p), still, null))}
+          ${now.filter((p) => !p.heats).map((p) => pipe(branch(p), still, null))}
           ${hot.length ? pipe(trunk(Math.max(...hot.map((p) => p.row))), HOT, SECONDS) : nothing}
           ${hot.map((p) => pipe(branch(p), HOT, SECONDS))}
         </svg>
         ${
           water
             ? tap(
-                `fhr w ${wide ? "wide" : ""} ${hot.length ? "hot" : ""} ${known ? "" : "no"}`,
+                `fhr w ${kind} ${hot.length ? "hot" : ""} ${known ? "" : "no"}`,
                 water.temperature,
                 html`<div class="fhn">${pic(or(water.icon, ic("water_out")))}<span>${water.label}</span><b>${deg(num(water.temperature))}</b></div>
                   <div class="fhs">${water.target ? html`<span>${t("heatTarget")} <em>${deg(num(water.target))}</em></span>` : nothing}${water.pump ? html`<span>${t("pump")} <em>${c.ok(water.pump) ? t(c.on(water.pump) ? "runningLower" : "stoppedLower") : "–"}</em></span>` : nothing}</div>`,

@@ -16,7 +16,7 @@ import {
   type HeatLayout,
 } from "../../model/heat-exchanger.ts";
 import { tempColor } from "../../model/windows.ts";
-import { holdsOrUnknown, pic, type Ctx, type Draw } from "./kit.ts";
+import { celsius, pic, type Ctx, type Draw } from "./kit.ts";
 import { pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
 import { t } from "../../core/i18n.ts";
 
@@ -54,21 +54,21 @@ function plates(l: HeatLayout<Now>, e: ExchangerPlace<Now>): string {
   return out.join("");
 }
 
-function exchanger(l: HeatLayout<Now>, e: ExchangerPlace<Now>, i: number): TemplateResult {
+function exchanger(l: HeatLayout<Now>, e: ExchangerPlace<Now>, id: string): TemplateResult {
   const n = e.circuit;
   const right = String(l.x + l.w - 4);
   const panel = String(l.panelX + 2);
   const run = n.used ? n.seconds : n.round ? ROUND_SECONDS : null;
   const h = e.bottom - e.top - 8;
   const down = e.return > e.supply;
-  return svg`<defs><linearGradient id="hxa${i}" x1="0" x2="0" y1=${down ? 0 : 1} y2=${down ? 1 : 0}><stop offset="0" stop-color=${n.feed}/><stop offset="1" stop-color=${n.return}/></linearGradient>
-      <linearGradient id="hxb${i}"><stop offset="0" stop-color=${n.feed}/><stop offset="1" stop-color=${n.out}/></linearGradient></defs>
+  return svg`<defs><linearGradient id="${id}a" x1="0" x2="0" y1=${down ? 0 : 1} y2=${down ? 1 : 0}><stop offset="0" stop-color=${n.feed}/><stop offset="1" stop-color=${n.return}/></linearGradient>
+      <linearGradient id="${id}b"><stop offset="0" stop-color=${n.feed}/><stop offset="1" stop-color=${n.out}/></linearGradient></defs>
     ${pipe(`M${String(l.x + 6)} ${String(e.return)}H0`, n.return, n.used ? n.seconds : null)}
     ${pipe(`M${right} ${String(e.out)}H${panel}`, n.out, run)}
     ${pipe(`M${panel} ${String(e.back)}H${right}`, n.back, run)}
     <rect class="hxu" x=${l.x} y=${e.top} width=${l.w} height=${e.bottom - e.top} rx="12"/>
-    <rect x=${l.x + 17} y=${e.top + 4} width=${l.w - 21} height=${h} rx="7" fill="url(#hxb${i})" opacity=${n.used ? 0.9 : 0.3}/>
-    <rect x=${l.x + 4} y=${e.top + 4} width="10" height=${h} rx="5" fill="url(#hxa${i})"/>
+    <rect x=${l.x + 17} y=${e.top + 4} width=${l.w - 21} height=${h} rx="7" fill="url(#${id}b)" opacity=${n.used ? 0.9 : 0.3}/>
+    <rect x=${l.x + 4} y=${e.top + 4} width="10" height=${h} rx="5" fill="url(#${id}a)"/>
     ${n.used ? svg`<path class="hxr" style="--s:${n.seconds}s" d="M${l.x + 9} ${e.supply}V${e.return}"/>` : nothing}
     <path class="hxl ${n.used ? "on" : ""}" d=${plates(l, e)}/>`;
 }
@@ -93,28 +93,31 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
   );
 
   const ids = [x.supply, ...x.circuits.flatMap(all)];
-  return scheme(c, el, x, ids, ({ width, known, tap }) => {
+  return scheme(c, el, x, ids, ({ width, known, tap, uid }) => {
     const deg = (v: number): string => (finite(v) ? `${nf(v, Math.abs(v) < 100 ? 1 : 0)}°` : "–");
 
     const still = known ? STILL : UNKNOWN;
     const supply = num(x.supply);
-    const color = (v: number): string => (finite(v) ? tempColor(v, x.temp_colors) : UNMEASURED);
+    const color = (id: string | undefined): string => {
+      const v = celsius(c, num(id), id);
+      return finite(v) ? tempColor(v, x.temp_colors) : UNMEASURED;
+    };
     const now = x.circuits.map((k): Now => {
-      const stopped = known && c.holds(k.stopped_if, false);
-      const use = known ? holdsOrUnknown(c, k.in_use_if) : null;
+      const stopped = known && c.known(k.stopped_if) === true;
+      const use = known ? c.known(k.in_use_if) : null;
       const used = !stopped && use === true;
-      const round = known && !stopped && !used && c.holds(k.circulating_if, false);
-      const of = (v: number): string => (used ? color(v) : still);
+      const round = !stopped && use === false && c.known(k.circulating_if) === true;
+      const of = (id: string | undefined): string => (used ? color(id) : still);
       return {
         k,
         used,
         sure: use !== null,
         round,
         stopped,
-        feed: of(supply),
-        return: of(num(k.return)),
-        out: of(num(k.temperature)),
-        back: round ? UNMEASURED : of(num(k.back)),
+        feed: of(x.supply),
+        return: of(k.return),
+        out: of(k.temperature),
+        back: round ? UNMEASURED : of(k.back),
         seconds: flowSeconds(num(k.valve)),
       };
     });
@@ -189,8 +192,8 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
       height: l.height,
       drawing: html`<svg viewBox="0 0 ${l.width} ${l.height}" width=${l.width} height=${l.height} role="img" aria-label=${t("heatThroughUnit")}>
           ${feeds.map((f) => f.pipe)}
-          ${l.exchangers.map((e, i) => exchanger(l, e, i))}
-          ${pipe(`M0 ${String(l.supply)}H${String(l.split)}`, any ? color(supply) : still, any ? SUPPLY_SECONDS : null)}
+          ${l.exchangers.map((e, i) => exchanger(l, e, `${uid}-${String(i)}`))}
+          ${pipe(`M0 ${String(l.supply)}H${String(l.split)}`, any ? color(x.supply) : still, any ? SUPPLY_SECONDS : null)}
         </svg>
         ${side(x.supply, t("supplyIn"), l.label, any)}
         ${l.exchangers.map((e, i) => {

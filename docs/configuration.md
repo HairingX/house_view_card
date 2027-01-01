@@ -998,6 +998,7 @@ faults:
 | `reasons`                                 | Words for the reasons, `{ state: words }`; a reason without words is shown as `Waiting`                                        |
 
 Where none of the window's `status:` rules hold, and there is no `default`, the line under the title says how many rooms heat.
+Where none does, it says how many wait for heat, or that all are warm enough: only where every room is on and can be read.
 A fault that `marks` a room's climate entity gives the room its colour, and its `marks_text` and `marks_icon` stand in place of
 the target and the floor; with `level: critical` the temperature is a dash.
 
@@ -1024,7 +1025,7 @@ faults:
 | `columns[].remaining`          | The litres left until it is regenerated                                                                                                    |
 | `columns[].regenerated`        | When it was last regenerated (a timestamp)                                                                                                 |
 | `columns[].regenerating_if`    | Conditions: while they hold it regenerates, and the other column carries the water alone. It says since when `remaining` has been as it is |
-| `full`                         | The litres of a full column: an entity or a number. Without it the columns are not filled                                                  |
+| `full`                         | How much a full column holds: an entity, or a number in the unit of `remaining`. Without it the columns are not filled                     |
 | `salt` / `salt_days`           | The salt left, in %, and how many days it lasts                                                                                            |
 
 A fault that `marks` a column's `remaining`, or the salt, gives it its colour; its `marks_text` stands in place of `left`.
@@ -1049,27 +1050,28 @@ faults:
 
 **`heat_exchanger`, `ups`, `floor_heating` and `water_softener`** also take:
 
-| Key                                 | Meaning                                                                                   |
-| ----------------------------------- | ----------------------------------------------------------------------------------------- |
-| `readings`                          | Values in tiles under the drawing                                                         |
-| `readings[].entity`                 | The value                                                                                 |
-| `readings[].icon`                   | Its icon (default the card's `reading`)                                                   |
-| `readings[].label`                  | Its name (default the entity's name)                                                      |
-| `readings[].precision`              | Its decimals                                                                              |
-| `readings[].states`                 | Names for its states, `{ state: name }`, in place of Home Assistant's own                 |
-| `faults`                            | A bar over the drawing for each that holds, with since when its `entity` has said so      |
-| `faults[].entity`                   | The entity it holds by; a tap on the bar opens it                                         |
-| `faults[].state`                    | The state it holds in (default `on`), one or a list                                       |
-| `faults[].state_not`                | It holds in every state but this, one or a list                                           |
-| `faults[].above` / `faults[].below` | It holds while the entity is above or below this number instead                           |
-| `faults[].conditions`               | Conditions that must hold too, or instead of an `entity`                                  |
-| `faults[].text`                     | What is wrong                                                                             |
-| `faults[].detail`                   | A line under it, such as the unit's own code                                              |
-| `faults[].value`                    | An entity whose state is shown after `detail`                                             |
-| `faults[].level`                    | `critical` in red, for what has stopped the heating or the hot water; else yellow         |
-| `faults[].marks`                    | The entities, one or a list, whose numbers in the window are marked in the fault's colour |
-| `faults[].marks_text`               | Words after the number of a marked reading, such as `Too low`                             |
-| `faults[].marks_icon`               | An icon in place of a marked reading's own                                                |
+| Key                                 | Meaning                                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `readings`                          | Values in tiles under the drawing                                                                                               |
+| `readings[].entity`                 | The value                                                                                                                       |
+| `readings[].icon`                   | Its icon (default the card's `reading`)                                                                                         |
+| `readings[].label`                  | Its name (default the entity's name)                                                                                            |
+| `readings[].precision`              | Its decimals                                                                                                                    |
+| `readings[].unit`                   | The unit to show it in, such as `m³` for a meter that counts in L (default the entity's own): a unit of volume, energy or power |
+| `readings[].states`                 | Names for its states, `{ state: name }`, in place of Home Assistant's own                                                       |
+| `faults`                            | A bar over the drawing for each that holds, with since when its `entity` has said so                                            |
+| `faults[].entity`                   | The entity it holds by; a tap on the bar opens it                                                                               |
+| `faults[].state`                    | The state it holds in (default `on`), one or a list                                                                             |
+| `faults[].state_not`                | It holds in every state but this, one or a list                                                                                 |
+| `faults[].above` / `faults[].below` | It holds while the entity is above or below this number instead                                                                 |
+| `faults[].conditions`               | Conditions that must hold too, or instead of an `entity`                                                                        |
+| `faults[].text`                     | What is wrong                                                                                                                   |
+| `faults[].detail`                   | A line under it, such as the unit's own code                                                                                    |
+| `faults[].value`                    | An entity whose state is shown after `detail`                                                                                   |
+| `faults[].level`                    | `critical` in red, for what has stopped the heating or the hot water; else yellow                                               |
+| `faults[].marks`                    | The entities, one or a list, whose numbers in the window are marked in the fault's colour                                       |
+| `faults[].marks_text`               | Words after the number of a marked reading, such as `Too low`                                                                   |
+| `faults[].marks_icon`               | An icon in place of a marked reading's own                                                                                      |
 
 Every number opens its entity. An entity that is unavailable shows a dash; when none of the picture's can be read, all of it is grey and no
 fault is shown, so let the window's `status:` say that there is no connection.
@@ -1097,8 +1099,8 @@ fault is shown, so let the window's `status:` say that there is no connection.
 | `settings`         | Folded away under `title:` (default Settings) with `icon:`: numbers with − / +, switches, buttons with a hold, values                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `device`           | A row to every value of `entity:`'s device (`label:`, default All values); `read_only: true` lists the values without the device's buttons                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `history`          | The last day (`hours:`, default 24; `periods:` a choice of them over the chart) of `entities:` as lines - one chart for each unit, which its axis says - with `shade: { entity, is, label, color, list }` shaded where that state held (`is` default `on` for a binary sensor, else `heating`; `label` default Heating; `list: true` also lists when, and for how long); drag to read. Each entity may have `label`, `color`, `step: true` (drawn in steps: holds each value until the next, as a set temperature or an on/off does), `dash: true` (drawn dashed) |
-| `timeline`         | When each of `entities:` was on in the last day (`hours:`, default 24): a row for each, and its hours, most first; one that was not on is left out. Each is `{ entity, attribute, is, label }`; `is:` (default `heating`, one state or a list) may also be given once for all; `color:`                                                                                                                                                                                                                                                                           |
-| `daily`            | How much a meter (`entity:`, one with long-term statistics) counted each day, as bars with their unit at the axis, and the exact number of today or of the day tapped. `days:` (default 14), `today:` an entity that says today's so far, `precision:`, `color:`                                                                                                                                                                                                                                                                                                  |
+| `timeline`         | When each of `entities:` was on in the last day (`hours:`, default 24): a row for each, and its hours, most first; one that was not on is left out, and one without a readable history has a dash. Each is `{ entity, attribute, is, label }`; `is:` (default `heating`, one state or a list) may also be given once for all; `color:`                                                                                                                                                                                                                            |
+| `daily`            | How much a meter (`entity:`, one with long-term statistics) counted each day, as bars with their unit at the axis, and the exact number of today or of the day tapped. `days:` (default 14), `today:` an entity that says today's so far, in any unit of the same kind, `precision:`, `color:`                                                                                                                                                                                                                                                                    |
 | `prices`           | The electricity price: now, today and tomorrow hour by hour, then the forecast, with the cheapest window for the car's plan. `entity:` another price sensor than `ev.prices`; `cheapest: false` leaves the cheapest window out (in a window that is not about charging)                                                                                                                                                                                                                                                                                           |
 | `charger_session`  | This charging session: energy, cost and when it started, while a car is connected (`ev.charger`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `charge_mode`      | Now / Ready by / Below price, and the chosen one's settings: Ready by's time and Charge to, Below price's limit (`ev.charger`)                                                                                                                                                                                                                                                                                                                                                                                                                                    |

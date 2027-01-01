@@ -89,6 +89,24 @@ describe("the water softener hero", () => {
     expect(w.all(".wsg")).toHaveLength(1);
   });
 
+  it("says nothing of since when where what is left is not measured", async () => {
+    const columns = [{ regenerating_if: empty("sensor.one") }];
+    const w = await show({ columns }, { "sensor.one": "0" });
+    expect(words(w.q(".wsv"))).toBe("Column 1Regenerating");
+  });
+
+  it("shows what is left in its own unit, and fills the column by it", async () => {
+    const gallons = { unit_of_measurement: "gal" };
+    const w = await show(
+      { full: "sensor.full" },
+      { "sensor.one": ["171.7", gallons], "sensor.full": ["1300", { unit_of_measurement: "L" }] },
+    );
+    expect(words(w.q(".wsv b"))).toBe("172gal");
+    const bare = await show({}, { "sensor.one": ["958", {}] });
+    expect(words(bare.q(".wsv b"))).toBe("958L");
+    expect(Math.round(Number(w.q(".wsf").getAttribute("height")))).toBe(68);
+  });
+
   it("has one column where only one is given, and no more than two", async () => {
     const one = await show({ columns: [{ name: "Resin", remaining: "sensor.one" }] });
     expect(one.all(".wsv").map(words)).toEqual(["Resin650Lleft", "Salt76%lasts about118 days"]);

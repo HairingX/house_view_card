@@ -160,6 +160,37 @@ describe("the UPS hero", () => {
     expect(w.all(".hxr")).toHaveLength(2);
   });
 
+  it("does not say there is no mains while a condition that is negative cannot be read", async () => {
+    const entity = "binary_sensor.cut";
+    for (const q of [
+      { condition: "state", entity, state_not: "off" },
+      { condition: "not", conditions: [{ condition: "state", entity, state: "off" }] },
+    ]) {
+      const w = await hero({ on_battery_if: [q] }, { [entity]: "unavailable" });
+      expect(w.all(".upm.cut")).toHaveLength(0);
+      expect(w.all(".hxr")).toHaveLength(0);
+    }
+  });
+
+  it("works out a power in kW, without a load of its own", async () => {
+    const kw = { "sensor.power": ["0.13", of("kW")], "sensor.size": ["0.81", of("kW")] } as const;
+    const w = await hero(
+      { load: undefined, power: "sensor.power", nominal_power: "sensor.size" },
+      kw,
+    );
+    expect(words(w.q(".upr"))).toBe("130W16 % of 810 W");
+    const va = await hero({ power: "sensor.power" }, { "sensor.power": ["150", of("VA")] });
+    expect(words(va.q(".upr b"))).toBe("150VA");
+  });
+
+  it("is read out as the battery's charge", async () => {
+    const w = await hero({}, { "sensor.charge": ["80", of("%")] });
+    expect(w.q(".upb").getAttribute("aria-label")).toBe("Battery: 80%");
+    w.set({ "sensor.charge": "unavailable" });
+    expect(w.q(".upb").getAttribute("aria-label")).toBe("Battery: –");
+    expect(w.q(".upr").hasAttribute("aria-label")).toBe(false);
+  });
+
   it("looks for what it cannot read inside conditions that hold others too", async () => {
     const on_battery_if = [
       {

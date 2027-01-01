@@ -124,12 +124,41 @@ describe("the timeline block", () => {
   });
 
   it("says so where nothing was on, or the history cannot be read", async () => {
-    const none = await show({ type: "timeline", entities: rooms }, idle, {});
+    const quiet = Object.fromEntries(
+      Object.keys(idle).map((id) => [id, [{ s: "idle", lu: ago(24) }]]),
+    );
+    const none = await show({ type: "timeline", entities: rooms }, idle, quiet);
     expect(words(none.q(".none"))).toBe("None in the last 24 hours");
     const log = vi.spyOn(console, "warn").mockReturnValue(undefined);
     const bad = await show({ type: "timeline", entities: rooms }, idle, new Error("no"));
-    expect(words(bad.q(".none"))).toBe("None in the last 24 hours");
+    expect(words(bad.q(".none"))).toBe("The history could not be read");
     expect(log).toHaveBeenCalled();
+  });
+
+  it("has a dash for what has no history, and does not say it was not on", async () => {
+    const all = await show({ type: "timeline", entities: rooms }, idle, {});
+    expect(words(all.q(".none"))).toBe("No history yet");
+    const one = await show({ type: "timeline", entities: rooms }, idle, {
+      ...rows,
+      "sensor.c": [{ s: "unavailable", lu: ago(24) }],
+    });
+    expect(one.all(".dyr:not(.ax)").map(words)).toEqual(["Bath3.0 h", "Hall1.0 h", "Office–"]);
+  });
+
+  it("is called heating only where it is heating it shows", async () => {
+    const block = { type: "timeline", is: "on", entities: ["switch.a"] };
+    const w = await show(block, { "switch.a": "on" }, {});
+    expect(words(w.q(".dyh span"))).toBe("Last 24 hours");
+  });
+
+  it("names the fold it is under where the YAML gives no title", async () => {
+    const folds = [
+      { type: "timeline", collapse: true, entities: rooms },
+      { type: "daily", collapse: true, entity: "sensor.m" },
+      { type: "group", collapse: true, blocks: [] },
+    ];
+    const w = await open({ w: { blocks: folds } }, { ...idle, "sensor.m": "9" });
+    expect(w.all("summary .crl").map(words)).toEqual(["Heating the last 24 hours", "Per day", ""]);
   });
 
   it("leaves its title to the fold it is under, and is not drawn without an entity", async () => {
@@ -216,11 +245,73 @@ describe("the daily block", () => {
     expect(w.all(".dyp button span").filter((s) => words(s)).length).toBe(10);
   });
 
+  it("writes each line of the axis as it is", async () => {
+    const w = await show(block, meter, { "sensor.m": [{ start: day(15), change: 7 }] });
+    expect(w.all(".dyy span").map(words)).toEqual(["0.0 L", "2.5 L", "5.0 L"]);
+  });
+
+  it("shows today's so far in the meter's unit", async () => {
+    const cubic = {
+      "sensor.m": ["900", { unit_of_measurement: "m³" }],
+      "sensor.d": ["250", litres],
+    } as const;
+    const w = await show({ ...block, precision: 2, today: "sensor.d" }, cubic, rows);
+    expect(words(w.q(".dyh small"))).toBe("Today: 0.25 m³");
+    const odd = { ...cubic, "sensor.d": ["3", { unit_of_measurement: "buckets" }] } as const;
+    const other = await show({ ...block, today: "sensor.d" }, odd, rows);
+    expect(words(other.q(".dyh small"))).toBe("Today: 250 m³");
+  });
+
+  it("has Home Assistant's days, wherever the browser is", async () => {
+    // already the 16th in Auckland, 12 hours ahead
+    vi.setSystemTime(Date.parse("2026-06-15T13:00:00Z"));
+    const sent: HassMessage[] = [];
+    const w = await open({ w: { blocks: [{ ...block, days: 2 }] } }, meter, {
+      more: {
+        config: { time_zone: "Pacific/Auckland" },
+        callWS: (m) => {
+          sent.push(m);
+          return Promise.resolve({
+            "sensor.m": [
+              { start: Date.parse("2026-06-14T12:00:00Z"), change: 15 },
+              { start: Date.parse("2026-06-15T12:00:00Z"), change: 16 },
+            ],
+          });
+        },
+      },
+    });
+    await settle();
+    expect(sent[0]?.start_time).toBe("2026-06-14T12:00:00.000Z");
+    expect(w.all(".dyp button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Jun 15: 15 L",
+      "Today: 16 L",
+    ]);
+    expect(w.all(".dyp button span").map(words)).toEqual(["15", "16"]);
+  });
+
+  it("asks for yesterday's last hour soon after midnight", async () => {
+    vi.setSystemTime(new Date(2026, 5, 15, 23, 50));
+    const w = await show(block, meter, rows);
+    vi.setSystemTime(new Date(2026, 5, 16, 0, 1));
+    w.set({});
+    expect(w.sent).toHaveLength(1);
+    vi.setSystemTime(new Date(2026, 5, 16, 0, 3));
+    w.set({});
+    expect(w.sent).toHaveLength(2);
+  });
+
+  it("shows a chart also where nothing was used at all", async () => {
+    const w = await show(block, meter, { "sensor.m": [{ start: day(15), change: 0 }] });
+    expect(words(w.q(".dyh small"))).toBe("Today: 0 L");
+    expect(w.all(".dyy span").map(words)).toEqual(["0 L"]);
+  });
+
   it("says so where there is nothing to show, or the statistics cannot be read", async () => {
     const none = await show(block, meter, {});
     expect(words(none.q(".none"))).toBe("No history yet");
     const log = vi.spyOn(console, "warn").mockReturnValue(undefined);
-    await show(block, meter, new Error("no"));
+    const bad = await show(block, meter, new Error("no"));
+    expect(words(bad.q(".none"))).toBe("The history could not be read");
     expect(log).toHaveBeenCalled();
     const waits = await open({ w: { blocks: [block] } }, meter, {
       more: { callWS: () => new Promise(() => undefined) },

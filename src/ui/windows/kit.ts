@@ -7,11 +7,13 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 import { attr, type Hass, type HassEntity } from "../../core/hass.ts";
-import { isYaml, list, or, type Yaml } from "../../core/values.ts";
+import { inCelsius } from "../../model/units.ts";
+import { isYaml, or, type Yaml } from "../../core/values.ts";
 import type { EntityRow, WindowPane, WindowTab } from "../../config/windows.ts";
 import {
   agoText,
   holds,
+  holdsKnown,
   optionText,
   splitValue,
   truthy,
@@ -74,6 +76,8 @@ export interface Ctx {
   readonly label: (x: EntityRow) => string;
   /** Whether conditions hold; none given is the default. */
   readonly holds: (q: unknown, dflt: boolean) => boolean;
+  /** Whether conditions hold; null where what they hang on cannot be read. None do not hold. */
+  readonly known: (q: unknown) => boolean | null;
   /** Sets what draws every part again. */
   readonly onChange: (f: Draw) => void;
   /** Draws every part again, now. */
@@ -202,7 +206,10 @@ export function kit(card: HouseView): Ctx {
   const warned = new Set<string>();
   const tmpl = new Map<string, Template>();
   let redraw: Draw | null = null;
+  let closed = false;
   const template = (tpl: string): boolean => {
+    // nothing would end a subscription made after the window has closed
+    if (closed) return false;
     let t = tmpl.get(tpl);
     if (!t) {
       const entry: Template = { v: false };
@@ -243,6 +250,7 @@ export function kit(card: HouseView): Ctx {
     },
   });
   const done = (): void => {
+    closed = true;
     for (const t of tmpl.values()) void t.unsub?.();
     tmpl.clear();
   };
@@ -263,6 +271,7 @@ export function kit(card: HouseView): Ctx {
     show,
     label,
     holds: (q, dflt) => holds(q, dflt, env()),
+    known: (q) => holdsKnown(q, env()),
     onChange: (f) => {
       redraw = f;
     },
@@ -271,16 +280,21 @@ export function kit(card: HouseView): Ctx {
   };
 }
 
-/** The entities conditions ask of, also those inside others. */
-function asked(q: unknown): string[] {
-  return list(q)
-    .filter(isYaml)
-    .flatMap((x) => [...list(x.entity ?? x.entity_id).map(String), ...asked(x.conditions)]);
+/** A temperature in °C, from its entity's unit, else the one Home Assistant shows. */
+export function celsius(c: Ctx, v: number, id: unknown): number {
+  const a = c.st(id)?.attributes ?? {};
+  return inCelsius(
+    v,
+    a.unit_of_measurement ?? a.temperature_unit ?? c.h().config?.unit_system?.temperature,
+  );
 }
 
-/** Whether conditions hold; null where they do not, and an entity they ask of cannot be read. */
-export function holdsOrUnknown(c: Ctx, q: unknown): boolean | null {
-  return c.holds(q, false) || (asked(q).every(c.ok) ? false : null);
+let ids = 0;
+
+/** An id for a part of a drawing that no other drawing has: ids are shared by the whole window. */
+export function newId(): string {
+  ids += 1;
+  return `hv${String(ids)}`;
 }
 
 /** Opens a room's own window (its climate marker's), else Home Assistant's dialog. */

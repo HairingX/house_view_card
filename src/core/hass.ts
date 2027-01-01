@@ -83,6 +83,11 @@ export interface Hass {
   readonly devices?: Readonly<Record<string, DeviceEntry>>;
   readonly areas?: Readonly<Record<string, AreaEntry>>;
   readonly locale?: HassLocale;
+  /** Home Assistant's own settings: where its days begin, and the units it shows. */
+  readonly config?: {
+    readonly time_zone?: string;
+    readonly unit_system?: { readonly temperature?: string };
+  };
   /** The language the frontend shows, such as `da`. */
   readonly language?: string;
   /** The user who is logged in. */

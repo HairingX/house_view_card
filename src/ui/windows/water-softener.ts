@@ -9,6 +9,7 @@ import { html, nothing, svg, type TemplateResult } from "lit";
 import { or } from "../../core/values.ts";
 import type { SoftenerColumn, WaterSoftenerHero } from "../../config/windows.ts";
 import { litresPerHour } from "../../model/heat-exchanger.ts";
+import { convert } from "../../model/units.ts";
 import { dayText } from "../../model/windows.ts";
 import { isEnt, type Ctx, type Draw } from "./kit.ts";
 import { pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
@@ -42,7 +43,7 @@ export function waterSoftener(c: Ctx, el: HTMLElement, x: WaterSoftenerHero): Dr
       hour12: c.hour12(),
     });
 
-  return scheme(c, el, x, ids, ({ width, known, mark, fault, tap }) => {
+  return scheme(c, el, x, ids, ({ width, known, mark, fault, tap, uid }) => {
     const wide = width > 430;
     const cw = wide ? 126 : 92;
     const sw = wide ? 126 : 96;
@@ -52,12 +53,15 @@ export function waterSoftener(c: Ctx, el: HTMLElement, x: WaterSoftenerHero): Dr
     const off = known ? "" : "no";
     const flow = litresPerHour(num(x.flow), st(x.flow)?.attributes.unit_of_measurement);
     const runs = num(x.flow) > 0;
-    const full = isEnt(x.full) ? num(x.full) : Number(x.full);
+    const unit = (id: unknown): unknown => st(id)?.attributes.unit_of_measurement;
+    /** What a column holds when full, in the unit of what is left in it. */
+    const full = (id: string | undefined): number =>
+      isEnt(x.full) ? convert(num(x.full), unit(x.full), unit(id)) : Number(x.full);
     const height = BOTTOM - TOP;
 
     const columns = x.columns.map((k, i) => {
       const left = i ? gap * 3 + cw + sw : gap;
-      const busy = known && c.holds(k.regenerating_if, false);
+      const busy = known && c.known(k.regenerating_if) === true;
       return { k, i, left, mid: left + cw / 2, busy, water: runs && !busy };
     });
     // the water that moves lies over the water that stands
@@ -69,12 +73,15 @@ export function waterSoftener(c: Ctx, el: HTMLElement, x: WaterSoftenerHero): Dr
 
     const vessel = (k: (typeof columns)[number]): TemplateResult => {
       const left = num(k.k.remaining);
-      const fill = finite(left) && full > 0 ? Math.max(0, Math.min(1, left / full)) : 0;
+      const fill =
+        finite(left) && full(k.k.remaining) > 0
+          ? Math.max(0, Math.min(1, left / full(k.k.remaining)))
+          : 0;
       const h = fill * (height - 10);
       const line = edge(k.k.remaining, k.busy ? SALT : "#ffffff40");
-      return svg`<clipPath id="wsc${k.i}"><rect x=${k.left + 5} y=${TOP + 5} width=${cw - 10} height=${height - 10} rx="13"/></clipPath>
+      return svg`<clipPath id="${uid}-${k.i}"><rect x=${k.left + 5} y=${TOP + 5} width=${cw - 10} height=${height - 10} rx="13"/></clipPath>
         <rect x=${k.left} y=${TOP} width=${cw} height=${height} rx="18" fill="#18212c" stroke=${line} stroke-width=${line === "#ffffff40" ? 1 : 2}/>
-        <g clip-path="url(#wsc${k.i})"><rect class="wsf" x=${k.left} y=${BOTTOM - 5 - h} width=${cw} height=${h} fill="#1b5c92"/>${
+        <g clip-path="url(#${uid}-${k.i})"><rect class="wsf" x=${k.left} y=${BOTTOM - 5 - h} width=${cw} height=${h} fill="#1b5c92"/>${
           k.busy
             ? svg`<g class="wsg">${BUBBLES.map((i) => svg`<circle cx=${k.left + 14 + ((i * 29) % (cw - 28))} cy=${BOTTOM - 8} r=${2 + (i % 3)} style="--s:${2.4 + (i % 4) * 0.5}s;--d:${-i * 0.37}s"/>`)}</g>`
             : nothing
@@ -86,8 +93,8 @@ export function waterSoftener(c: Ctx, el: HTMLElement, x: WaterSoftenerHero): Dr
     const rim = edge(x.salt, "#ffffff40");
     const box = svg`<path d="M${salt + 3} ${TOP + 14}H${salt + sw - 3}V${BOTTOM - 10}a10 10 0 0 1 -10 10H${salt + 13}a10 10 0 0 1 -10 -10Z" fill="#18212c" stroke=${rim} stroke-width=${rim === "#ffffff40" ? 1 : 2}/>
       <rect x=${salt - 2} y=${TOP + 4} width=${sw + 4} height="11" rx="5" fill="#2c3846" stroke="#ffffff33"/>
-      <clipPath id="wss"><path d="M${salt + 8} ${TOP + 20}H${salt + sw - 8}V${BOTTOM - 11}a6 6 0 0 1 -6 6H${salt + 14}a6 6 0 0 1 -6 -6Z"/></clipPath>
-      <g clip-path="url(#wss)"><rect x=${salt} y=${BOTTOM - 5 - grains} width=${sw} height=${grains} fill="#77838f" opacity=".5"/>${
+      <clipPath id="${uid}-s"><path d="M${salt + 8} ${TOP + 20}H${salt + sw - 8}V${BOTTOM - 11}a6 6 0 0 1 -6 6H${salt + 14}a6 6 0 0 1 -6 -6Z"/></clipPath>
+      <g clip-path="url(#${uid}-s)"><rect x=${salt} y=${BOTTOM - 5 - grains} width=${sw} height=${grains} fill="#77838f" opacity=".5"/>${
         grains
           ? GRAINS.map(
               (i) =>
@@ -96,17 +103,19 @@ export function waterSoftener(c: Ctx, el: HTMLElement, x: WaterSoftenerHero): Dr
           : nothing
       }</g>`;
 
-    const words = ({ k, left, busy }: (typeof columns)[number]): TemplateResult =>
-      tap(
+    const words = ({ k, left, busy }: (typeof columns)[number]): TemplateResult => {
+      const since = Date.parse(String(st(k.remaining)?.last_changed));
+      return tap(
         `wsv ${off || (busy ? "no" : "")}`,
         k.remaining,
-        html`<strong>${k.name}</strong>${busy ? html`<span class="y">${t("regenerating")}</span><span>${t("since", { when: clock(Date.parse(String(st(k.remaining)?.last_changed))) })}</span>` : rest(k)}`,
+        html`<strong>${k.name}</strong>${busy ? html`<span class="y">${t("regenerating")}</span>${finite(since) ? html`<span>${t("since", { when: clock(since) })}</span>` : nothing}` : rest(k)}`,
         `left:${String(left)}px;top:${String(TOP)}px;width:${String(cw)}px;height:${String(height)}px`,
       );
+    };
     const rest = (k: SoftenerColumn): TemplateResult => {
       const v = num(k.remaining);
       const f = fault(k.remaining);
-      return html`<b>${finite(v) ? html`${nf(v, 0)}<u>L</u>` : "–"}</b>${finite(v) || f?.marks_text ? html`<span class="s">${or(f?.marks_text, t("litresLeft"))}</span>` : nothing}${k.regenerated && c.ok(k.regenerated) ? html`<span class="e">${t("regenerated")}</span><span>${dayText(st(k.regenerated)?.state, Date.now(), c.L(), c.hour12())}</span>` : nothing}`;
+      return html`<b>${finite(v) ? html`${nf(v, 0)}<u>${unit(k.remaining) ?? "L"}</u>` : "–"}</b>${finite(v) || f?.marks_text ? html`<span class="s">${or(f?.marks_text, t("litresLeft"))}</span>` : nothing}${k.regenerated && c.ok(k.regenerated) ? html`<span class="e">${t("regenerated")}</span><span>${dayText(st(k.regenerated)?.state, Date.now(), c.L(), c.hour12())}</span>` : nothing}`;
     };
     const days = num(x.salt_days);
     const hardness = (id: string | undefined): unknown => {

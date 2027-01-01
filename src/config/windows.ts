@@ -467,6 +467,8 @@ export interface Fault {
 /** A reading in a tile, whose states may have names of their own. */
 export interface SchemeReading extends Reading {
   readonly states: ReadonlyMap<string, string>;
+  /** The unit it is shown in; default its entity's own. */
+  readonly unit?: string | undefined;
 }
 
 /** What the heroes drawn as a scheme of pipes or cables share. */
@@ -786,6 +788,7 @@ function schemeParts(x: Yaml): Pick<SchemeHero, "readings" | "faults"> {
       icon: words(r.icon),
       label: wordsOr(r.label, ""),
       states: renames(r.states),
+      unit: words(r.unit),
     })),
     // a fault without a condition would never go away
     faults: list(x.faults)

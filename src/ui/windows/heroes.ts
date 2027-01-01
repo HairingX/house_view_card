@@ -58,6 +58,8 @@ import {
   type Ctx,
   type Draw,
   openClimate,
+  celsius,
+  newId,
 } from "./kit.ts";
 import { t } from "../../core/i18n.ts";
 
@@ -132,24 +134,25 @@ function airflow(c: Ctx, el: HTMLElement, x: VentilationHero): Draw {
     inner: TemplateResult,
   ): TemplateResult =>
     html`<div class=${cls} style="left:${((x0 - VB[0]) / VB[2]) * 100}%;top:${((y0 - VB[1]) / VB[3]) * 100}%;width:${w}px;height:${h}px">${inner}</div>`;
+  const uid = newId();
   paint(
     fl,
     html`<div class="nilsv"><svg viewBox=${VB.join(" ")} role="img" aria-label="${t("airThroughUnit")}">
       ${wall ? wallSvg() : house ? svg`<path class="house" d="M172 222 V14 L344 -36 L508 14 V222 Z"/>` : ""}
-      <defs><linearGradient id="nilIn" gradientUnits="userSpaceOnUse" x1="40" x2="480" y1="0" y2="0"><stop class="ga" offset="0"/><stop class="ga" offset=".38"/><stop class="gb" offset=".62"/><stop class="gb" offset="1"/></linearGradient>
-        <linearGradient id="nilOut" gradientUnits="userSpaceOnUse" x1="480" x2="40" y1="0" y2="0"><stop class="gc" offset="0"/><stop class="gc" offset=".38"/><stop class="gd" offset=".62"/><stop class="gd" offset="1"/></linearGradient>
-        <linearGradient id="nilByp" gradientUnits="userSpaceOnUse" x1="192" x2="328" y1="0" y2="0"><stop class="ga" offset="0"/><stop class="gb" offset="1"/></linearGradient></defs>
+      <defs><linearGradient id="${uid}In" gradientUnits="userSpaceOnUse" x1="40" x2="480" y1="0" y2="0"><stop class="ga" offset="0"/><stop class="ga" offset=".38"/><stop class="gb" offset=".62"/><stop class="gb" offset="1"/></linearGradient>
+        <linearGradient id="${uid}Out" gradientUnits="userSpaceOnUse" x1="480" x2="40" y1="0" y2="0"><stop class="gc" offset="0"/><stop class="gc" offset=".38"/><stop class="gd" offset=".62"/><stop class="gd" offset="1"/></linearGradient>
+        <linearGradient id="${uid}Byp" gradientUnits="userSpaceOnUse" x1="192" x2="328" y1="0" y2="0"><stop class="ga" offset="0"/><stop class="gb" offset="1"/></linearGradient></defs>
       ${
         wall
           ? ""
-          : svg`<path class="air" d="M40 78 H466 V73 L486 84 L466 95 V90 H40 A6 6 0 0 1 40 78 Z" fill="url(#nilIn)" stroke="url(#nilIn)"/><path class="run" d="M40 84 H462"/>
-      <path class="air" d="M480 144 H54 V139 L34 150 L54 161 V156 H480 A6 6 0 0 0 480 144 Z" fill="url(#nilOut)" stroke="url(#nilOut)"/><path class="run" d="M480 150 H58"/>`
+          : svg`<path class="air" d="M40 78 H466 V73 L486 84 L466 95 V90 H40 A6 6 0 0 1 40 78 Z" fill="url(#${uid}In)" stroke="url(#${uid}In)"/><path class="run" d="M40 84 H462"/>
+      <path class="air" d="M480 144 H54 V139 L34 150 L54 161 V156 H480 A6 6 0 0 0 480 144 Z" fill="url(#${uid}Out)" stroke="url(#${uid}Out)"/><path class="run" d="M480 150 H58"/>`
       }
       <g class="ux" data-k="eff" role="button" aria-label=${wall ? t("theUnit") : x.efficiency_label}><rect class="unit" x="192" y="26" width="136" height="184" rx="24"/>
       <path class="ring" pathLength="100" d="M260 26 H304 A24 24 0 0 1 328 50 V186 A24 24 0 0 1 304 210 H216 A24 24 0 0 1 192 186 V50 A24 24 0 0 1 216 26 Z"/>
       <g class="utx"><text class="eff" data-r=".eff" x="260" y="120" text-anchor="middle"></text><text class="effl" data-r=".effl" x="260" y="144" text-anchor="middle"></text>
       </g>
-      <path class="thru" d="M192 84 H328" stroke="url(#nilByp)"/><path class="thru run" d="M192 84 H328"/></g>
+      <path class="thru" d="M192 84 H328" stroke="url(#${uid}Byp)"/><path class="thru run" d="M192 84 H328"/></g>
       ${
         wall
           ? ""
@@ -189,8 +192,12 @@ function airflow(c: Ctx, el: HTMLElement, x: VentilationHero): Draw {
   const drawWall = (): void => {
     const how = or(dirOf()?.flow, x.default_direction);
     const alt = how === "alternate";
-    const cin = finite(num(id.out)) ? tempColor(num(id.out), x.temp_colors) : "#9aa5b3";
-    const cout = finite(num(id.in)) ? tempColor(num(id.in), x.temp_colors) : "#9aa5b3";
+    const cin = finite(num(id.out))
+      ? tempColor(celsius(c, num(id.out), id.out), x.temp_colors)
+      : "#9aa5b3";
+    const cout = finite(num(id.in))
+      ? tempColor(celsius(c, num(id.in), id.in), x.temp_colors)
+      : "#9aa5b3";
     fans.forEach((f, i) => {
       const g = pickSvg(fl, `.wf[data-f="${String(i)}"]`);
       // through the house: in at the first, out at the second
@@ -231,7 +238,7 @@ function airflow(c: Ctx, el: HTMLElement, x: VentilationHero): Draw {
         ["gc", "ext"],
         ["gd", "exh"],
       ] as const) {
-        const col = tempColor(num(id[k]), x.temp_colors);
+        const col = tempColor(celsius(c, num(id[k]), id[k]), x.temp_colors);
         for (const e of fl.querySelectorAll("." + cls)) e.setAttribute("stop-color", col);
       }
       set(fl.querySelector(".tout"), t("out"));
@@ -941,7 +948,7 @@ function thermostat(c: Ctx, el: HTMLElement, x: ThermostatHero): Draw {
       f.style.stroke = col;
     } else if (finite(cur)) {
       f.setAttribute("d", dialArc(A0, ang(cur)));
-      f.style.stroke = tempColor(cur, x.temp_colors);
+      f.style.stroke = tempColor(celsius(c, cur, air ?? cl ?? tid), x.temp_colors);
     } else f.setAttribute("d", "");
     if (shown(cc, finite(cur) && !!cl)) {
       const [px, py] = dialPoint(ang(cur));

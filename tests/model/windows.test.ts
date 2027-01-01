@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { HassEntity } from "../../src/core/hass.ts";
 import {
   agoText,
+  dayStart,
+  holdsKnown,
+  stepDecimals,
   band,
   bothWays,
   buckets,
@@ -252,7 +255,8 @@ describe("words", () => {
     expect(agoText("x", now, "en")).toBe("–");
     expect(agoText("2026-01-02T11:58:00Z", now, "en")).toBe("2 min ago");
     expect(agoText("2026-01-02T05:00:00Z", now, "en")).toBe("7 h ago");
-    expect(agoText("2025-12-20T05:00:00Z", now, "en")).toBe("Dec 20");
+    expect(agoText("2025-12-20T05:00:00Z", now, "en")).toBe("Dec 20, 2025");
+    expect(agoText("2026-01-20T05:00:00Z", Date.parse("2026-03-01"), "en")).toBe("Jan 20");
     expect(agoText("2026-01-02T13:00:00Z", now, "en")).toMatch(/\d/);
   });
 
@@ -494,6 +498,11 @@ describe("a time by its day", () => {
   it("says today, yesterday, else the date", () => {
     expect([2, 1, -1].map(of)).toEqual(["today 04:43", "yesterday 04:43", "May 30 04:43"]);
     expect(dayText("unknown", now, "en")).toBe("–");
+    const january = new Date(2027, 0, 2, 12).getTime();
+    const at = (...[y, m, d]: [number, number, number]): string =>
+      dayText(new Date(y, m, d, 4, 43).toISOString(), january, "en", false);
+    expect(at(2026, 11, 30)).toBe("Dec 30 04:43");
+    expect(at(2026, 7, 6)).toBe("Aug 6, 2026");
   });
 });
 
@@ -509,5 +518,59 @@ describe("the marks of a timeline", () => {
     expect(hours(24)).toEqual(["14/12", "14/18", "15/0", "15/6"]);
     expect(hours(48)).toEqual(["13/12", "14/0", "14/12", "15/0"]);
     expect(hours(72)).toEqual(["13/0", "14/0", "15/0"]);
+  });
+});
+
+describe("conditions on what cannot be read", () => {
+  const states = env([
+    ent("a.on", "on"),
+    ent("a.off", "off"),
+    ent("a.gone", "unavailable"),
+    ent("a.n", "5"),
+  ]);
+  const on = (entity: string): unknown => ({ condition: "state", entity, state: "on" });
+  const known = (q: unknown): boolean | null => holdsKnown(q, states);
+
+  it("are unknown, except where the others decide", () => {
+    expect([on("a.on"), on("a.off"), on("a.gone")].map(known)).toEqual([true, false, null]);
+    expect(known([on("a.gone"), on("a.off")])).toBe(false);
+    expect(known([on("a.gone"), on("a.on")])).toBeNull();
+    const or = (...conditions: unknown[]): unknown => ({ condition: "or", conditions });
+    expect(known(or(on("a.gone"), on("a.on")))).toBe(true);
+    expect(known(or(on("a.gone"), on("a.off")))).toBeNull();
+    expect(known({ condition: "and", conditions: [on("a.on"), on("a.missing")] })).toBeNull();
+    expect(known({ condition: "not", conditions: [on("a.gone")] })).toBeNull();
+    expect(known({ condition: "not", conditions: [on("a.off")] })).toBe(true);
+    expect(known({ condition: "numeric_state", entity: "a.n", above: "a.gone" })).toBeNull();
+  });
+
+  it("are known where they ask for just that, or for no entity", () => {
+    expect(known({ condition: "state", entity: "a.gone", state: "unavailable" })).toBe(true);
+    expect(known({ condition: "state", entity: "a.on", state_not: "unavailable" })).toBe(true);
+    expect(known({ condition: "numeric_state", entity: "a.n", above: 4 })).toBe(true);
+    expect([known(undefined), known("x")]).toEqual([false, false]);
+  });
+});
+
+describe("a step's decimals", () => {
+  it("are those that write each line as it is", () => {
+    expect([1, 25, 2.5, 0.5, 0.25, 0.1, 1 / 3].map(stepDecimals)).toEqual([0, 0, 1, 1, 2, 1, 6]);
+  });
+});
+
+describe("the start of a day in a time zone", () => {
+  const at = (t: string, later = 0, zone = "Europe/Copenhagen"): string =>
+    new Date(dayStart(Date.parse(t), zone, later)).toISOString();
+
+  it("is that zone's midnight, also over a change of the clock", () => {
+    expect(at("2026-06-15T23:30:00.500Z")).toBe("2026-06-15T22:00:00.000Z");
+    expect(at("2026-03-29T12:00:00Z")).toBe("2026-03-28T23:00:00.000Z");
+    expect(at("2026-03-28T12:00:00Z", 2)).toBe("2026-03-29T22:00:00.000Z");
+    expect(at("2026-10-26T12:00:00Z", -1)).toBe("2026-10-24T22:00:00.000Z");
+  });
+
+  it("is the browser's own without one", () => {
+    const now = new Date(2026, 5, 15, 12).getTime();
+    expect(dayStart(now, undefined)).toBe(new Date(2026, 5, 15).getTime());
   });
 });

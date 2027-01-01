@@ -85,6 +85,40 @@ describe("the floor heating hero", () => {
     expect(words(own.q(".pnst"))).toBe("Away");
   });
 
+  it("says all are warm enough only where every room is on and says so", async () => {
+    const line = async (
+      states: Readonly<Record<string, StateSpec>>,
+      x: Readonly<Record<string, unknown>> = {},
+    ): Promise<string> =>
+      words((await show(x, { "climate.b": climate(21, 21), ...states })).q(".pnst"));
+    const held = { rooms: floor.rooms.map((r) => ({ ...r, held_back: "sensor.state" })) };
+    const waits = { "sensor.state": "blocked_heating" };
+    expect(await line({})).toBe("All rooms are warm enough");
+    expect(await line(waits, held)).toBe("3 rooms are waiting for heat");
+    expect(await line(waits)).toBe("1 room is waiting for heat");
+    expect(await line({ "climate.a": "unavailable" })).toBe("No rooms are heating");
+    expect(await line({ "climate.a": ["off", { current_temperature: 12 }] })).toBe(
+      "No rooms are heating",
+    );
+  });
+
+  it("gives its words a line each on the smallest phones", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(274);
+    const w = await show();
+    expect(w.all(".fhr.small")).toHaveLength(4);
+    expect(w.q(".fhr").style.height).toBe("78px");
+    expect(w.all(".hxt.small")).toHaveLength(1);
+  });
+
+  it("counts a room as it draws it", async () => {
+    const faults = [
+      { entity: "binary_sensor.fault", text: "Dead", level: "critical", marks: "climate.b" },
+    ];
+    const w = await show({ faults }, { "binary_sensor.fault": "on" });
+    expect(w.all(".fhr.on")).toHaveLength(0);
+    expect(words(w.q(".pnst"))).toBe("No rooms are heating");
+  });
+
   it("says why a room is held back, or that it waits", async () => {
     const rooms = [{ ...floor.rooms[0], reason: "sensor.why" }];
     const reasons = { floor_temp: "Warm floor" };

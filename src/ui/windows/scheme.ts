@@ -7,9 +7,10 @@
 
 import { html, nothing, render, svg, type TemplateResult } from "lit";
 import { or } from "../../core/values.ts";
-import type { Fault, SchemeHero } from "../../config/windows.ts";
+import { convert } from "../../model/units.ts";
+import type { Fault, SchemeHero, SchemeReading } from "../../config/windows.ts";
 import { sinceText } from "../../model/markers.ts";
-import { CHEV, pic, ruleHolds, type Ctx, type Draw } from "./kit.ts";
+import { CHEV, newId, pic, ruleHolds, type Ctx, type Draw } from "./kit.ts";
 
 /** The colour of what stands still, and where nothing is known of the unit. */
 export const STILL = "#4a5563";
@@ -30,7 +31,7 @@ export interface SchemeView {
   readonly fault: (id: string | undefined) => Fault | undefined;
   /**
    * A button that opens an entity, or does what `run` does, in the colour of its mark; without an
-   * entity it does nothing.
+   * entity it does nothing. `label` is what it is read out as, where its words do not say it.
    */
   readonly tap: (
     cls: string,
@@ -38,7 +39,10 @@ export interface SchemeView {
     inner: unknown,
     style?: string,
     run?: () => void,
+    label?: string,
   ) => TemplateResult;
+  /** The start of the ids of the drawing's own parts. */
+  readonly uid: string;
 }
 
 /** A picture drawn: what stands over the frame, what is in it, and its height in pixels. */
@@ -61,21 +65,77 @@ export function pipe(d: string, color: string, seconds: number | null): Template
   }`;
 }
 
+/** Whether a hero this wide is on the smallest phones, where words need more of its room. */
+export const isSmall = (width: number): boolean => width > 0 && width < 310;
+
+/** What is wrong with a unit now. */
+export interface Faults {
+  /** Whether anything of the unit can be read. */
+  readonly known: boolean;
+  readonly now: readonly Fault[];
+  /** The fault that marks an entity; the worst of several. */
+  readonly of: (id: string | undefined) => Fault | undefined;
+}
+
+/**
+ * The faults that hold now.
+ *
+ * @param ids - The entities of the picture: while none of them can be read, nothing is known and
+ * there is no fault.
+ */
+export function faultsNow(c: Ctx, x: SchemeHero, ids: readonly (string | undefined)[]): Faults {
+  const known = ids.some(c.ok);
+  const now = known
+    ? x.faults.filter(
+        // what cannot be read is no fault, unless the YAML names that state
+        (f) => (c.ok(f.entity) || !f.entity || f.rule.state != null) && ruleHolds(c, f.rule),
+      )
+    : [];
+  const marks = new Map<string, Fault>();
+  for (const f of [...now].sort((a, b) => Number(a.critical) - Number(b.critical)))
+    for (const id of f.marks) marks.set(id, f);
+  return { known, now, of: (id) => marks.get(String(id)) };
+}
+
+/** A reading's number and unit, in the unit the YAML asks for where the entity's own can be. */
+function reading(c: Ctx, r: SchemeReading): [string, string] {
+  const v = r.unit
+    ? convert(c.num(r.entity), c.st(r.entity)?.attributes.unit_of_measurement, r.unit)
+    : NaN;
+  if (!r.unit || !Number.isFinite(v)) return c.val(r.entity, r.precision);
+  // three digits say enough of a value made smaller
+  const size = Math.abs(v);
+  return [c.nf(v, r.precision ?? (size >= 100 ? 0 : size >= 10 ? 1 : 2)), r.unit];
+}
+
 /**
  * Makes words that are wider than their place smaller, down to 10 px, so that none is cut; a
- * reading's name that would have to be smaller takes two lines.
+ * reading's name that would have to be smaller takes two lines. Measuring is slow, so only words
+ * whose place or neighbours have changed are measured.
+ *
+ * @param seen - What each was measured with; filled in here.
  */
-function fit(root: ParentNode): void {
+function fit(root: ParentNode, width: number, seen: WeakMap<Element, string>): void {
   for (const e of root.querySelectorAll<HTMLElement>(
     ".hxn span, .hxs span, .hxq > span, .hxi b, .fhn > span, .fhs span, .wsv span, .wsv b, small",
   )) {
+    const key = `${String(width)}|${String(e.parentElement?.textContent)}`;
+    if (seen.get(e) === key) continue;
+    seen.set(e, key);
     e.style.fontSize = "";
     e.style.whiteSpace = "";
     if (e.scrollWidth <= e.clientWidth) continue;
     const size = parseFloat(getComputedStyle(e).fontSize);
-    e.style.fontSize = `${String(Math.max(10, Math.floor(((size * e.clientWidth) / e.scrollWidth) * 10) / 10))}px`;
     // letters do not shrink evenly with their size: only what is drawn says if they fit
-    if (e.matches(".hxt small") && e.scrollWidth > e.clientWidth) {
+    let to = Math.floor(((size * e.clientWidth) / e.scrollWidth) * 10) / 10;
+    do {
+      e.style.fontSize = `${String(Math.max(10, to))}px`;
+      to -= 0.5;
+    } while (to > 9.5 && e.scrollWidth > e.clientWidth);
+    if (
+      e.matches(".hxt small, .small .fhn > span, .small .say span") &&
+      e.scrollWidth > e.clientWidth
+    ) {
       e.style.fontSize = "";
       e.style.whiteSpace = "normal";
     }
@@ -111,25 +171,17 @@ export function scheme(
   // up to three stand in one row, also on a phone
   if (x.readings.length <= 3) tiles.style.setProperty("--n", String(x.readings.length));
 
+  const uid = newId();
+  const seen = new WeakMap<Element, string>();
   const draw = (): void => {
-    const known = ids.some(c.ok);
-    const faults = known
-      ? x.faults.filter(
-          // what cannot be read is no fault, unless the YAML names that state
-          (f) => (c.ok(f.entity) || !f.entity || f.rule.state != null) && ruleHolds(c, f.rule),
-        )
-      : [];
-    const marks = new Map<string, Fault>();
-    for (const f of [...faults].sort((a, b) => Number(a.critical) - Number(b.critical)))
-      for (const id of f.marks) marks.set(id, f);
+    const { known, now: faults, of: fault } = faultsNow(c, x, ids);
     const level = (f: Fault): string => (f.critical ? "hxcrit" : "hxwarn");
-    const fault = (id: string | undefined): Fault | undefined => marks.get(String(id));
     const mark = (id: string | undefined): string => {
       const f = fault(id);
       return f ? level(f) : "";
     };
-    const tap: SchemeView["tap"] = (cls, id, inner, style = "", run) =>
-      html`<button type="button" class="${cls} ${mark(id)}" style=${style} ?disabled=${!id} @click=${() => {
+    const tap: SchemeView["tap"] = (cls, id, inner, style = "", run, label) =>
+      html`<button type="button" class="${cls} ${mark(id)}" style=${style} aria-label=${label ?? nothing} ?disabled=${!id} @click=${() => {
         if (run) run();
         else card._moreInfo(id);
       }}>${inner}</button>`;
@@ -148,10 +200,11 @@ export function scheme(
       bars,
     );
 
-    const p = picture({ width: or(hero.clientWidth, WIDTH), known, mark, fault, tap });
+    const p = picture({ width: or(hero.clientWidth, WIDTH), known, mark, fault, tap, uid });
     render(p.above ?? nothing, above);
     render(p.drawing, hero);
     hero.classList.toggle("bare", !!p.bare);
+    tiles.classList.toggle("small", isSmall(hero.clientWidth));
     hero.style.height = `${String(p.height)}px`;
 
     render(
@@ -160,7 +213,8 @@ export function scheme(
         const named = r.states.get(String(c.st(r.entity)?.state));
         const value = !c.ok(r.entity)
           ? "–"
-          : (named ?? c.val(r.entity, r.precision).filter(Boolean).join(" "));
+          : // a value and its unit never stand on two lines
+            (named ?? reading(c, r).filter(Boolean).join("\u00a0"));
         const icon = or(f?.marks_icon, or(r.icon, card.icons.of("reading")));
         return tap(
           "hxi",
@@ -170,13 +224,19 @@ export function scheme(
       }),
       tiles,
     );
-    fit(el);
+    fit(el, hero.clientWidth, seen);
   };
   let width = 0;
-  new ResizeObserver(() => {
-    if (hero.clientWidth === width) return;
+  const sized = new ResizeObserver(() => {
+    if (!hero.isConnected) {
+      sized.disconnect();
+      return;
+    }
+    // hidden: there is nothing to lay out
+    if (!hero.clientWidth || hero.clientWidth === width) return;
     width = hero.clientWidth;
     draw();
-  }).observe(hero);
+  });
+  sized.observe(hero);
   return draw;
 }

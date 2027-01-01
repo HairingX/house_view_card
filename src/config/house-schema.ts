@@ -225,7 +225,9 @@ const THERMOSTAT: KeysShape = {
 /** What the heroes drawn as a scheme share: readings under it, and faults. */
 const SCHEME_PARTS: Record<string, Shape> = {
   readings: {
-    list: { keys: { ...keys("entity", "icon", "precision"), ...texts("label"), states: TEXTS } },
+    list: {
+      keys: { ...keys("entity", "icon", "precision", "unit"), ...texts("label"), states: TEXTS },
+    },
   },
   faults: {
     list: {

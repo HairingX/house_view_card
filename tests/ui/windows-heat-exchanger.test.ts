@@ -155,6 +155,20 @@ describe("the heat exchanger hero", () => {
     expect(words(panel(w, 1).querySelector(".hxs") ?? undefined)).toBe("Unknown");
   });
 
+  it("does not say the water only goes round while it cannot be read if it is used", async () => {
+    const w = await hero({}, { "sensor.floor_valve": "unavailable" });
+    expect(words(panel(w, 0).querySelector(".hxs") ?? undefined)).toBe("Unknown");
+  });
+
+  it("colours water in °F as the same water in °C", async () => {
+    const colours = async (v: number, unit: string): Promise<(string | null)[]> => {
+      const w = await hero({}, { "sensor.supply": [String(v), { unit_of_measurement: unit }] });
+      return w.all(".hxp").map((p) => p.getAttribute("stroke"));
+    };
+    expect(await colours(104, "°F")).toEqual(await colours(40, "°C"));
+    expect(await colours(104, "°F")).not.toEqual(await colours(104, "°C"));
+  });
+
   it("moves the water round without colour while only the pump runs", async () => {
     const w = await hero({}, { "sensor.floor_valve": ["0", PCT] });
     expect(words(panel(w, 0).querySelector(".hxs") ?? undefined)).toBe("Circulating");
@@ -257,21 +271,28 @@ describe("the heat exchanger hero", () => {
   });
 
   it("makes words wider than their place smaller, and no smaller than can be read", async () => {
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(90);
-    const wide = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(100);
+    const place = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(90);
+    // letters take a little more than their share when they shrink
+    const wide = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const size = parseFloat(this.style.fontSize || "14");
+      return size > 12.5 ? 100 : 90;
+    });
     const real = getComputedStyle;
     vi.stubGlobal("getComputedStyle", (e: Element) =>
       e.closest(".hx") ? { fontSize: "14px" } : real(e),
     );
     const w = await hero({ readings: undefined, faults: undefined });
-    expect(w.q(".hxn span").style.fontSize).toBe("12.6px");
+    expect(w.q(".hxn span").style.fontSize).toBe("12.1px");
     wide.mockReturnValue(900);
+    place.mockReturnValue(80);
     w.set({});
     expect(w.q(".hxn span").style.fontSize).toBe("10px");
   });
 
   it("gives a reading's name two lines where it cannot be made small enough", async () => {
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(90);
+    const place = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(90);
     const wide = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(900);
     const readings = [1, 2, 3, 4].map((n) => ({
       entity: "sensor.low",
@@ -280,10 +301,12 @@ describe("the heat exchanger hero", () => {
     const w = await hero({ readings });
     const name = w.q(".hxt small");
     expect([name.style.whiteSpace, name.style.fontSize]).toEqual(["normal", ""]);
+    place.mockReturnValue(91);
     wide.mockReturnValue(90);
     w.set({});
     expect(name.style.whiteSpace).toBe("");
     // small enough by the sum, but still wider than its place once drawn
+    place.mockReturnValue(90);
     wide.mockReturnValue(100);
     w.set({});
     expect([name.style.whiteSpace, name.style.fontSize]).toEqual(["normal", ""]);

@@ -8,7 +8,8 @@
 import { html, nothing, svg } from "lit";
 import type { UpsHero } from "../../config/windows.ts";
 import { minutesOf, nearlyEmpty, shutdownMinutes } from "../../model/ups.ts";
-import { holdsOrUnknown, isEnt, type Ctx, type Draw } from "./kit.ts";
+import { convert } from "../../model/units.ts";
+import { isEnt, type Ctx, type Draw } from "./kit.ts";
 import { pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
 import { t } from "../../core/i18n.ts";
 
@@ -39,9 +40,9 @@ export function ups(c: Ctx, el: HTMLElement, x: UpsHero): Draw {
   const ids = [x.battery, x.runtime, x.load, x.power, x.input_voltage, x.output_voltage];
 
   return scheme(c, el, x, ids, ({ width, known, mark, tap }) => {
-    const source = known ? holdsOrUnknown(c, x.on_battery_if) : null;
+    const source = known ? c.known(x.on_battery_if) : null;
     const cut = source === true;
-    const charging = known && !cut && c.holds(x.charging_if, false);
+    const charging = known && !cut && c.known(x.charging_if) === true;
     const off = known ? "" : "no";
     const still = known ? STILL : UNKNOWN;
     const sure = source !== null;
@@ -77,13 +78,21 @@ export function ups(c: Ctx, el: HTMLElement, x: UpsHero): Draw {
     const down = `M${String(mid)} ${String(LINE + 4)}V${String(TOP - 6)}`;
     const up = `M${String(mid)} ${String(TOP - 6)}V${String(LINE + 4)}`;
 
-    const nominal = given(x.nominal_power);
-    const measured = num(x.power);
+    /** An entity's power in W; as it is where its unit is none of power. */
+    const inWatts = (id: unknown): number => {
+      const w = convert(num(id), c.st(id)?.attributes.unit_of_measurement, "W");
+      return finite(w) ? w : num(id);
+    };
+    const nominal = isEnt(x.nominal_power) ? inWatts(x.nominal_power) : given(x.nominal_power);
+    const measured = inWatts(x.power);
+    const own = finite(convert(1, c.st(x.power)?.attributes.unit_of_measurement, "W"));
     const share = finite(num(x.load)) ? num(x.load) : (measured / nominal) * 100;
     const watts = (num(x.load) * nominal) / 100;
     const [use, unit] =
       x.power && c.ok(x.power)
-        ? c.val(x.power, 0)
+        ? own
+          ? [nf(measured, 0), "W"]
+          : c.val(x.power, 0)
         : finite(watts)
           ? [nf(watts, 0), "W"]
           : finite(share)
@@ -122,7 +131,7 @@ export function ups(c: Ctx, el: HTMLElement, x: UpsHero): Draw {
           `--c:${cut ? CRIT : main};left:${String(mains)}px;top:${String(LINE - 27)}px`,
         )}
         ${finite(low) ? tap("upl", entity(x.low_battery), html`<b>${nf(low, 0)} %</b>${t("shutdownStarts")}`, `bottom:${String(HEIGHT - at(low) + 4)}px;max-width:${String(mid - half - 16)}px`) : nothing}
-        ${tap(`upb ${off}`, x.battery, finite(charge) ? `${nf(charge, 0)}%` : "–", `left:${String(mid - half)}px;top:${String(TOP)}px;width:${String(half * 2)}px;height:${String(BOTTOM - TOP - 16)}px`)}
+        ${tap(`upb ${off}`, x.battery, finite(charge) ? `${nf(charge, 0)}%` : "–", `left:${String(mid - half)}px;top:${String(TOP)}px;width:${String(half * 2)}px;height:${String(BOTTOM - TOP - 16)}px`, undefined, t("batteryCharge", { p: finite(charge) ? `${nf(charge, 0)}%` : "–" }))}
         <div class="upe ${off}" style="--c:${feed};width:${panel}px">
           <div class="hxn"><ha-icon icon=${ic("load")}></ha-icon><span>${t("powerUse")}</span></div>
           ${tap(

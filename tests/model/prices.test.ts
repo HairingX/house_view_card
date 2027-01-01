@@ -145,7 +145,9 @@ describe("the price scale", () => {
   it("steps by round values to about four levels", () => {
     expect(priceTicks(0, 4)).toEqual({ dec: 0, ticks: [0, 1, 2, 3, 4] });
     expect(priceTicks(0, 0.8)).toEqual({ dec: 1, ticks: [0, 0.2, 0.4, 0.6000000000000001, 0.8] });
-    expect(priceTicks(0, 0.1).dec).toBe(2);
+    expect(priceTicks(0, 0.1).dec).toBe(3);
+    expect(priceTicks(0, 9)).toEqual({ dec: 1, ticks: [0, 2.5, 5, 7.5] });
+    expect(priceTicks(0, 0.9).dec).toBe(2);
     expect(priceTicks(0, 9).ticks).toEqual([0, 2.5, 5, 7.5]);
     expect(priceTicks(0, 3.6).ticks).toEqual([0, 1, 2, 3]);
     expect(priceTicks(0, 32).ticks).toEqual([0, 10, 20, 30]);

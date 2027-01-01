@@ -248,6 +248,16 @@ describe("the history block", () => {
     expect(svgs[0]?.querySelectorAll(".xl").length).toBeGreaterThan(0);
   });
 
+  it("writes each line of an axis as it is, also at steps of two and a half", async () => {
+    const w = await chart(
+      { entities: ["sensor.p"] },
+      { "sensor.p": ["7", { unit_of_measurement: "W" }] },
+    );
+    w.reply(0, { "sensor.p": [row("0", 3), row("6", 2)] });
+    await settle();
+    expect(w.all(".charts .yl").map((t) => t.textContent)).toEqual(["0.0 W", "2.5 W", "5.0 W"]);
+  });
+
   it("makes room for a long unit by the axis", async () => {
     const w = await chart(
       { entities: ["sensor.p"] },

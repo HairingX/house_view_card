@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "js-yaml";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -37,6 +37,12 @@ describe("the flat example in the docs", () => {
     const m = readManifest(JSON.parse(read("manifest.json")), "manifest.json");
     expect(m).toMatchObject({ day: "floorplan.svg", width: 1000, height: 700, north: 0 });
     expect(read("floorplan.svg")).toContain('viewBox="0 0 1000 700"');
+  });
+
+  it("is pictured in the README, which HACS asks for", () => {
+    const picture = /!\[[^\]]+\]\(([^)]+)\)/.exec(readFileSync("README.md", "utf8"))?.[1];
+    expect(picture).toBe("docs/examples/flat/card.png");
+    expect(existsSync("docs/examples/flat/card.png")).toBe(true);
   });
 
   it("is drawn by the card, every tab and marker it names", async () => {

@@ -45,6 +45,22 @@ describe("the card's own windows", () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
+  it("scroll below their header, and stay at their end while they redraw", async () => {
+    const { card } = await mount(TABS);
+    const body = card.windows.open("Kitchen", "k");
+    expect(body.closest("h3")).toBeNull();
+    expect(body.parentElement?.querySelector(":scope > h3 .x")).not.toBeNull();
+    let height = 500;
+    Object.defineProperty(body, "scrollHeight", { configurable: true, get: () => height });
+    Object.defineProperty(body, "clientHeight", { configurable: true, value: 200 });
+    body.scrollTop = 300;
+    card.windows.onRedraw(() => {
+      height = 600;
+    });
+    card.windows.redraw();
+    expect(body.scrollTop).toBe(400);
+  });
+
   it("keep the way back to the window they were opened from", async () => {
     const { card } = await mount(TABS);
     const open = vi.spyOn(card.address, "open").mockImplementation(() => undefined);

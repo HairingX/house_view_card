@@ -139,7 +139,7 @@ export const WINDOW_CSS = `
   .wgrp { margin: 0 0 16px; padding: 6px 0; border-radius: 20px; background: #ffffff08; } .wgrp > .wbh { margin: 10px 16px 4px; } .wgrp > .lnopt:first-of-type { border-top: 0; }
   .wbtns { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; } .wbtns .qs { flex: 1 1 160px; } .wbtns .qs:disabled { opacity: .45; cursor: default; }
   .wbtns .qs.on { background: #f2b45c; color: #1b1406; } .wbtns .qs.on small { color: #3a2a10; } .wbtns .qs.hold ha-icon { color: #ff8a7a; }
-  .wlist { margin-bottom: 16px; } .pn .wlist .crl { flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; } .pn .wlist .crv { flex: none; } .wlist .cr { padding-block: 8px; } .wlvl { margin: 0 0 16px; padding: 14px 8px 8px; border-radius: 20px; background: #ffffff08; } .wlvl .nilfan { border-top: 0; padding-top: 0; margin-top: 0; }
+  .wlist { margin-bottom: 16px; } .pn .wlist .crl { flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; } .pn .wlist .crv { flex: none; white-space: normal; text-wrap: balance; } .wlist .cr { padding-block: 8px; } .wlvl { margin: 0 0 16px; padding: 14px 8px 8px; border-radius: 20px; background: #ffffff08; } .wlvl .nilfan { border-top: 0; padding-top: 0; margin-top: 0; }
   .wtank .bwsalt .bwh .ar { color: #5cc8ff; }
   .pn img, .sheet h3 img { position: static; inset: auto; pointer-events: auto; } .pnst[hidden] { display: none; }
   .wpic, .wpe img { display: block; width: 22px; height: 22px; object-fit: contain; border-radius: 4px; } .wpe { display: inline-flex; } .wpe ha-icon { display: flex; }

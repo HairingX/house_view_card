@@ -120,24 +120,21 @@ describe("a word too long for its line", () => {
 });
 
 describe("where the rows of a circuit take a tap", () => {
-  it("is side by side, each with its row's middle in it, and never over the valve's bar", () => {
-    for (const under of [5, 10])
-      for (const scale of [1, 0.8])
-        for (const n of [1, 2, 3]) {
-          const areas = tapRows(n, scale, under).map(({ up, down }, i) => [
-            i * 15.6 - up,
-            (i + 1) * 15.6 + down,
-          ]);
-          expect(areas).toHaveLength(n);
-          areas.forEach(([from = NaN, to = NaN], i) => {
-            const middle = (i + 0.5) * 15.6;
-            expect(from).toBeLessThan(middle - 1.9);
-            expect(to).toBeGreaterThan(middle + 1.9);
-            expect(to - from).toBeGreaterThan(n > 2 ? 20 : 23.9);
-            if (i) expect(from).toBeCloseTo(areas[i - 1]?.[1] ?? NaN);
-          });
-          expect(areas.at(-1)?.[1]).toBeCloseTo(n * 15.6 + under);
-        }
+  it("is all of a row and, over the first and under the last, the empty room there is", () => {
+    expect(tapRows(1, 1, 20, 2.5)).toEqual([{ up: expect.closeTo(5.9) as number, down: 2.5 }]);
+    expect(tapRows(2, 1, 5, 2.5)).toEqual([
+      { up: 5, down: 0 },
+      { up: 0, down: 2.5 },
+    ]);
+    expect(tapRows(3, 0.8, 5, 10)).toEqual([
+      { up: 5, down: 0 },
+      { up: 0, down: 0 },
+      { up: 0, down: 10 },
+    ]);
+    expect(tapRows(2, 1, 20, 10).map(({ up, down }) => up + down + 15.6)).toEqual([
+      expect.closeTo(24),
+      expect.closeTo(24),
+    ]);
   });
 });
 
@@ -179,5 +176,22 @@ describe("a place to break, written in a label", () => {
     expect(t("waterThroughUnit")).toBe("Vand gennem blødgøringsanlægget");
     useLanguage({ language: "en" });
     expect(bySyllable("blødgøringsanlægget", "da").split("\u00ad")).toContain("rings");
+  });
+});
+
+describe("a time ahead in a row", () => {
+  it("has the 12 or 24 hours Home Assistant is set to", async () => {
+    const d = new Date();
+    const at = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9).toISOString();
+    const row = async (time_format: string): Promise<string> => {
+      const w = await open(
+        { w: { blocks: [{ type: "list", items: [{ entity: "sensor.a", label: "Next" }] }] } },
+        { "sensor.a": [at, { device_class: "timestamp" }] },
+        { more: { locale: { language: "en", time_format } } },
+      );
+      return w.q(".crv").textContent;
+    };
+    expect(await row("24")).toBe("tomorrow 09:00");
+    expect(await row("12")).toBe("tomorrow 09:00\u00a0AM");
   });
 });

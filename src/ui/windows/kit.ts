@@ -192,7 +192,7 @@ export function kit(card: HouseView): Ctx {
   const fmt = (id: unknown): string => card._fmt(typeof id === "string" ? id : null, "–");
   const val = (id: unknown, p?: unknown): [string, string] =>
     splitValue(st(id), p, nf, () => fmt(id));
-  const ago = (iso: unknown): string => agoText(iso, Date.now(), L());
+  const ago = (iso: unknown): string => agoText(iso, Date.now(), L(), hour12());
   const show = (id: unknown): string => {
     const s = st(id);
     return s?.attributes.device_class === "timestamp" ? ago(s.state) : fmt(id);

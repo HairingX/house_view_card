@@ -326,14 +326,22 @@ function daysAhead(at: Date, now: number): number {
  * A time as how long ago it was ("29 h ago"), or its date. One ahead is its hour today, "tomorrow
  * 09:00", or its date.
  */
-export function agoText(iso: unknown, now: number, lang: Intl.LocalesArgument): string {
+export function agoText(
+  iso: unknown,
+  now: number,
+  lang: Intl.LocalesArgument,
+  hour12?: boolean,
+): string {
   const at = new Date(Date.parse(String(iso)));
   const m = (now - at.getTime()) / 60000;
   if (!Number.isFinite(m)) return "–";
   if (m < 0) {
     const days = daysAhead(at, now);
     if (days > 1) return dateText(at, now, lang);
-    const time = at.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+    // "11:00 PM" never stands on two lines
+    const time = at
+      .toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12 })
+      .replace(/\s/gu, "\u00a0");
     return days ? t("tomorrowAt", { time }) : time;
   }
   if (m < 60) return t("minutesAgo", { n: Math.max(1, Math.round(m)) });

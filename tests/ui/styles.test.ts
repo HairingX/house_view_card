@@ -17,12 +17,13 @@ describe("the card's style sheet", () => {
 });
 
 describe("the windows' style sheet", () => {
-  it("lets a long value in a list take two lines, as it would be cut on a small phone", () => {
+  it("lets a long value in a list take two lines and no more", () => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(WINDOW_CSS);
     const rule = [...sheet.cssRules].find(
       (r): r is CSSStyleRule => r instanceof CSSStyleRule && r.selectorText === ".pn .wlist .crv",
     );
     expect(rule?.style.whiteSpace).toBe("normal");
+    expect(WINDOW_CSS).toMatch(/\.pn \.wlist \.crv \{[^}]*-webkit-line-clamp: 2;/);
   });
 });

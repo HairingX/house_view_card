@@ -316,15 +316,37 @@ export function splitValue(
   return u && t.endsWith(u) ? [t.slice(0, -u.length).trim(), u] : [t, ""];
 }
 
-/** A time as how long ago it was ("29 h ago"), or the time or date itself. */
-export function agoText(iso: unknown, now: number, lang: Intl.LocalesArgument): string {
-  const at = Date.parse(String(iso));
-  if (!Number.isFinite(at)) return "–";
-  const m = (now - at) / 60000;
-  if (m < 0) return new Date(at).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+/** How many days of the calendar a time is ahead: 1 is tomorrow, -1 yesterday. */
+function daysAhead(at: Date, now: number): number {
+  const day = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.round((day(at) - day(new Date(now))) / 864e5);
+}
+
+/**
+ * A time as how long ago it was ("29 h ago"), or its date. One ahead is its hour today, "tomorrow
+ * 09:00", or its date.
+ */
+export function agoText(
+  iso: unknown,
+  now: number,
+  lang: Intl.LocalesArgument,
+  hour12?: boolean,
+): string {
+  const at = new Date(Date.parse(String(iso)));
+  const m = (now - at.getTime()) / 60000;
+  if (!Number.isFinite(m)) return "–";
+  if (m < 0) {
+    const days = daysAhead(at, now);
+    if (days > 1) return dateText(at, now, lang);
+    // "11:00 PM" never stands on two lines
+    const time = at
+      .toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12 })
+      .replace(/\s/gu, "\u00a0");
+    return days ? t("tomorrowAt", { time }) : time;
+  }
   if (m < 60) return t("minutesAgo", { n: Math.max(1, Math.round(m)) });
   if (m < 36 * 60) return t("hoursAgo", { n: Math.round(m / 60) });
-  return dateText(new Date(at), now, lang);
+  return dateText(at, now, lang);
 }
 
 /** A date, with its year where that is not this one. */
@@ -339,7 +361,7 @@ function dateText(at: Date, now: number, lang: Intl.LocalesArgument): string {
 
 /**
  * A time by its day and hour: "today 04:43", "yesterday 04:42", "Dec 30 04:42"; one in another year
- * and more than a week ago by its date alone: "Aug 6, 2025".
+ * and more than a week away by its date alone: "Aug 6, 2025".
  */
 export function dayText(
   iso: unknown,
@@ -349,13 +371,13 @@ export function dayText(
 ): string {
   const at = new Date(Date.parse(String(iso)));
   if (!Number.isFinite(at.getTime())) return "–";
-  const day = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((day(new Date(now)) - day(at)) / 864e5);
+  const days = daysAhead(at, now);
   const time = at.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12 });
-  if (days > 7 && at.getFullYear() !== new Date(now).getFullYear()) return dateText(at, now, lang);
+  if (Math.abs(days) > 7 && at.getFullYear() !== new Date(now).getFullYear())
+    return dateText(at, now, lang);
   return days === 0
     ? t("todayAt", { time })
-    : days === 1
+    : days === -1
       ? t("yesterdayAt", { time })
       : `${at.toLocaleDateString(lang, { day: "numeric", month: "short" })} ${time}`;
 }

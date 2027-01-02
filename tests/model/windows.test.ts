@@ -257,7 +257,47 @@ describe("words", () => {
     expect(agoText("2026-01-02T05:00:00Z", now, "en")).toBe("7 h ago");
     expect(agoText("2025-12-20T05:00:00Z", now, "en")).toBe("Dec 20, 2025");
     expect(agoText("2026-01-20T05:00:00Z", Date.parse("2026-03-01"), "en")).toBe("Jan 20");
-    expect(agoText("2026-01-02T13:00:00Z", now, "en")).toMatch(/\d/);
+  });
+
+  it("says when a time ahead is: its hour today, tomorrow and its hour, else its date", () => {
+    const at = (y: number, m: number, d: number, h: number, min = 0): number =>
+      new Date(y, m - 1, d, h, min).getTime();
+    const said = (then: number, now: number, lang: string): string =>
+      agoText(new Date(then).toISOString(), now, lang);
+    const noon = at(2026, 12, 30, 12);
+    const all = (lang: string): string[] => [
+      said(at(2026, 12, 30, 21, 5), noon, lang),
+      said(at(2026, 12, 31, 9), noon, lang),
+      // by the calendar: fewer than 24 hours, and more
+      said(at(2026, 12, 31, 9), at(2026, 12, 30, 23), lang),
+      said(at(2026, 12, 31, 23), at(2026, 12, 30, 1), lang),
+      said(at(2027, 1, 1, 9), at(2026, 12, 31, 23), lang),
+      said(at(2027, 1, 1, 9), noon, lang),
+      said(at(2026, 12, 30, 9), at(2026, 11, 28, 9), lang),
+      said(at(2028, 1, 14, 9), noon, lang),
+    ];
+    expect(all("en-GB")).toEqual([
+      "21:05",
+      "tomorrow 09:00",
+      "tomorrow 09:00",
+      "tomorrow 23:00",
+      "tomorrow 09:00",
+      "1 Jan 2027",
+      "30 Dec",
+      "14 Jan 2028",
+    ]);
+    useLanguage({ language: "da" });
+    expect(all("da")).toEqual([
+      "21.05",
+      "i morgen 09.00",
+      "i morgen 09.00",
+      "i morgen 23.00",
+      "i morgen 09.00",
+      "1. jan. 2027",
+      "30. dec.",
+      "14. jan. 2028",
+    ]);
+    useLanguage({ language: "en" });
   });
 
   it("says durations", () => {
@@ -503,6 +543,8 @@ describe("a time by its day", () => {
       dayText(new Date(y, m, d, 4, 43).toISOString(), january, "en", false);
     expect(at(2026, 11, 30)).toBe("Dec 30 04:43");
     expect(at(2026, 7, 6)).toBe("Aug 6, 2026");
+    expect(at(2027, 1, 3)).toBe("Feb 3 04:43");
+    expect(at(2028, 0, 14)).toBe("Jan 14, 2028");
   });
 });
 

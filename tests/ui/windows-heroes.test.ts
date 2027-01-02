@@ -333,6 +333,10 @@ describe("the timer hero", () => {
     expect(w.q(".lnhero").className).toBe("lnhero");
     expect(w.q(".lninfo b").textContent).toBe("Off");
     expect(w.q(".lninfo > small").textContent).toMatch(/^Last run finished /);
+    // off, with a time ahead: nothing has finished then
+    w.set({ "sensor.end": at(60 * 24 * 3) });
+    expect(w.q(".lninfo b").textContent).toBe("Off");
+    expect(w.q(".lninfo > small").textContent).toBe("");
     expect(w.q(".lt ha-icon, .lt svg, .lt")).toBeTruthy();
     w.set({ "sensor.state": "unavailable" });
     expect(w.q(".lninfo b").textContent).toBe("Unavailable");

@@ -583,7 +583,7 @@ function timer(c: Ctx, el: HTMLElement, x: TimerHero): Draw {
         ? t("readyAtTime", { time: hm(fin) })
         : done
           ? t("finishedAt", { time: hm(fin) })
-          : !after && finite(fin) && !down
+          : !after && fin <= now && !down
             ? t("lastRunFinished", { ago: c.ago(new Date(fin).toISOString()) })
             : "",
     );

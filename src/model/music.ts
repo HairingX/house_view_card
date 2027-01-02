@@ -5,7 +5,8 @@
  * @packageDocumentation
  */
 
-import type { AreaEntry, Hass, HassEntity } from "../core/hass.ts";
+import { areaIcon } from "./rooms.ts";
+import type { Hass, HassEntity } from "../core/hass.ts";
 import { isLive } from "../core/hass.ts";
 import { list, nonEmpty, num, or, str, strings, text, type Yaml } from "../core/values.ts";
 import type { MusicConfig, MusicPersonConfig, MusicPlayer, MusicStereo } from "../config/music.ts";
@@ -339,13 +340,8 @@ export function musicModel(h: Hass, m0: MusicConfig, mem: MusicMemory = {}): Mus
   const rc = new Map(m.rooms.map((r) => [r.entity, r] as const));
   const nm = (id: string): string => nonEmpty(rc.get(id)?.name) ?? s(A(id), "friendly_name") ?? id;
   // where it plays: the icon of the room's area (the entity's own, else its device's), or icon:
-  const areaOf = (id: string): AreaEntry | null => {
-    const e = h.entities?.[id];
-    const a = or(e?.area_id, e?.device_id ? h.devices?.[e.device_id]?.area_id : undefined);
-    return a ? (h.areas?.[a] ?? null) : null;
-  };
   const iconOf = (c: Yaml & { readonly entity: string }): string | null =>
-    nonEmpty(c.icon) ?? nonEmpty(areaOf(c.entity)?.icon) ?? null;
+    nonEmpty(c.icon) ?? areaIcon(h, c.entity);
   const sc = m.stereo;
   const stA = sc ? A(sc.entity) : {};
   const stereoName = sc ? (nonEmpty(sc.name) ?? s(stA, "friendly_name") ?? t("stereo")) : "";

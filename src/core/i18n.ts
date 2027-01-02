@@ -463,7 +463,7 @@ const TEXTS = {
   noPower: ["No power", "Ingen strøm"],
   noPowerShort: ["No power", "Væk"],
   powerUse: ["Load", "Forbrug"],
-  loadOf: ["{p} % of {w} W", "{p} % af {w} W"],
+  loadOf: ["{p}\u00a0% of {w}\u00a0W", "{p}\u00a0% af {w}\u00a0W"],
   voltage: ["Voltage", "Spænding"],
   waterToFloors: ["Water to the floors", "Vand til gulvene"],
   waterOut: ["Water out", "Vand ud"],

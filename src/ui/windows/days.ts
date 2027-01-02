@@ -21,6 +21,7 @@ import {
 } from "../../model/windows.ts";
 import { recorded } from "./history.ts";
 import type { Ctx, Draw } from "./kit.ts";
+import { onWidth, wordFitter } from "./words.ts";
 import { warn } from "../../core/log.ts";
 import { t } from "../../core/i18n.ts";
 
@@ -55,6 +56,8 @@ export function timeline(c: Ctx, el: HTMLElement, b: TimelineBlock): Draw | null
   host.className = "dy";
   host.style.setProperty("--c", b.color);
   el.append(host);
+  const fit = wordFitter(c, host, ".dyr > span:first-child", "", false);
+  onWidth(host, fit);
   const ids = [...new Set(b.items.map((x) => x.entity))];
   const items = b.items.map((x) => ({
     x,
@@ -127,6 +130,7 @@ export function timeline(c: Ctx, el: HTMLElement, b: TimelineBlock): Draw | null
       }`,
       host,
     );
+    fit();
   };
 }
 

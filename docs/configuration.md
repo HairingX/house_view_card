@@ -990,7 +990,7 @@ faults:
 | `water.label` / `water.icon`              | Default `Water out`, and the card's `water_out`                                                                                |
 | `rooms`                                   | The rooms, in the order they stand: down the left side, then down the right. The order never changes                           |
 | `rooms[].entity`                          | The room's climate entity: its temperature and target                                                                          |
-| `rooms[].label` / `rooms[].icon`          | Its name (default the entity's name) and icon (default the card's `heating`)                                                   |
+| `rooms[].label` / `rooms[].icon`          | Its name (default the entity's name) and icon (default its area's in Home Assistant, if it has one)                            |
 | `rooms[].floor`                           | The floor's temperature                                                                                                        |
 | `rooms[].heating`                         | When it heats: `{ entity, attribute, is }`, `is` one state or a list (default the climate entity's `hvac_action` is `heating`) |
 | `rooms[].held_back`                       | When it wants heat and is held back: the same (an entity alone: while it is `blocked_heating`)                                 |
@@ -1006,8 +1006,8 @@ the target and the floor; with `level: critical` the temperature is a dash.
 type: floor_heating
 water: { temperature: sensor.floor_supply, target: sensor.floor_supply_target, pump: binary_sensor.floor_pump }
 rooms:
-  - { entity: climate.kitchen, label: Kitchen, icon: mdi:silverware-fork-knife, floor: sensor.kitchen_floor, held_back: sensor.kitchen_state, reason: sensor.kitchen_blocked_by }
-  - { entity: climate.office, label: Office, icon: mdi:laptop, floor: sensor.office_floor }
+  - { entity: climate.kitchen, label: Kitchen, floor: sensor.kitchen_floor, held_back: sensor.kitchen_state, reason: sensor.kitchen_blocked_by }
+  - { entity: climate.office, label: Office, floor: sensor.office_floor }
 reasons: { floor_temp: The floor is warm enough }
 faults:
   - { entity: binary_sensor.office_battery, text: Low battery in the thermostat, detail: Office, marks: climate.office, marks_text: Low battery, marks_icon: mdi:battery-alert }

@@ -73,6 +73,21 @@ function exchanger(l: HeatLayout<Now>, e: ExchangerPlace<Now>, id: string): Temp
     <path class="hxl ${n.used ? "on" : ""}" d=${plates(l, e)}/>`;
 }
 
+/** The height of a row of values. */
+const ROW = 15.6;
+
+/**
+ * How far over and under itself each of some rows takes a tap, in pixels: 24 of the screen's in
+ * all where there is room, side by side with its neighbours' and always with the row's middle in it.
+ */
+export function tapRows(n: number, scale: number): readonly { up: number; down: number }[] {
+  const high = Math.min(24 / scale, n > 2 ? 26 : 30);
+  return Array.from({ length: n }, (_, i) => {
+    const moved = (i - (n - 1) / 2) * (high - ROW);
+    return { up: (high - ROW) / 2 - moved, down: (high - ROW) / 2 + moved };
+  });
+}
+
 /** Builds the heating unit in its element, and returns what draws it on every update. */
 export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Draw {
   const { num, nf } = c;
@@ -93,7 +108,7 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
   );
 
   const ids = [x.supply, ...x.circuits.flatMap(all)];
-  return scheme(c, el, x, ids, ({ width, known, tap, uid }) => {
+  return scheme(c, el, x, ids, ({ width, scale, known, tap, uid }) => {
     const deg = (v: number): string => (finite(v) ? `${nf(v, Math.abs(v) < 100 ? 1 : 0)}°` : "–");
 
     const still = known ? STILL : UNKNOWN;
@@ -138,8 +153,12 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
     const panel = (n: Now, i: number): TemplateResult => {
       const k = n.k;
       const [v, unit] = c.val(k.temperature, 1);
-      const row = (id: string | undefined, name: string, value: string, cls = ""): TemplateResult =>
-        tap(`hxq ${cls}`, id, html`<span>${name}</span><em>${value}</em>`);
+      // the rows over the valve, each given the place where it takes a tap once they are counted
+      type Row = (style: string) => TemplateResult;
+      const row =
+        (id: string | undefined, name: string, value: string, cls = ""): Row =>
+        (style) =>
+          tap(`hxq ${cls}`, id, html`<span>${name}</span><em>${value}</em>`, style);
       const kw = heatPower(
         num(k.flow),
         c.st(k.flow)?.attributes.unit_of_measurement,
@@ -169,14 +188,26 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
                 : t("unknownWho");
       const open = num(k.valve);
       const pumpSays = !c.ok(k.pump) ? "–" : c.on(k.pump) ? t("running") : t("stopped");
+      const lines = [
+        power ?? (k.target ? row(k.target, t("heatTarget"), deg(num(k.target))) : null),
+        n.used && k.back && c.ok(k.back) ? row(k.back, k.back_label, deg(num(k.back))) : null,
+        k.pump
+          ? row(
+              k.pump,
+              t("pump"),
+              pumpSays,
+              n.stopped && c.ok(k.pump) && !c.on(k.pump) ? "hxcrit" : "",
+            )
+          : null,
+      ].filter((r) => !!r);
+      const taps = tapRows(lines.length, scale);
+      const last = taps.at(-1)?.down ?? 0;
       return html`<div class="hxc ${n.used ? "on" : ""} ${n.stopped ? "hxcrit" : ""}" style="--c:${n.out};top:${10 + i * (l.panelH + 12)}px;width:${l.panelW}px;height:${l.panelH}px">
         <div class="hxn">${pic(or(k.icon, ic("heating")))}<span>${k.name}</span></div>
         ${tap("hxb", k.temperature, html`${c.ok(k.temperature) ? v : "–"}${c.ok(k.temperature) && unit ? html`<u>${unit}</u>` : nothing}`)}
         <div class="hxs"><i></i><span>${says}</span></div>
-        ${power ?? (k.target ? row(k.target, t("heatTarget"), deg(num(k.target))) : nothing)}
-        ${n.used && k.back && c.ok(k.back) ? row(k.back, k.back_label, deg(num(k.back))) : nothing}
-        ${k.pump ? row(k.pump, t("pump"), pumpSays, n.stopped && c.ok(k.pump) && !c.on(k.pump) ? "hxcrit" : "") : nothing}
-        ${k.valve ? tap("hxv", k.valve, html`<span class="hxg"><i style="width:${finite(open) ? Math.max(0, Math.min(100, open)) : 0}%"></i></span><span class="hxq"><span>${t("valve")}</span><em>${c.ok(k.valve) ? c.fmt(k.valve) : "–"}</em></span>`) : nothing}
+        ${lines.map((r, j) => r(`--up:${String(taps[j]?.up)};--down:${String(taps[j]?.down)}`))}
+        ${k.valve ? tap("hxv", k.valve, html`<span class="hxg"><i style="width:${finite(open) ? Math.max(0, Math.min(100, open)) : 0}%"></i></span><span class="hxq"><span>${t("valve")}</span><em>${c.ok(k.valve) ? c.fmt(k.valve) : "–"}</em></span>`, `--up:${String(-last)};--down:10`) : nothing}
       </div>`;
     };
     const side = (id: string | undefined, name: string, top: number, used: boolean): unknown =>

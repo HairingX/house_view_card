@@ -15,6 +15,7 @@ import { answer, press } from "../press.ts";
 import { history } from "./history.ts";
 import { daily, timeline } from "./days.ts";
 import { CHEV, optText, pic, pick, pickButton, text, type Ctx, type Draw } from "./kit.ts";
+import { onWidth, wordFitter } from "./words.ts";
 import { t } from "../../core/i18n.ts";
 
 const finite = Number.isFinite;
@@ -497,13 +498,18 @@ const BLOCKS: Builders = {
       r.addEventListener("click", () => {
         c.card._moreInfo(x.entity);
       });
-      return { x, r };
+      return { x, r, said: "" };
     });
+    const fit = wordFitter(c, w, ".crl", "", false);
+    onWidth(w, fit);
     return () => {
-      for (const { x, r } of rs) {
-        c.set(r.querySelector(".crl"), c.label(x));
-        c.set(r.querySelector(".crv"), c.show(x.entity));
+      for (const o of rs) {
+        const label = c.label(o.x);
+        // a label broken into lines has marks in it, and is not its text any more
+        if (o.said !== label) c.set(o.r.querySelector(".crl"), (o.said = label));
+        c.set(o.r.querySelector(".crv"), c.show(o.x.entity));
       }
+      fit();
     };
   },
   // folded away: numbers with − and +, switches, choices, commands only with a hold, values

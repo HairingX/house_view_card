@@ -9,6 +9,7 @@ import type { HeatSource } from "../../config/windows.ts";
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { num as number, or, type Yaml } from "../../core/values.ts";
 import type { Fault, FloorHeatingHero, FloorRoom } from "../../config/windows.ts";
+import { areaIcon } from "../../model/rooms.ts";
 import { holdsNow } from "../../model/heat.ts";
 import { openClimate, pic, type Ctx, type Draw } from "./kit.ts";
 import { faultsNow, isSmall, pipe, scheme, STILL, UNKNOWN } from "./scheme.ts";
@@ -148,7 +149,7 @@ export function floorHeating(c: Ctx, el: HTMLElement, x: FloorHeatingHero): Draw
         return tap(
           `fhr ${kind} ${heats ? "on" : ""} ${held ? "wait" : ""} ${c.ok(r.entity) ? "" : "no"}`,
           r.entity,
-          html`<div class="fhn">${pic(or(r.icon, ic("heating")))}<span>${c.label(r)}</span><b>${deg(air)}</b></div>
+          html`<div class="fhn">${pic(r.icon ?? areaIcon(c.h(), r.entity))}<span>${c.label(r)}</span><b>${deg(air)}</b></div>
           ${say ? html`<div class="fhs say">${pic(say.icon)}<span>${say.text}</span></div>` : html`<div class="fhs"><span>${t("heatTarget")} <em>${deg(number(a.temperature) ?? NaN)}</em></span>${r.floor ? html`<span>${t("floor")} <em>${deg(num(r.floor))}</em></span>` : nothing}</div>`}`,
           `top:${String(at(row))}px;${right ? "right" : "left"}:0;width:${String(w)}px;height:${String(size)}px`,
           () => {

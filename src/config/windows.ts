@@ -525,6 +525,7 @@ export interface FloorWater {
 /** A room with floor heating: its climate entity. */
 export interface FloorRoom extends EntityRow {
   readonly entity: string;
+  /** Its icon; without one, that of its area in Home Assistant. */
   readonly icon?: string | undefined;
   /** The floor's temperature. */
   readonly floor?: string | undefined;

@@ -139,7 +139,7 @@ export function ups(c: Ctx, el: HTMLElement, x: UpsHero): Draw {
             x.power ?? x.load,
             html`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="#ffffff1c"/>${finite(share) ? svg`<circle class="upo" cx="60" cy="60" r="50" stroke=${feed} pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, share))} 100" transform="rotate(-90 60 60)"/>` : nothing}</svg><span><b>${use}${unit ? html`<u>${unit}</u>` : nothing}</b>${finite(share) && finite(nominal) ? html`<small>${t("loadOf", { p: nf(share, 0), w: nf(nominal, 0) })}</small>` : nothing}</span>`,
           )}
-          ${x.output_voltage ? tap("hxq", x.output_voltage, html`<span>${t("voltage")}</span><em>${c.ok(x.output_voltage) ? c.val(x.output_voltage, 0).join(" ") : "–"}</em>`) : html`<span></span>`}
+          ${x.output_voltage ? tap("hxq", x.output_voltage, html`<span>${t("voltage")}</span><em>${c.ok(x.output_voltage) ? c.val(x.output_voltage, 0).join(" ") : "–"}</em>`, "--up:4;--down:10") : html`<span></span>`}
         </div>`,
     };
   });

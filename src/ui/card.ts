@@ -252,7 +252,9 @@ export class HouseView extends ReactiveElement {
   #update(old: Hass | null, hass: Hass): void {
     // Home Assistant replaces a state object only when that entity changes.
     if (old && !this.#changed(old, hass)) {
-      if (old.states !== hass.states) {
+      // what an area or a device is called, and its icon, change without any state
+      const named = (["areas", "devices", "entities"] as const).some((k) => old[k] !== hass[k]);
+      if (named || old.states !== hass.states) {
         this.warnings.render();
         if (this.rooms.current) this.rooms.panel.render();
         this.windows.redraw();

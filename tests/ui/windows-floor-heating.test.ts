@@ -143,6 +143,39 @@ describe("the floor heating hero", () => {
     expect(words(w.q(".pnst"))).toBe("No rooms are heating");
   });
 
+  it("has each room's icon from its area, as it is now, and none where the area has none", async () => {
+    const rooms = [
+      { entity: "climate.a", icon: "mdi:own" },
+      { entity: "climate.a" },
+      { entity: "climate.b" },
+      { entity: "climate.c" },
+    ];
+    const registry = {
+      entities: {
+        "climate.a": { area_id: "hall", device_id: "d" },
+        "climate.b": { device_id: "d" },
+        "climate.c": { area_id: "office" },
+      },
+      devices: { d: { area_id: "bath" } },
+    };
+    const areas = { hall: { icon: "mdi:hall" }, bath: { icon: "mdi:bath" }, office: {} };
+    const w = await show({ rooms }, {}, {}, { more: { ...registry, areas } });
+    const icons = (): (string | null | undefined)[] =>
+      w
+        .all(".fhr:not(.w) .fhn")
+        .map((e) => e.querySelector("ha-icon, img, .wic, svg")?.getAttribute("icon"));
+    expect(icons()).toEqual(["mdi:own", "mdi:hall", "mdi:bath", undefined]);
+    expect(w.all(".fhr:not(.w) .fhn")[3]?.children).toHaveLength(2);
+    // only the area changes, no state
+    const hass = w.card._hass;
+    if (!hass) throw new Error("the card has no Home Assistant");
+    w.card.hass = {
+      ...hass,
+      areas: { ...areas, office: { icon: "mdi:desk" } },
+    };
+    expect(icons()[3]).toBe("mdi:desk");
+  });
+
   it("says why a room is held back, or that it waits", async () => {
     const rooms = [{ ...floor.rooms[0], reason: "sensor.why" }];
     const reasons = { floor_temp: "Warm floor" };

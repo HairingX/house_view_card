@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 
+import { unmarked } from "../core/hyphens.ts";
 import { isPhrase, readPhrase, say } from "../core/i18n.ts";
 import { isYaml, type Yaml } from "../core/values.ts";
 
@@ -275,15 +276,16 @@ export function toJsonSchema(shape: Shape): JsonSchema {
 /**
  * A value with every text its shape shows in one language: a text written per language becomes
  * the one for that language, a map that is no text is left out, and the rest stays as written.
+ * The marks where a word may be broken are taken out, and kept for where it is.
  *
  * @param lang - Home Assistant's language code; without one, the language Home Assistant shows.
  */
 export function speak(value: unknown, shape: Shape, lang?: string): unknown {
   if ("any" in shape) return value;
   if ("text" in shape) {
-    if (!isYaml(value)) return value;
+    if (!isYaml(value)) return typeof value === "string" ? unmarked(value) : value;
     const phrase = readPhrase(value);
-    return phrase === undefined ? undefined : say(phrase, lang);
+    return phrase === undefined ? undefined : unmarked(say(phrase, lang));
   }
   if ("list" in shape)
     return Array.isArray(value)

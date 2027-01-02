@@ -371,6 +371,12 @@ export function areaOf(hass: Hass | undefined, id: string): string | null | unde
   return nonEmpty(e.area_id) ?? (e.device_id ? hass.devices?.[e.device_id]?.area_id : undefined);
 }
 
+/** The icon of an entity's HA area, its own or its device's; null where the area has none. */
+export function areaIcon(hass: Hass | undefined, id: string): string | null {
+  const area = areaOf(hass, id);
+  return nonEmpty(area ? hass?.areas?.[area]?.icon : undefined) ?? null;
+}
+
 /** An entity's labels and its device's, as HA's frontend has them. */
 export function labels(hass: Hass | undefined, id: string): string[] {
   const e = hass?.entities?.[id];

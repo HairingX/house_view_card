@@ -96,6 +96,29 @@ describe("a hero drawn as a scheme", () => {
     expect(w.q(".hxn span").style.fontSize).toBe("10px");
   });
 
+  it("keeps the words in the ring clear of it, on two lines where one is too long", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(68);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.style.whiteSpace === "normal") return 60;
+      return parseFloat(this.style.fontSize || "25") * (this.matches(".upr small") ? 8 : 3.6);
+    });
+    const real = getComputedStyle;
+    vi.stubGlobal("getComputedStyle", (e: Element) =>
+      e.closest(".hx") ? { fontSize: "25px" } : real(e),
+    );
+    const load = { load: "sensor.load", nominal_power: 1500 };
+    const w = await open(
+      { w: { hero: { ...ups, ...load } } },
+      { ...charge, "sensor.load": ["100", { unit_of_measurement: "%" }] },
+    );
+    expect(parseFloat(w.q(".upr b").style.fontSize)).toBeLessThan(19);
+    const small = w.q(".upr small");
+    expect(small.style.whiteSpace).toBe("normal");
+    expect(small.textContent).toBe("100\u00a0% of 1,500\u00a0W");
+  });
+
   it("measures its words again only when they or the width have changed", async () => {
     const measured = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(0);
     const w = await open({ w: { hero: ups } }, { ...charge, "sensor.other": "1" });

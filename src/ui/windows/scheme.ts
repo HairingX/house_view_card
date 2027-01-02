@@ -10,6 +10,7 @@ import { or } from "../../core/values.ts";
 import { convert } from "../../model/units.ts";
 import type { Fault, SchemeHero, SchemeReading } from "../../config/windows.ts";
 import { sinceText } from "../../model/markers.ts";
+import { onWidth, wordFitter } from "./words.ts";
 import { CHEV, newId, pic, ruleHolds, type Ctx, type Draw } from "./kit.ts";
 
 /** The colour of what stands still, and where nothing is known of the unit. */
@@ -19,10 +20,17 @@ export const UNKNOWN = "#3a4552";
 /** The drawing's width until it is laid out, and the least its parts stand clear of each other in. */
 const WIDTH = 344;
 
+/** The words that are made smaller where they have no room, and those that may take more lines. */
+const WORDS =
+  ".hxn span, .hxs span, .hxq > span, .hxi b, .fhn > span, .fhs span, .wsv span, .wsv b, .upr b, small";
+const WRAPS = ".hxt small, .fhn > span, .say span, .upr small";
+
 /** What a picture is drawn with. */
 export interface SchemeView {
   /** The drawing's width, in pixels. */
   readonly width: number;
+  /** How large it is shown: 1, or less where it is made smaller as a whole. */
+  readonly scale: number;
   /** Whether anything of the unit can be read. */
   readonly known: boolean;
   /** The class of an entity a fault marks: `hxcrit`, `hxwarn`, or none. */
@@ -108,53 +116,6 @@ function reading(c: Ctx, r: SchemeReading): [string, string] {
   return [c.nf(v, r.precision ?? (size >= 100 ? 0 : size >= 10 ? 1 : 2)), r.unit];
 }
 
-/** Whether words are wider than their place, also by less than the whole pixel an element counts in. */
-function isCut(e: HTMLElement): boolean {
-  const words = document.createRange();
-  words.selectNodeContents(e);
-  return (
-    e.scrollWidth > e.clientWidth ||
-    words.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.1
-  );
-}
-
-/**
- * Makes words that are wider than their place smaller, down to 10 px, so that none is cut; a
- * name that would have to be smaller takes two lines, and a word too long for one is broken.
- * Measuring is slow, so only words whose place or neighbours have changed are measured.
- *
- * @param seen - What each was measured with; filled in here.
- */
-function fit(root: ParentNode, width: number, seen: WeakMap<Element, string>): void {
-  for (const e of root.querySelectorAll<HTMLElement>(
-    ".hxn span, .hxs span, .hxq > span, .hxi b, .fhn > span, .fhs span, .wsv span, .wsv b, small",
-  )) {
-    const key = `${String(width)}|${String(e.parentElement?.textContent)}`;
-    if (seen.get(e) === key) continue;
-    seen.set(e, key);
-    e.style.fontSize = "";
-    e.style.whiteSpace = "";
-    e.style.overflowWrap = "";
-    e.style.lineHeight = "";
-    if (!isCut(e)) continue;
-    const size = parseFloat(getComputedStyle(e).fontSize);
-    // letters do not shrink evenly with their size: only what is drawn says if they fit
-    let to = Math.floor(((size * e.clientWidth) / e.scrollWidth) * 10) / 10;
-    do {
-      e.style.fontSize = `${String(Math.max(10, to))}px`;
-      to -= 0.5;
-    } while (to > 9.5 && isCut(e));
-    if (!e.matches(".hxt small, .fhn > span, .say span") || !isCut(e)) continue;
-    e.style.whiteSpace = "normal";
-    // a tile under the drawing grows with its words, as do those of the smallest phones
-    if (e.matches(".hxt small, .small .say span")) e.style.fontSize = "";
-    else e.style.lineHeight = "1.1";
-    if (!isCut(e)) continue;
-    e.style.fontSize = "10px";
-    e.style.overflowWrap = "anywhere";
-  }
-}
-
 /**
  * Builds a scheme in its element, and returns what draws it on every update. Its elements are
  * kept and only what changed is set, so that a tap never loses what it is on. It is drawn again
@@ -187,7 +148,7 @@ export function scheme(
   if (x.readings.length <= 3) tiles.style.setProperty("--n", String(x.readings.length));
 
   const uid = newId();
-  let seen = new WeakMap<Element, string>();
+  const fit = wordFitter(c, el, WORDS, WRAPS);
   const draw = (): void => {
     const { known, now: faults, of: fault } = faultsNow(c, x, ids);
     const level = (f: Fault): string => (f.critical ? "hxcrit" : "hxwarn");
@@ -217,7 +178,7 @@ export function scheme(
 
     const room = or(el.clientWidth, WIDTH);
     const drawn = Math.max(room, least);
-    const p = picture({ width: drawn, known, mark, fault, tap, uid });
+    const p = picture({ width: drawn, scale: room / drawn, known, mark, fault, tap, uid });
     render(p.above ?? nothing, above);
     render(p.drawing, hero);
     hero.classList.toggle("bare", !!p.bare);
@@ -242,25 +203,8 @@ export function scheme(
       }),
       tiles,
     );
-    fit(el, room, seen);
+    fit();
   };
-  let width = 0;
-  const sized = new ResizeObserver(() => {
-    if (!hero.isConnected) {
-      sized.disconnect();
-      return;
-    }
-    // hidden: there is nothing to lay out
-    if (!el.clientWidth || el.clientWidth === width) return;
-    width = el.clientWidth;
-    draw();
-    // the words have another width once their font has loaded
-    if ("fonts" in document)
-      void document.fonts.ready.then(() => {
-        seen = new WeakMap();
-        fit(el, width, seen);
-      });
-  });
-  sized.observe(el);
+  onWidth(el, draw);
   return draw;
 }

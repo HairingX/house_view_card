@@ -73,6 +73,38 @@ function exchanger(l: HeatLayout<Now>, e: ExchangerPlace<Now>, id: string): Temp
     <path class="hxl ${n.used ? "on" : ""}" d=${plates(l, e)}/>`;
 }
 
+/** The height of a row of values, and the room over the first that takes no tap of its own. */
+const ROW = 15.6;
+const OVER = 18;
+/** The room under the last row: to the valve's bar, or to the panel's edge where there is none. */
+const TO_BAR = 5;
+const TO_EDGE = 10;
+/** The least of a row on either side of its middle that is its own. */
+const MIDDLE = 2;
+
+/**
+ * How far over and under itself each of some rows takes a tap, in pixels: 24 of the screen's in
+ * all where there is room, else what there is in equal parts; side by side, each with its row's
+ * middle in it.
+ *
+ * @param under - The room under the last row.
+ */
+export function tapRows(
+  n: number,
+  scale: number,
+  under: number,
+): readonly { up: number; down: number }[] {
+  const end = n * ROW + under;
+  // the first row reaches up as far as it needs, so the others share what is under its middle
+  const room = n > 1 ? (end - ROW / 2 - MIDDLE) / (n - 1) : 24 / scale;
+  const high = Math.min(24 / scale, room);
+  return Array.from({ length: n }, (_, i) => {
+    const bottom = end - (n - 1 - i) * high;
+    const own = i ? high : Math.min(24 / scale, bottom + OVER);
+    return { up: i * ROW - bottom + own, down: bottom - (i + 1) * ROW };
+  });
+}
+
 /** Builds the heating unit in its element, and returns what draws it on every update. */
 export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Draw {
   const { num, nf } = c;
@@ -93,7 +125,7 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
   );
 
   const ids = [x.supply, ...x.circuits.flatMap(all)];
-  return scheme(c, el, x, ids, ({ width, known, tap, uid }) => {
+  return scheme(c, el, x, ids, ({ width, scale, known, tap, uid }) => {
     const deg = (v: number): string => (finite(v) ? `${nf(v, Math.abs(v) < 100 ? 1 : 0)}°` : "–");
 
     const still = known ? STILL : UNKNOWN;
@@ -138,8 +170,12 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
     const panel = (n: Now, i: number): TemplateResult => {
       const k = n.k;
       const [v, unit] = c.val(k.temperature, 1);
-      const row = (id: string | undefined, name: string, value: string, cls = ""): TemplateResult =>
-        tap(`hxq ${cls}`, id, html`<span>${name}</span><em>${value}</em>`);
+      // the rows over the valve, each given the place where it takes a tap once they are counted
+      type Row = (style: string) => TemplateResult;
+      const row =
+        (id: string | undefined, name: string, value: string, cls = ""): Row =>
+        (style) =>
+          tap(`hxq ${cls}`, id, html`<span>${name}</span><em>${value}</em>`, style);
       const kw = heatPower(
         num(k.flow),
         c.st(k.flow)?.attributes.unit_of_measurement,
@@ -169,14 +205,25 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
                 : t("unknownWho");
       const open = num(k.valve);
       const pumpSays = !c.ok(k.pump) ? "–" : c.on(k.pump) ? t("running") : t("stopped");
+      const lines = [
+        power ?? (k.target ? row(k.target, t("heatTarget"), deg(num(k.target))) : null),
+        n.used && k.back && c.ok(k.back) ? row(k.back, k.back_label, deg(num(k.back))) : null,
+        k.pump
+          ? row(
+              k.pump,
+              t("pump"),
+              pumpSays,
+              n.stopped && c.ok(k.pump) && !c.on(k.pump) ? "hxcrit" : "",
+            )
+          : null,
+      ].filter((r) => !!r);
+      const taps = tapRows(lines.length, scale, k.valve ? TO_BAR : TO_EDGE);
       return html`<div class="hxc ${n.used ? "on" : ""} ${n.stopped ? "hxcrit" : ""}" style="--c:${n.out};top:${10 + i * (l.panelH + 12)}px;width:${l.panelW}px;height:${l.panelH}px">
         <div class="hxn">${pic(or(k.icon, ic("heating")))}<span>${k.name}</span></div>
         ${tap("hxb", k.temperature, html`${c.ok(k.temperature) ? v : "–"}${c.ok(k.temperature) && unit ? html`<u>${unit}</u>` : nothing}`)}
         <div class="hxs"><i></i><span>${says}</span></div>
-        ${power ?? (k.target ? row(k.target, t("heatTarget"), deg(num(k.target))) : nothing)}
-        ${n.used && k.back && c.ok(k.back) ? row(k.back, k.back_label, deg(num(k.back))) : nothing}
-        ${k.pump ? row(k.pump, t("pump"), pumpSays, n.stopped && c.ok(k.pump) && !c.on(k.pump) ? "hxcrit" : "") : nothing}
-        ${k.valve ? tap("hxv", k.valve, html`<span class="hxg"><i style="width:${finite(open) ? Math.max(0, Math.min(100, open)) : 0}%"></i></span><span class="hxq"><span>${t("valve")}</span><em>${c.ok(k.valve) ? c.fmt(k.valve) : "–"}</em></span>`) : nothing}
+        ${lines.map((r, j) => r(`--up:${String(taps[j]?.up)};--down:${String(taps[j]?.down)}`))}
+        ${k.valve ? tap("hxv", k.valve, html`<span class="hxg"><i style="width:${finite(open) ? Math.max(0, Math.min(100, open)) : 0}%"></i></span><span class="hxq"><span>${t("valve")}</span><em>${c.ok(k.valve) ? c.fmt(k.valve) : "–"}</em></span>`, `--up:${String(-TO_BAR)};--down:10`) : nothing}
       </div>`;
     };
     const side = (id: string | undefined, name: string, top: number, used: boolean): unknown =>

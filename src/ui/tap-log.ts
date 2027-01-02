@@ -13,6 +13,7 @@
  */
 
 import { html } from "lit";
+import { SOFT } from "../core/hyphens.ts";
 import { list, nonEmpty, str, yaml } from "../core/values.ts";
 import type { HouseView } from "./card.ts";
 import { answer } from "./press.ts";
@@ -250,7 +251,8 @@ export class TapLog {
     const title = e instanceof HTMLElement ? e.title : "";
     const lab =
       nonEmpty(e.getAttribute("aria-label")) ??
-      (title || (e.tagName === "BUTTON" ? e.textContent.trim().slice(0, 30) : ""));
+      (title ||
+        (e.tagName === "BUTTON" ? e.textContent.replaceAll(SOFT, "").trim().slice(0, 30) : ""));
     const cls =
       typeof e.className === "string"
         ? e.className.split(" ").filter(Boolean).slice(0, 2).join(".")

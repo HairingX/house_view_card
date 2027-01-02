@@ -7,6 +7,8 @@
  * @packageDocumentation
  */
 
+import { unmarked } from "./hyphens.ts";
+
 /** A text, or its singular and plural forms. */
 type Text = string | { readonly one: string; readonly other: string };
 
@@ -105,7 +107,7 @@ const TEXTS = {
   sceneCustom: ["Custom", "Tilpasset"],
   // A device's window
   deviceSwitches: ["Switches", "Afbrydere"],
-  deviceControls: ["Controls", "Kontrolelementer"],
+  deviceControls: ["Controls", "Kontrol\u00adelementer"],
   deviceCommands: ["Commands", "Kommandoer"],
   deviceStatus: ["Status", "Status"],
   deviceSettings: ["Settings and diagnostics", "Indstillinger og diagnosticering"],
@@ -175,7 +177,7 @@ const TEXTS = {
   motionPir: ["PIR", "PIR"],
   motionMmwave: ["mmWave", "mmWave"],
   motionMotion: ["Motion", "Bevægelse"],
-  motionPresence: ["Presence", "Tilstedeværelse"],
+  motionPresence: ["Presence", "Til\u00adstede\u00adværelse"],
   // The Music page
   spPlaylists: ["Playlists", "Playlister"],
   spLiked: ["Liked songs", "Sange, du kan lide"],
@@ -188,7 +190,7 @@ const TEXTS = {
   and: ["{list} and {last}", "{list} og {last}"],
   stereo: ["Stereo", "Stereo"],
   playing: ["Playing", "Afspiller"],
-  theStereo: ["the stereo", "stereoanlægget"],
+  theStereo: ["the stereo", "stereo\u00adanlægget"],
   theGroup: ["the group", "gruppen"],
   stereoIdle: ["On · not playing", "Til · afspiller ikke"],
   stereoTv: ["On · the TV is using it", "Til · fjernsynet bruger det"],
@@ -270,9 +272,9 @@ const TEXTS = {
   // A receiver's window
   input: ["Input", "Indgang"],
   mute: ["Mute", "Slå lyden fra"],
-  volumeDown: ["Volume down", "Lydstyrke ned"],
-  volume: ["Volume", "Lydstyrke"],
-  volumeUp: ["Volume up", "Lydstyrke op"],
+  volumeDown: ["Volume down", "Lyd\u00adstyrke ned"],
+  volume: ["Volume", "Lyd\u00adstyrke"],
+  volumeUp: ["Volume up", "Lyd\u00adstyrke op"],
   media: ["Media", "Medier"],
   receiverDown: [
     "The receiver is not reachable. Wake it with its remote, then try again.",
@@ -314,7 +316,7 @@ const TEXTS = {
   allRooms: ["All rooms", "Alle rum"],
   earlier: ["Earlier", "Tidligere"],
   later: ["Later", "Senere"],
-  noClimate: ["No climate entities on this tab.", "Ingen klimaentiteter på denne fane."],
+  noClimate: ["No climate entities on this tab.", "Ingen klima\u00adentiteter på denne fane."],
   ofTheTime: ["Of the time", "Af tiden"],
   max: ["max", "højst"],
   airAverage: ["Air, average", "Luft, gennemsnit"],
@@ -431,7 +433,7 @@ const TEXTS = {
   heatKept: ["heat kept", "varme bevaret"],
   remoteOff: [
     "Remote control is off on the machine. Turn it on there to start, pause or change it from here.",
-    "Fjernstyring er slået fra på maskinen. Slå den til der for at starte, sætte på pause eller ændre den herfra.",
+    "Fjern\u00adstyring er slået fra på maskinen. Slå den til der for at starte, sætte på pause eller ændre den herfra.",
   ],
   level: ["Level", "Niveau"],
   manual: ["Manual", "Manuel"],
@@ -480,7 +482,7 @@ const TEXTS = {
   timelineTitle: ["Heating {period}", "Varme {period}"],
   hoursHead: ["hours", "timer"],
   noneInPeriod: ["None in {period}", "Ingen i {period}"],
-  waterThroughUnit: ["Water through the softener", "Vand gennem blødgøringsanlægget"],
+  waterThroughUnit: ["Water through the softener", "Vand gennem blødgørings\u00adanlægget"],
   hardnessIn: ["In from the waterworks", "Ind fra vandværket"],
   hardnessOut: ["Out to the house", "Ud til huset"],
   waterRuns: ["Water is running", "Vandet løber"],
@@ -563,7 +565,7 @@ const TEXTS = {
   playMusic: ["Play music", "Afspil musik"],
   reconnecting: [
     "Reconnecting to Home Assistant… The buttons work again as soon as it is back.",
-    "Genopretter forbindelsen til Home Assistant… Knapperne virker igen, så snart den er tilbage.",
+    "Gen\u00adopretter forbindelsen til Home Assistant… Knapperne virker igen, så snart den er tilbage.",
   ],
   cancel: ["Cancel", "Annuller"],
   tryAgain: ["Try again", "Prøv igen"],
@@ -655,13 +657,13 @@ const TEXTS = {
   startingAlone: ["starting", "starter"],
   notPlayingLower: ["not playing", "afspiller ikke"],
   // Speakers
-  volumeOf: ["Volume, {name}", "Lydstyrke, {name}"],
-  groupVolumeDown: ["Group volume down", "Gruppens lydstyrke ned"],
-  groupVolumeUp: ["Group volume up", "Gruppens lydstyrke op"],
-  nameVolumeDown: ["{name} volume down", "{name} lydstyrke ned"],
-  nameVolumeUp: ["{name} volume up", "{name} lydstyrke op"],
+  volumeOf: ["Volume, {name}", "Lyd\u00adstyrke, {name}"],
+  groupVolumeDown: ["Group volume down", "Gruppens lyd\u00adstyrke ned"],
+  groupVolumeUp: ["Group volume up", "Gruppens lyd\u00adstyrke op"],
+  nameVolumeDown: ["{name} volume down", "{name} lyd\u00adstyrke ned"],
+  nameVolumeUp: ["{name} volume up", "{name} lyd\u00adstyrke op"],
   muted: ["Muted", "Lyd fra"],
-  groupVolume: ["Group volume", "Gruppens lydstyrke"],
+  groupVolume: ["Group volume", "Gruppens lyd\u00adstyrke"],
   moreFor: ["More for {name}", "Mere for {name}"],
   takeOutOfGroup: ["Take {name} out of the group", "Tag {name} ud af gruppen"],
   whoIsPlaying: ["{who} is playing", "{who} spiller"],
@@ -819,7 +821,7 @@ export function t(key: TextKey, values: Readonly<Record<string, string | number>
       : plurals[current].select(Number(values.n ?? 0)) === "one"
         ? text.one
         : text.other;
-  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+  return unmarked(template).replace(/\{(\w+)\}/g, (match, name: string) =>
     name in values ? String(values[name]) : match,
   );
 }

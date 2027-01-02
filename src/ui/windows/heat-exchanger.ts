@@ -73,18 +73,35 @@ function exchanger(l: HeatLayout<Now>, e: ExchangerPlace<Now>, id: string): Temp
     <path class="hxl ${n.used ? "on" : ""}" d=${plates(l, e)}/>`;
 }
 
-/** The height of a row of values. */
+/** The height of a row of values, and the room over the first that takes no tap of its own. */
 const ROW = 15.6;
+const OVER = 18;
+/** The room under the last row: to the valve's bar, or to the panel's edge where there is none. */
+const TO_BAR = 5;
+const TO_EDGE = 10;
+/** The least of a row on either side of its middle that is its own. */
+const MIDDLE = 2;
 
 /**
  * How far over and under itself each of some rows takes a tap, in pixels: 24 of the screen's in
- * all where there is room, side by side with its neighbours' and always with the row's middle in it.
+ * all where there is room, else what there is in equal parts; side by side, each with its row's
+ * middle in it.
+ *
+ * @param under - The room under the last row.
  */
-export function tapRows(n: number, scale: number): readonly { up: number; down: number }[] {
-  const high = Math.min(24 / scale, n > 2 ? 26 : 30);
+export function tapRows(
+  n: number,
+  scale: number,
+  under: number,
+): readonly { up: number; down: number }[] {
+  const end = n * ROW + under;
+  // the first row reaches up as far as it needs, so the others share what is under its middle
+  const room = n > 1 ? (end - ROW / 2 - MIDDLE) / (n - 1) : 24 / scale;
+  const high = Math.min(24 / scale, room);
   return Array.from({ length: n }, (_, i) => {
-    const moved = (i - (n - 1) / 2) * (high - ROW);
-    return { up: (high - ROW) / 2 - moved, down: (high - ROW) / 2 + moved };
+    const bottom = end - (n - 1 - i) * high;
+    const own = i ? high : Math.min(24 / scale, bottom + OVER);
+    return { up: i * ROW - bottom + own, down: bottom - (i + 1) * ROW };
   });
 }
 
@@ -200,14 +217,13 @@ export function heatExchanger(c: Ctx, el: HTMLElement, x: HeatExchangerHero): Dr
             )
           : null,
       ].filter((r) => !!r);
-      const taps = tapRows(lines.length, scale);
-      const last = taps.at(-1)?.down ?? 0;
+      const taps = tapRows(lines.length, scale, k.valve ? TO_BAR : TO_EDGE);
       return html`<div class="hxc ${n.used ? "on" : ""} ${n.stopped ? "hxcrit" : ""}" style="--c:${n.out};top:${10 + i * (l.panelH + 12)}px;width:${l.panelW}px;height:${l.panelH}px">
         <div class="hxn">${pic(or(k.icon, ic("heating")))}<span>${k.name}</span></div>
         ${tap("hxb", k.temperature, html`${c.ok(k.temperature) ? v : "–"}${c.ok(k.temperature) && unit ? html`<u>${unit}</u>` : nothing}`)}
         <div class="hxs"><i></i><span>${says}</span></div>
         ${lines.map((r, j) => r(`--up:${String(taps[j]?.up)};--down:${String(taps[j]?.down)}`))}
-        ${k.valve ? tap("hxv", k.valve, html`<span class="hxg"><i style="width:${finite(open) ? Math.max(0, Math.min(100, open)) : 0}%"></i></span><span class="hxq"><span>${t("valve")}</span><em>${c.ok(k.valve) ? c.fmt(k.valve) : "–"}</em></span>`, `--up:${String(-last)};--down:10`) : nothing}
+        ${k.valve ? tap("hxv", k.valve, html`<span class="hxg"><i style="width:${finite(open) ? Math.max(0, Math.min(100, open)) : 0}%"></i></span><span class="hxq"><span>${t("valve")}</span><em>${c.ok(k.valve) ? c.fmt(k.valve) : "–"}</em></span>`, `--up:${String(-TO_BAR)};--down:10`) : nothing}
       </div>`;
     };
     const side = (id: string | undefined, name: string, top: number, used: boolean): unknown =>

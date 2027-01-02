@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 
-import { byLetter, bySyllable, SOFT } from "../../model/hyphens.ts";
+import { asMarked, byLetter, bySyllable, SOFT } from "../../core/hyphens.ts";
 import { type Ctx, type Draw } from "./kit.ts";
 
 /** Calls back when an element is first laid out and when its width changes, while it is shown. */
@@ -45,31 +45,39 @@ function texts(e: Element): Text[] {
   return out;
 }
 
+/** Marks words, the longest first and only as many as it takes; returns whether all have room. */
+function markWords(e: HTMLElement, marked: Marked, at: (word: string) => string): boolean {
+  for (const n of texts(e)) {
+    const was = marked.get(n) ?? n.data;
+    const long = [...new Set(was.match(/\p{L}+/gu))].sort((a, b) => b.length - a.length);
+    let now = was;
+    for (const w of long) {
+      now = now.replaceAll(w, at(w));
+      marked.set(n, was);
+      if (n.data === now) continue;
+      n.data = now;
+      if (!isCut(e)) return true;
+    }
+  }
+  return false;
+}
+
 /**
- * Breaks words too long for a line: where the browser's dictionary says, else by syllable. Browsers'
- * Danish dictionaries know few compound words ("Fremløb-stemperatur"), so Danish goes by syllable.
+ * Breaks words too long for a line: where their writer marked them, else where the browser's
+ * dictionary says, else by syllable. Browsers' Danish dictionaries know few compound words
+ * ("Fremløb-stemperatur"), so Danish goes by syllable.
  */
 function breakWords(c: Ctx, e: HTMLElement, marked: Marked): void {
   const lang = c.h().language ?? "";
+  e.style.hyphens = "manual";
+  if (markWords(e, marked, asMarked)) return;
   if (!lang.startsWith("da")) {
     e.lang = lang;
     e.style.hyphens = "auto";
     if (!isCut(e)) return;
+    e.style.hyphens = "manual";
   }
-  e.style.hyphens = "manual";
-  for (const at of [bySyllable, byLetter])
-    for (const n of texts(e)) {
-      const was = marked.get(n) ?? n.data;
-      const long = [...new Set(was.match(/\p{L}+/gu))].sort((a, b) => b.length - a.length);
-      let now = was;
-      // only as many words as it takes: one that fits a line is not broken
-      for (const w of long) {
-        now = now.replaceAll(w, at(w));
-        marked.set(n, was);
-        n.data = now;
-        if (!isCut(e)) return;
-      }
-    }
+  if (markWords(e, marked, (w) => bySyllable(w, lang)) || markWords(e, marked, byLetter)) return;
   e.style.overflowWrap = "anywhere";
 }
 

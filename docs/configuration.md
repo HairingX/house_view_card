@@ -1428,6 +1428,14 @@ language or in each of several, as _Texts in several languages_ below says. An e
 from Home Assistant in its own language. The notes about options the card does not know, and the position
 picker, stay in English, as they are about the YAML.
 
+### Where a long word is broken
+
+A word too long for its line in a unit's drawing, in the tiles under it, or in a `list` or `timeline` block is
+broken with a hyphen. Where two words are joined into one the card cannot always tell where the second begins.
+Write a soft hyphen there (the character U+00AD, `\u00AD` in a text in double quotes), and the word is broken
+there first: `label: "Batteri\u00ADopladning"`. It is seen only where the word is broken, and written once it
+counts for that word everywhere in the card.
+
 ### Texts in several languages
 
 Every text the card shows from the YAML - every `name:`, `title:`, `label:`, `text:`, `button:`, `default:`,

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { open, type Opened } from "../fixtures/windows.ts";
+import { bySyllable } from "../../src/core/hyphens.ts";
+import { t, useLanguage } from "../../src/core/i18n.ts";
 import type { StateSpec } from "../fixtures/hass.ts";
 import { tapRows } from "../../src/ui/windows/heat-exchanger.ts";
 
@@ -34,6 +36,9 @@ describe("a word too long for its line", () => {
     expect(label(w)).toBe("Måler varmt-vands-be-hol-der");
     w.set({ "sensor.a": "2" });
     expect(label(w)).toBe("Måler varmt-vands-be-hol-der");
+    expect(label(await list("Fjernvarmetryk varmtvandsbeholder", "da"))).toBe(
+      "Fjern-var-me-tryk varmt-vands-be-hol-der",
+    );
   });
 
   it("is broken by the browser where it can", async () => {
@@ -115,21 +120,64 @@ describe("a word too long for its line", () => {
 });
 
 describe("where the rows of a circuit take a tap", () => {
-  it("is 24 pixels of the screen where there is room, side by side, with each row's middle in it", () => {
-    for (const scale of [1, 0.8])
-      for (const n of [1, 2, 3]) {
-        const areas = tapRows(n, scale).map(({ up, down }, i) => [
-          i * 15.6 - up,
-          (i + 1) * 15.6 + down,
-        ]);
-        expect(areas).toHaveLength(n);
-        areas.forEach(([from = NaN, to = NaN], i) => {
-          const middle = (i + 0.5) * 15.6;
-          expect(from).toBeLessThan(middle - 2);
-          expect(to).toBeGreaterThan(middle + 2);
-          expect((to - from) * scale).toBeGreaterThanOrEqual(n > 2 ? 20 : 23.99);
-          if (i) expect(from).toBeCloseTo(areas[i - 1]?.[1] ?? NaN);
-        });
-      }
+  it("is side by side, each with its row's middle in it, and never over the valve's bar", () => {
+    for (const under of [5, 10])
+      for (const scale of [1, 0.8])
+        for (const n of [1, 2, 3]) {
+          const areas = tapRows(n, scale, under).map(({ up, down }, i) => [
+            i * 15.6 - up,
+            (i + 1) * 15.6 + down,
+          ]);
+          expect(areas).toHaveLength(n);
+          areas.forEach(([from = NaN, to = NaN], i) => {
+            const middle = (i + 0.5) * 15.6;
+            expect(from).toBeLessThan(middle - 1.9);
+            expect(to).toBeGreaterThan(middle + 1.9);
+            expect(to - from).toBeGreaterThan(n > 2 ? 20 : 23.9);
+            if (i) expect(from).toBeCloseTo(areas[i - 1]?.[1] ?? NaN);
+          });
+          expect(areas.at(-1)?.[1]).toBeCloseTo(n * 15.6 + under);
+        }
+  });
+});
+
+describe("a place to break, written in a label", () => {
+  const said = "Sol\u00adopladning";
+
+  it("is where its word is broken, before any rule and any dictionary", async () => {
+    narrow(9, true);
+    expect(label(await list(said, "da"))).toBe("Sol-opladning");
+    expect(label(await list(said, "en"))).toBe("Sol-opladning");
+  });
+
+  it("is in no name a screen reader says, and not in the text where there is room", async () => {
+    narrow(40);
+    const w = await open(
+      {
+        w: {
+          title: said,
+          blocks: [
+            { type: "list", items: [{ entity: "sensor.a", label: said }] },
+            {
+              type: "fan_levels",
+              entity: "fan.a",
+              label: said,
+              manual: { entity: "sensor.a", label: said },
+            },
+          ],
+        },
+      },
+      { "sensor.a": "1" },
+    );
+    const root = w.card.shadowRoot;
+    expect(root?.textContent).toContain("Solopladning");
+    expect(root?.innerHTML).not.toMatch(/\u00ad|&shy;/);
+  });
+
+  it("is known for the card's own long words", () => {
+    useLanguage({ language: "da" });
+    expect(t("waterThroughUnit")).toBe("Vand gennem blødgøringsanlægget");
+    useLanguage({ language: "en" });
+    expect(bySyllable("blødgøringsanlægget", "da").split("\u00ad")).toContain("rings");
   });
 });

@@ -500,6 +500,7 @@ const TEXTS = {
   perDay: ["Per day", "Pr. dag"],
   todayTitle: ["Today", "I dag"],
   todayAt: ["today {time}", "i dag {time}"],
+  tomorrowAt: ["tomorrow {time}", "i morgen {time}"],
   yesterdayAt: ["yesterday {time}", "i går {time}"],
   airThroughUnit: ["Air through the unit", "Luft gennem enheden"],
   theUnit: ["the unit", "enheden"],

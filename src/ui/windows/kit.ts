@@ -68,9 +68,9 @@ export interface Ctx {
   readonly fmt: (id: unknown) => string;
   /** An entity's value split into its number and its unit. */
   readonly val: (id: unknown, p?: unknown) => [string, string];
-  /** A time as how long ago it was. */
+  /** A time as how long ago it was, or when it will be. */
   readonly ago: (iso: unknown) => string;
-  /** A timestamp's state as how long ago it was; anything else as Home Assistant words it. */
+  /** A timestamp's state as how long ago it was, or when it will be; anything else as Home Assistant words it. */
   readonly show: (id: unknown) => string;
   /** A row's label: its own, else its entity's name, else its entity. */
   readonly label: (x: EntityRow) => string;
